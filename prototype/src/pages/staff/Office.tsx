@@ -1,0 +1,166 @@
+/*
+  Office: accounts, plan configuration, care lead confirmations, invoices and the audit log.
+  The care lead checks medicines; only the administrator sees the audit log and new requests.
+*/
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { DraftCheck } from "../../components/DraftCheck";
+import { DEMO_PEOPLE } from "../../components/SignInGate";
+import { Button, Panel, PanelHeader, Segmented } from "../../components/ui";
+import { PLANS } from "../../data/plans";
+import { StaffShell } from "../../layouts/StaffShell";
+import { stamp } from "../../lib/format";
+import { useStore } from "../../state/store";
+
+type Tab = "accounts" | "plans" | "drafts" | "invoices" | "audit";
+
+/** A table on wide screens, label and value pairs on phones. */
+function Rows({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <>
+      <table className="hidden w-full text-left text-sm md:table">
+        <thead className="text-xs text-mauve">
+          <tr className="border-y border-line">
+            {head.map((h) => (
+              <th key={h} className="px-6 py-2 font-semibold">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((r) => (
+            <tr key={r.join("|")} className="align-top">
+              {r.map((c, i) => (
+                <td key={i} className="tnum px-6 py-2.5">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="divide-y divide-line border-t border-line md:hidden">
+        {rows.map((r) => (
+          <li key={r.join("|")} className="px-4 py-3">
+            <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 text-sm">
+              {r.map((c, i) => (
+                <div key={i} className="contents">
+                  <dt className="text-mauve">{head[i]}</dt>
+                  <dd className="break-words">{c}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** Shown where this account may not look, with the demo shortcut to the one that may. */
+function Only({ role }: { role: "lead" | "admin" }) {
+  const { demo, signInDemo } = useStore();
+  const person = DEMO_PEOPLE[role];
+  return (
+    <div className="px-4 pb-5 sm:px-6">
+      <p className="text-sm">{role === "lead" ? "Only the care lead can see and confirm these." : "Only an administrator can see this."}</p>
+      {demo && (
+        <Button className="mt-3" onClick={() => void signInDemo(person.id)}>
+          {`Continue as ${person.name}, ${person.what}`}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function Office() {
+  const { state, user } = useStore();
+  const [params] = useSearchParams();
+  const lead = user?.role === "lead";
+  const [tab, setTab] = useState<Tab>(params.get("tab") === "drafts" ? "drafts" : "accounts");
+  const plan = PLANS.find((p) => p.id === state.plan)!;
+
+  return (
+    <StaffShell who={user?.name ?? ""}>
+      <h1 tabIndex={-1} className="display mb-3 text-2xl">
+        Office
+      </h1>
+      <Segmented
+        label="Section"
+        className="mb-4"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "accounts", label: "Accounts" },
+          { value: "plans", label: "Plans" },
+          { value: "drafts", label: state.drafts.length ? `Medicine drafts (${state.drafts.length})` : "Medicine drafts" },
+          { value: "invoices", label: "Invoices" },
+          { value: "audit", label: "Audit log" },
+        ]}
+      />
+
+      <Panel>
+        {tab === "accounts" && (
+          <>
+            <PanelHeader title="Families" />
+            <Rows
+              head={["Family", "Payer lives in", "Plan", "Care manager", "Status"]}
+              rows={[
+                ["Rahman", "Toronto", `${plan.name}, two parents`, "Rumana, backup Shahana", state.cancelled ? "Ends 1 Jan" : "Active"],
+                ["Chowdhury (sample)", "London", "Ashroy", "Rumana, backup Shahana", "Active"],
+                ["Das (sample)", "Dubai", "Khobor", "Shahana, backup Rumana", "Payment 3 days late, in grace"],
+              ]}
+            />
+          </>
+        )}
+        {tab === "plans" && (
+          <>
+            <PanelHeader title="Plan configuration" aside={<span className="text-xs text-mauve">Read only in this prototype</span>} />
+            <Rows head={["Plan", "Monthly", "Visits", "Flexible hours", "Calls"]} rows={PLANS.map((p) => [p.name, `US$${p.price}`, String(p.visits), String(p.hours), p.calls])} />
+          </>
+        )}
+        {tab === "accounts" && !lead && state.leads.length > 0 && (
+          <>
+            <PanelHeader title="New joining requests" />
+            <Rows head={["When (Dhaka)", "Name", "Email", "Lives in", "Parents' area", "Notes"]} rows={state.leads.map((l) => [stamp(l.at), l.name, l.email, l.city, `${l.area} (${l.who})`, l.notes || "None"])} />
+          </>
+        )}
+        {tab === "drafts" && (
+          <>
+            <PanelHeader title="Confirm against the prescription" aside={<span className="text-xs text-mauve">For the care lead</span>} />
+            {!lead ? (
+              <Only role="lead" />
+            ) : (
+              <>
+                {state.drafts.map((d) => (
+                  <DraftCheck key={d.id} draft={d} />
+                ))}
+                {state.drafts.length === 0 && <p className="px-4 pb-5 text-sm sm:px-6">Nothing waiting. Confirmed medicines are on the family's health record and emergency card.</p>}
+              </>
+            )}
+          </>
+        )}
+        {tab === "invoices" && (
+          <>
+            <PanelHeader title="Invoices" />
+            <Rows
+              head={["Number", "Family", "Amount", "How paid", "Status"]}
+              rows={[
+                ["INV-1042", "Rahman", "US$130.90", "Bank transfer, recorded by hand", "Paid"],
+                ["INV-1043", "Chowdhury (sample)", "US$219.00", "Payment link", "Paid"],
+                ["INV-1044", "Das (sample)", "US$59.00", "Awaiting", "Grace until 8 Dec"],
+              ]}
+            />
+          </>
+        )}
+        {tab === "audit" && (
+          <>
+            <PanelHeader title="Reads and changes of sensitive data" aside={<span className="text-xs text-mauve">Entries can't be edited</span>} />
+            {lead ? <Only role="admin" /> : <Rows head={["When (Dhaka)", "Who", "What"]} rows={state.audit.map((a) => [stamp(a.at), a.who, a.what])} />}
+          </>
+        )}
+      </Panel>
+    </StaffShell>
+  );
+}

@@ -1,0 +1,16 @@
+# Source material kept on this computer only
+from me/
+
+# Secrets and local data
+.env
+.env.*
+!.env.example
+prototype/server/data/
+
+# Installed and built
+node_modules/
+dist/
+
+# Editor and tool files
+.claude/
+.extract.mjs
