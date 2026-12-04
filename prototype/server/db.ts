@@ -68,6 +68,9 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
   { id: "imran", name: "Imran", contact: "imran@example.com", role: "desk", title: "Desk operator" },
   { id: "nasrin", name: "Nasrin Sultana", contact: "nasrin@example.com", role: "lead", title: "Care lead (nurse)" },
   { id: "admin", name: "Administrator", contact: "admin@example.com", role: "admin", title: "Administrator" },
+  // Test accounts for whoever is checking the prototype (see README, "Testing the prototype").
+  { id: "testuser", name: "Test User", contact: "user@test.com", role: "owner", title: "Test account: family user (owner)" },
+  { id: "testcompanion", name: "Test Companion", contact: "companion@test.com", role: "carer", title: "Test account: companion (care manager)" },
 ];
 
 export const paisa = (taka: number) => Math.round(taka * 100);
@@ -87,7 +90,9 @@ export class Store {
     this.db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
     this.db.exec(SCHEMA);
     this.secret = memory ? randomBytes(32) : this.loadSecret(join(dir, "secret.key"));
-    if (!this.one("SELECT 1 FROM users")) this.seed();
+    const fresh = !this.one("SELECT 1 FROM users");
+    this.seedUsers();
+    if (fresh) this.transaction(() => this.seedData());
   }
 
   private loadSecret(path: string) {
@@ -183,10 +188,10 @@ export class Store {
     }
   }
 
-  private seed() {
+  /** Adds any sample or test account that is missing. Safe to run on every start: existing rows are left alone. */
+  seedUsers() {
     this.transaction(() => {
-      for (const u of USERS) this.run("INSERT INTO users (id, name, contact, role, title) VALUES (?,?,?,?,?)", u.id, u.name, u.contact, u.role, u.title);
-      this.seedData();
+      for (const u of USERS) this.run("INSERT OR IGNORE INTO users (id, name, contact, role, title) VALUES (?,?,?,?,?)", u.id, u.name, u.contact, u.role, u.title);
     });
   }
 

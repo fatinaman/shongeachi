@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts",
+    "seed": "node server/seed.ts",
+    "setup": "npm install && npm run build && npm run seed",
     "test": "node --test server/api.test.ts",
     "preview": "vite preview"
   },

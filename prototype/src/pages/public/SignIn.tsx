@@ -105,6 +105,7 @@ export function SignIn() {
         )}
       </Panel>
       <p className="mt-3 text-sm text-mauve">Your parents never need to sign in to anything.</p>
+      {demo && <p className="mt-1 text-sm text-mauve">Test accounts: user@test.com (family) and companion@test.com (care manager).</p>}
       {demo && <p className="mt-1 text-sm text-mauve">Sample accounts: nadia, tanvir, shirin, rumana, imran, nasrin or admin, each at example.com.</p>}
     </div>
   );

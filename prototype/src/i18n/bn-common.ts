@@ -127,6 +127,8 @@ desk operator | ডেস্ক অপারেটর
 Nasrin | নাসরিন
 care lead | কেয়ার লিড
 Administrator | প্রশাসক
+Test account: family user (owner) | পরীক্ষার অ্যাকাউন্ট: পরিবারের ব্যবহারকারী (মালিক)
+Test account: companion (care manager) | পরীক্ষার অ্যাকাউন্ট: সঙ্গী (কেয়ার ম্যানেজার)
 accounts and audit log | অ্যাকাউন্ট ও অডিট লগ
 Loading | লোড হচ্ছে
 No connection | সংযোগ নেই

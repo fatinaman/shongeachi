@@ -134,5 +134,6 @@ Prototype: no message is sent. Your code is | প্রোটোটাইপ: �
 If there is an account for what you typed, a code was made. It lasts 10 minutes. | যা লিখেছেন তার অ্যাকাউন্ট থাকলে একটি কোড তৈরি হয়েছে। মেয়াদ ১০ মিনিট।
 Use a different email or number | অন্য ইমেইল বা নম্বর ব্যবহার করুন
 Your parents never need to sign in to anything. | আপনার বাবা-মাকে কখনও কোথাও সাইন ইন করতে হয় না।
+Test accounts: user@test.com (family) and companion@test.com (care manager). | পরীক্ষার অ্যাকাউন্ট: user@test.com (পরিবার) এবং companion@test.com (কেয়ার ম্যানেজার)।
 Sample accounts: nadia, tanvir, shirin, rumana, imran, nasrin or admin, each at example.com. | নমুনা অ্যাকাউন্ট: nadia, tanvir, shirin, rumana, imran, nasrin বা admin, প্রতিটি @example.com।
 `;

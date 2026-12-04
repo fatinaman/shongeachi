@@ -26,8 +26,10 @@ const useCare = () => useOutletContext<Ctx>();
 
 export function CareLayout() {
   const { lang } = useLang();
-  const { state, set } = useStore();
+  const { state, set, user } = useStore();
   const t = STRINGS[lang];
+  // The signed-in care manager. The demo shortcut and sample data are built around Rumana.
+  const who = (user?.name ?? PEOPLE.manager.name).split(" ");
   const queued = state.queue.filter((q) => !q.sent).length;
   const tabs = [
     { to: "/care", label: t.today, icon: Sun, end: true },
@@ -42,7 +44,7 @@ export function CareLayout() {
         <div className="flex items-center justify-between gap-3">
           <Link to="/care" className="min-w-0 leading-tight">
             <span className="block truncate font-bold">
-              {PEOPLE.manager.name.split(" ")[0]} <span className="max-sm:hidden">{PEOPLE.manager.name.split(" ")[1]}</span>
+              {who[0]} <span className="max-sm:hidden">{who.slice(1).join(" ")}</span>
             </span>
             <span className="block truncate text-xs text-mauve">Shongeachi staff</span>
           </Link>
