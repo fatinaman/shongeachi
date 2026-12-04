@@ -24,9 +24,7 @@ export function VisitList() {
 
   return (
     <>
-      <PageHeader title="Visits">
-        Every visit keeps at least 30 minutes for unhurried conversation. Errands don't eat into it.
-      </PageHeader>
+      <PageHeader title="Visits">Every visit keeps at least 30 minutes for unhurried conversation. Errands don't eat into it.</PageHeader>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
         <Panel className="min-w-0">
@@ -114,22 +112,28 @@ export function VisitReport() {
             </Panel>
           )}
 
-          <Panel>
-            <PanelHeader title="What she checked" />
-            <dl className="divide-y divide-line border-t border-line">
-              {visit.checklist!.map((row) => (
-                <div key={row.area} className="grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-start sm:px-6">
-                  <dt className="font-semibold">{row.area}</dt>
-                  <dd className="text-sm sm:pt-0.5">
-                    {row.rating === "private" ? "Amma asked us not to share this. The care lead can see it." : row.note}
-                  </dd>
-                  <dd>
-                    <Status tone={RATING[row.rating].tone}>{RATING[row.rating].label}</Status>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
+          {visit.summary && !visit.checklist && (
+            <Panel className="p-4 sm:p-6">
+              <p>{visit.summary}</p>
+            </Panel>
+          )}
+
+          {visit.checklist && (
+            <Panel>
+              <PanelHeader title="What she checked" />
+              <dl className="divide-y divide-line border-t border-line">
+                {visit.checklist.map((row) => (
+                  <div key={row.area} className="grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-start sm:px-6">
+                    <dt className="font-semibold">{row.area}</dt>
+                    <dd className="text-sm sm:pt-0.5">{row.rating === "private" ? "Amma asked us not to share this. The care lead can see it." : row.note}</dd>
+                    <dd>
+                      <Status tone={RATING[row.rating].tone}>{RATING[row.rating].label}</Status>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Panel>
+          )}
 
           {linked.length > 0 && (
             <Panel>

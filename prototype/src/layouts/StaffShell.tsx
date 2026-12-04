@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { DemoPanel } from "../components/DemoPanel";
+import { FamilySwitcher } from "../components/FamilySwitcher";
 import { Logo } from "../components/Logo";
 import { SignOutButton } from "../components/SignOutButton";
 import { cx } from "../components/ui";
@@ -20,12 +21,19 @@ export function StaffShell({ who, status, children }: { who: string; status?: Re
               ["/desk", "Desk"],
               ["/office", "Office"],
             ].map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => cx("flex min-h-10 items-center rounded-control px-3 text-sm font-semibold", isActive ? "bg-plum text-cream" : "text-ink hover:bg-sand-deep")}>
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) =>
+                  cx("flex min-h-10 items-center rounded-control px-3 text-sm font-semibold", isActive ? "bg-plum text-cream" : "text-ink hover:bg-sand-deep")
+                }
+              >
                 {label}
               </NavLink>
             ))}
           </nav>
           <div className="flex flex-wrap items-center gap-3 text-sm">
+            <FamilySwitcher />
             {status}
             <LangToggle />
             <span className="text-mauve">{who}</span>

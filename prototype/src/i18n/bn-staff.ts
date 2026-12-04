@@ -12,11 +12,11 @@ In the live app this calls {a}. | আসল অ্যাপে এটি {a} ন
 BDT | টাকা
 The photo is hard to read. | ছবিটি পড়া কষ্টকর।
 {a}, ID {b} | {a}, আইডি {b}
-Selina answered. Going up now. | সেলিনা ফোন ধরেছেন। এখন উপরে যাচ্ছেন।
-Selina saw Amma. She is well. | সেলিনা আম্মাকে দেখেছেন। তিনি ভালো আছেন।
-Selina is not answering. | সেলিনা ফোন ধরছেন না।
+{a} answered. Going up now. | {a} ফোন ধরেছেন। এখন উপরে যাচ্ছেন।
+{a} saw Amma. She is well. | {a} আম্মাকে দেখেছেন। তিনি ভালো আছেন।
+{a} is not answering. | {a} ফোন ধরছেন না।
 Care lead acknowledged. | কেয়ার লিড জেনেছেন।
-Phoned the daughter. | মেয়েকে ফোন করা হয়েছে।
+Phoned the family. | পরিবারকে ফোন করা হয়েছে।
 Called the number back. No answer. | নম্বরে ফিরতি কল করা হয়েছে। কেউ ধরেননি।
 Matched to a registered family. | নিবন্ধিত পরিবারের সাথে মিলেছে।
 Amma is well. She forgot to call. | আম্মা ভালো আছেন। কল করতে ভুলে গিয়েছিলেন।
@@ -27,9 +27,9 @@ Not serious after review. Family told. | দেখে গুরুতর নয�
 Wrong number. Nothing to do. | ভুল নম্বর। কিছু করার নেই।
 New number added after confirming by phone. | ফোনে নিশ্চিত হয়ে নতুন নম্বর যোগ হয়েছে।
 Rahman family | রহমান পরিবার
-Visit note: Rumana marked a serious concern | ভিজিট নোট: রুমানা গুরুতর উদ্বেগ চিহ্নিত করেছেন
+Visit note: {a} marked a serious concern | ভিজিট নোট: {a} গুরুতর উদ্বেগ চিহ্নিত করেছেন
 Missed morning call | সকালের কল আসেনি
-No call from Rokeya Rahman | রোকেয়া রহমানের কল আসেনি
+No call from {a} | {a}-এর কল আসেনি
 Chowdhury family (sample) | চৌধুরী পরিবার (নমুনা)
 Visit note: new swelling in one leg | ভিজিট নোট: এক পায়ে নতুন ফোলা
 Unknown number | অচেনা নম্বর
@@ -46,8 +46,8 @@ Amma: sample basic phone | আম্মা: নমুনা সাধারণ �
 {a} (key): {b} | {a} (চাবি আছে): {b}
 Nadia: {a} | নাদিয়া: {a}
 Tanvir: {a} | তানভীর: {a}
-Say: "This is Imran from Shongeachi. We haven't had Rokeya apa's morning call. Could you look in and call me back?" Don't guess what has happened. | বলুন: "আমি সঙ্গে আছি থেকে ইমরান বলছি। রোকেয়া আপার সকালের কল পাইনি। একটু খোঁজ নিয়ে আমাকে ফোন করবেন?" কী হয়েছে তা অনুমান করে বলবেন না।
-Raised by {a} during today's visit. Needs the care lead's acknowledgement, and a call to Nadia ({b}) and Tanvir within an hour. | আজকের ভিজিটে {a} তুলেছেন। কেয়ার লিডের স্বীকৃতি এবং এক ঘণ্টার মধ্যে নাদিয়া ({b}) ও তানভীরকে কল দরকার।
+Say: "This is Imran from Shongeachi. We haven't had {a} apa's morning call. Could you look in and call me back?" Don't guess what has happened. | বলুন: "আমি সঙ্গে আছি থেকে ইমরান বলছি। {a} আপার সকালের কল পাইনি। একটু খোঁজ নিয়ে আমাকে ফোন করবেন?" কী হয়েছে তা অনুমান করে বলবেন না।
+Raised by {a} during today's visit. Needs the care lead's acknowledgement, and a call to {b} ({c}) and {d} within an hour. | আজকের ভিজিটে {a} তুলেছেন। কেয়ার লিডের স্বীকৃতি এবং এক ঘণ্টার মধ্যে {b} ({c}) ও {d}-কে কল দরকার।
 Raised by a care manager offline and synced at {a}. Needs the care lead's acknowledgement and a call to the family within an hour. | একজন কেয়ার ম্যানেজার অফলাইনে তুলেছেন, {a}-তে সার্ভারে এসেছে। কেয়ার লিডের স্বীকৃতি ও এক ঘণ্টার মধ্যে পরিবারকে কল দরকার।
 Logged for review. An unknown number never closes anyone's morning check. | পর্যালোচনার জন্য লিখে রাখা হয়েছে। অচেনা নম্বরে কারও সকালের খোঁজ বন্ধ হয় না।
 Steps so far | এ পর্যন্ত ধাপ

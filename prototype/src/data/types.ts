@@ -24,16 +24,7 @@ export interface Elder {
   nextCompanionCall: string;
 }
 
-export type ItemState =
-  | "proposed"
-  | "approved"
-  | "paid"
-  | "arranged"
-  | "done"
-  | "verified"
-  | "overdue"
-  | "refused"
-  | "cancelled";
+export type ItemState = "proposed" | "approved" | "paid" | "arranged" | "done" | "verified" | "overdue" | "refused" | "cancelled";
 
 export type ItemKind = "medicine" | "test" | "appointment" | "home" | "repair" | "errand";
 
@@ -167,7 +158,7 @@ export interface QueuedRecord {
   /** An expense rather than a visit record. */
   expense?: boolean;
   /** What to ask the server to do. Cleared once it has been received. */
-  send?: { action: string; input: object };
+  send?: { action: string; input: object; family?: string };
 }
 
 export interface CardView {
@@ -215,8 +206,80 @@ export interface LogEntry {
   what: string;
 }
 
+export interface Contact {
+  name: string;
+  role?: string;
+  since?: string;
+  checks?: string;
+  where?: string;
+  phone: string;
+}
+
+export type Staff = Contact & { role: string; since: string; checks: string };
+
+/**
+  Everything about one family that is not a record: who they are, who to call, both parents, the
+  emergency plan, visits and the morning-call history. Stored with the family on the server.
+*/
+export interface FamilyProfile {
+  family: { name: string; owner: string; city: string; home: string };
+  people: {
+    manager: Staff;
+    backup: Staff;
+    caller: Staff;
+    lead: Staff;
+    desk: Contact;
+    neighbour: Contact & { where: string };
+    daughter: Contact & { where: string };
+    son: Contact & { where: string };
+  };
+  elders: Record<ElderId, Elder>;
+  emergency: {
+    hospital: string;
+    hospitalRoute: string;
+    ambulance: string;
+    keyHolder: string;
+    decision: string;
+    payer: string;
+    confirmed: string;
+    reviewBy: string;
+  };
+  visits: Visit[];
+  checkExceptions: Record<string, { state: "missed" | "skipped" | "unknown"; note: string }>;
+  checkTimes: string[];
+}
+
+/** A family this person can open. Companions see whether they are its main or backup companion. */
+export interface FamilyChoice {
+  id: string;
+  name: string;
+  area: string;
+  companion?: "main" | "backup";
+  /** The next visit on the family's plan, "2026-12-04T14:00". */
+  nextVisit?: string;
+}
+
+/** For the office: every family with its companions. */
+export interface FamilyAdmin {
+  id: string;
+  name: string;
+  city: string;
+  plan: string;
+  members: { id: string; name: string; contact: string; role: string }[];
+  companions: { id: string; name: string; main: boolean; since: string }[];
+}
+
 /** What the server sends. Sections a role may not see arrive empty (SRS appendix A). */
 export interface ServerState {
+  /** The family shown now, or null when the person has none (or is signed out). */
+  familyId: string | null;
+  families: FamilyChoice[];
+  profile: FamilyProfile | null;
+  /** Office only: every family, and the care manager accounts that can be linked. */
+  allFamilies: FamilyAdmin[];
+  /** The open family's accounts, for its own members. */
+  members: { name: string; role: string }[];
+  carers: { id: string; name: string; contact: string }[];
   check: CheckState;
   items: CareItem[];
   ledger: LedgerLine[];

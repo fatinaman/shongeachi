@@ -21,9 +21,7 @@ export function CardPage() {
 
   return (
     <>
-      <PageHeader title="Emergency card">
-        By the door and in the wallet. A neighbour or doctor can read it with no app and no signal.
-      </PageHeader>
+      <PageHeader title="Emergency card">By the door and in the wallet. A neighbour or doctor can read it with no app and no signal.</PageHeader>
 
       <Segmented
         label="Whose card"
@@ -51,9 +49,16 @@ export function CardPage() {
 
         <div className="no-print space-y-4">
           <Panel className="p-4 sm:p-5">
-            <p className="text-sm">
-              Facts last confirmed <strong>{dayMonth(EMERGENCY.confirmed)} 2026</strong>. We check them again by {dayMonth(EMERGENCY.reviewBy)} 2027, and after any change of medicine.
-            </p>
+            {EMERGENCY.confirmed && EMERGENCY.reviewBy ? (
+              <p className="text-sm">
+                Facts last confirmed <strong>{`${dayMonth(EMERGENCY.confirmed)} ${EMERGENCY.confirmed.slice(0, 4)}`}</strong>. We check them again by{" "}
+                {`${dayMonth(EMERGENCY.reviewBy)} ${EMERGENCY.reviewBy.slice(0, 4)}`}, and after any change of medicine.
+              </p>
+            ) : (
+              <p className="text-sm">
+                Your care manager confirms these facts with you and your parents at the first visit. Until then the card shows only what you gave us.
+              </p>
+            )}
           </Panel>
 
           <Panel>
@@ -82,16 +87,23 @@ export function CardPage() {
         <p className="mt-1 text-sm text-mauve">Agreed with your family when you joined, so nobody improvises at 2 am.</p>
         <ol className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
           {[
-            ["Call an ambulance", `${EMERGENCY.ambulance}. 999 if they can't come.`],
-            ["Call you and Selina", `${PEOPLE.neighbour.name} has the key and is two floors away.`],
-            ["Go to the hospital", `${EMERGENCY.hospital}. Rumana or Shahana goes if one of them can.`],
-            ["Consent and deposit", `${EMERGENCY.decision}. ${EMERGENCY.payer}.`],
+            ["Call an ambulance", [`${EMERGENCY.ambulance}. 999 if they can't come.`]],
+            [`Call you and ${PEOPLE.neighbour.name.split(" ")[0]}`, [`${PEOPLE.neighbour.name} has the key.`, `${PEOPLE.neighbour.where}.`]],
+            [
+              "Go to the hospital",
+              [`${EMERGENCY.hospital}. ${PEOPLE.manager.name.split(" ")[0]} or ${PEOPLE.backup.name.split(" ")[0]} goes if one of them can.`],
+            ],
+            ["Consent and deposit", [`${EMERGENCY.decision}.`, `${EMERGENCY.payer}.`]],
           ].map(([title, body], i) => (
-            <li key={title} className="border-t-3 border-plum pt-2">
+            <li key={title as string} className="border-t-3 border-plum pt-2">
               <span className="block font-bold">
                 {i + 1}. {title}
               </span>
-              <span className="mt-1 block text-sm">{body}</span>
+              <span className="mt-1 block text-sm">
+                {(body as string[]).map((sentence) => (
+                  <span key={sentence}>{sentence} </span>
+                ))}
+              </span>
             </li>
           ))}
         </ol>
@@ -101,7 +113,10 @@ export function CardPage() {
       </Panel>
 
       <Dialog open={confirm} onClose={() => setConfirm(false)} title={`Replace ${call}'s card?`}>
-        <p className="text-sm">The code on the current card stops working at once and shows only our desk number. The printed facts on the old card can still be read, so please destroy it.</p>
+        <p className="text-sm">
+          The code on the current card stops working at once and shows only our desk number. The printed facts on the old card can still be read, so please
+          destroy it.
+        </p>
         <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="secondary" onClick={() => setConfirm(false)}>
             Keep this card

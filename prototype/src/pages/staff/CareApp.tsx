@@ -10,7 +10,7 @@ import { DemoPanel } from "../../components/DemoPanel";
 import { SignOutButton } from "../../components/SignOutButton";
 import { Button, ButtonLink, cx, Field, inputClass, Note, Panel, Segmented, Status, Switch } from "../../components/ui";
 import { URGENT_ADVANCE_LIMIT } from "../../data/plans";
-import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
+import { ELDERS, FAMILY, PEOPLE, TODAY } from "../../data/seed";
 import { prepareFile, readReceipt, type ScannedReceipt } from "../../lib/readDocument";
 import type { CareItem } from "../../data/types";
 import { atDhaka, dayLong, dayMonth, taka, time } from "../../lib/format";
@@ -55,7 +55,10 @@ export function CareLayout() {
               onClick={() => set({ online: !state.online })}
               aria-pressed={!state.online}
               title="Prototype: tap to go offline or online"
-              className={cx("flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold", state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink")}
+              className={cx(
+                "flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold",
+                state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink",
+              )}
             >
               {state.online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
               <span className="max-[420px]:sr-only">{state.online ? t.online : t.offline}</span>
@@ -79,11 +82,20 @@ export function CareLayout() {
             key={tab.to}
             to={tab.to}
             end={tab.end}
-            className={({ isActive }) => cx("relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold", isActive ? "bg-amber-tint text-ink" : "text-mauve")}
+            className={({ isActive }) =>
+              cx(
+                "relative flex min-h-15 flex-col items-center justify-center gap-0.5 text-xs font-semibold",
+                isActive ? "bg-amber-tint text-ink" : "text-mauve",
+              )
+            }
           >
             <tab.icon aria-hidden className="size-5" />
             {tab.label}
-            {tab.badge ? <span className="tnum absolute top-1.5 left-1/2 ml-3 grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-2xs text-ink">{tab.badge}</span> : null}
+            {tab.badge ? (
+              <span className="tnum absolute top-1.5 left-1/2 ml-3 grid h-5 min-w-5 place-items-center rounded-full bg-amber px-1 text-2xs text-ink">
+                {tab.badge}
+              </span>
+            ) : null}
           </NavLink>
         ))}
       </nav>
@@ -102,49 +114,82 @@ function Heading({ children }: { children: string }) {
 
 export function CareToday() {
   const { t } = useCare();
-  const { state } = useStore();
-  const recorded = state.queue.some((q) => !q.expense);
-  const at = (v: string) => time(atDhaka(TODAY, v));
+  const { state, selectFamily } = useStore();
+  const recorded = state.queue.some((q) => !q.expense && q.send?.family === state.familyId);
+  const openItems = state.items.filter((i) => !["verified", "refused"].includes(i.state)).length;
+  const when = (stamp: string) => `${dayMonth(stamp.slice(0, 10))}, ${time(atDhaka(stamp.slice(0, 10), stamp.slice(11)))}`;
   return (
     <>
       <Heading>{t.visitsToday}</Heading>
       <p className="-mt-2 mb-3 text-sm text-mauve">{dayLong(TODAY)}</p>
 
-      <div className="space-y-3">
-        <Panel className="flex items-center justify-between gap-3 p-4">
-          <div>
-            <p className="font-bold">{at("08:30")}, Chowdhury home</p>
-            <p className="text-sm text-mauve">Dhanmondi (sample)</p>
-          </div>
-          <Status tone="ok">{t.done}</Status>
-        </Panel>
+      {!state.families.length && <Note>{t.noFamilies}</Note>}
 
-        <Panel className="border-2 !border-plum p-4">
-          <p className="display text-xl">{at("14:00")}, Rahman home</p>
-          <p className="text-sm">Road 3, Mohammadpur. Rokeya and Anisur Rahman.</p>
-          <p className="mt-2 text-sm">Book Amma's HbA1c home sample. Check the night tablets. Ask about the grab bar day.</p>
-          <p className="mt-3 text-sm font-bold">{t.howThey}</p>
-          <ul className="list-disc pl-5 text-sm">
-            {[...ELDERS.amma.instructions, ...ELDERS.abba.instructions].map((i) => (
-              <li key={i}>
-                {i}
-              </li>
-            ))}
-          </ul>
-          {recorded ? (
-            <div className="mt-4 flex items-center justify-between gap-3">
-              <Status tone="ok">{t.done}</Status>
-              <ButtonLink to="/care/sync" variant="secondary">
-                {t.sync}
-              </ButtonLink>
-            </div>
-          ) : (
-            <ButtonLink to="/care/visit" size="lg" className="mt-4 w-full">
-              {t.startVisit}
-            </ButtonLink>
-          )}
-        </Panel>
-      </div>
+      <ul className="space-y-3">
+        {state.families.map((f) => {
+          const open = f.id === state.familyId;
+          return (
+            <li key={f.id}>
+              <Panel className={cx("p-4", open && "border-2 !border-plum")}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className={cx("font-bold", open && "display text-xl")}>{f.name}</p>
+                    <p className="text-sm text-mauve">{f.area}</p>
+                  </div>
+                  {f.companion && (
+                    <span
+                      className={cx(
+                        "shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                        f.companion === "main" ? "bg-plum-tint text-plum" : "bg-sand-deep text-mauve",
+                      )}
+                    >
+                      {f.companion === "main" ? t.mainCarer : t.backupCarer}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-sm">
+                  {t.nextVisit}: {f.nextVisit ? when(f.nextVisit) : t.noVisit}
+                </p>
+
+                {open ? (
+                  <>
+                    <p className="mt-2 text-sm">
+                      <span>{`${ELDERS.amma.name}, ${ELDERS.amma.age}`}</span>. <span>{`${ELDERS.abba.name}, ${ELDERS.abba.age}`}</span>. {t.openItems}:{" "}
+                      <span className="tnum">{openItems}</span>.
+                    </p>
+                    {[...ELDERS.amma.instructions, ...ELDERS.abba.instructions].length > 0 && (
+                      <>
+                        <p className="mt-3 text-sm font-bold">{t.howThey}</p>
+                        <ul className="list-disc pl-5 text-sm">
+                          {[...ELDERS.amma.instructions, ...ELDERS.abba.instructions].map((i) => (
+                            <li key={i}>{i}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {recorded ? (
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <Status tone="ok">{t.done}</Status>
+                        <ButtonLink to="/care/sync" variant="secondary">
+                          {t.sync}
+                        </ButtonLink>
+                      </div>
+                    ) : (
+                      <ButtonLink to="/care/visit" size="lg" className="mt-4 w-full">
+                        {t.startVisit}
+                      </ButtonLink>
+                    )}
+                  </>
+                ) : (
+                  <Button variant="secondary" className="mt-3 w-full" onClick={() => void selectFamily(f.id)}>
+                    {t.openFamily}
+                  </Button>
+                )}
+              </Panel>
+            </li>
+          );
+        })}
+      </ul>
     </>
   );
 }
@@ -186,7 +231,7 @@ export function CareVisit() {
     }
     // Offline records carry an ID made on the phone, so a retry never creates a duplicate.
     const id = newId();
-    const label = `${t.visitLabel}${Number(minutes) > 0 ? `, ${minutes} ${t.minShort}` : ""}${serious ? `, ${t.serious}` : ""}`;
+    const label = `${t.visitLabel}, ${FAMILY.name}${Number(minutes) > 0 ? `, ${minutes} ${t.minShort}` : ""}${serious ? `, ${t.serious}` : ""}`;
     // A note marked private stays out of what is sent.
     const noted = AREAS.map((area) => [area, { answer: answers[area], note: secret[area] ? "" : (notes[area] ?? ""), private: secret[area] ?? false }]);
     const input = { clientId: id, savedAt: nowStamp, minutes: Number(minutes) || 0, serious, answers: Object.fromEntries(noted) };
@@ -195,7 +240,12 @@ export function CareVisit() {
     const sent = online && (await act("visit.save", input));
     setBusy(false);
     if (online && !sent) return;
-    set((s) => ({ queue: [{ id, label, savedAt: nowStamp, sent, serious, send: sent ? undefined : { action: "visit.save", input } }, ...s.queue] }));
+    set((s) => ({
+      queue: [
+        { id, label, savedAt: nowStamp, sent, serious, send: sent ? undefined : { action: "visit.save", input, family: state.familyId ?? undefined } },
+        ...s.queue,
+      ],
+    }));
     toast(state.online ? t.savedOnline : t.savedOffline);
     navigate("/care/sync");
   };
@@ -204,7 +254,7 @@ export function CareVisit() {
     <form onSubmit={save} noValidate>
       <Heading>{t.visitTitle}</Heading>
       <p className="tnum sticky top-16 z-20 -mx-4 mb-3 border-b border-line bg-sand/95 px-4 py-2 text-sm font-semibold" aria-live="polite">
-        Rahman home: {count} / {AREAS.length} {t.answered}
+        <span>{FAMILY.name}</span>: {count} / {AREAS.length} {t.answered}
       </p>
 
       <div className="space-y-3">
@@ -230,10 +280,21 @@ export function CareVisit() {
               </div>
             </fieldset>
             {answers[area] && answers[area] !== "fine" && (
-              <input aria-label={`${t[area]}: ${t.note}`} placeholder={t.note} className={`${inputClass} mt-2`} value={notes[area] ?? ""} onChange={(e) => setNotes({ ...notes, [area]: e.target.value })} />
+              <input
+                aria-label={`${t[area]}: ${t.note}`}
+                placeholder={t.note}
+                className={`${inputClass} mt-2`}
+                value={notes[area] ?? ""}
+                onChange={(e) => setNotes({ ...notes, [area]: e.target.value })}
+              />
             )}
             <label className="mt-1 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-mauve">
-              <input type="checkbox" className="size-4 accent-plum" checked={secret[area] ?? false} onChange={(e) => setSecret({ ...secret, [area]: e.target.checked })} />
+              <input
+                type="checkbox"
+                className="size-4 accent-plum"
+                checked={secret[area] ?? false}
+                onChange={(e) => setSecret({ ...secret, [area]: e.target.checked })}
+              />
               {t.keepPrivate}
             </label>
           </Panel>
@@ -261,7 +322,14 @@ export function CareVisit() {
             )}
           >
             <Camera aria-hidden className="size-4" /> {photo || t.addPhoto}
-            <input type="file" accept="image/*" capture="environment" disabled={!photoOk} className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")} />
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              disabled={!photoOk}
+              className="sr-only"
+              onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? "")}
+            />
           </label>
         </Panel>
 
@@ -285,7 +353,11 @@ export function CareVisit() {
           </Button>
         </Panel>
 
-        <Field label={t.minutes}>{(id) => <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={minutes} onChange={(e) => setMinutes(e.target.value)} />}</Field>
+        <Field label={t.minutes}>
+          {(id) => (
+            <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+          )}
+        </Field>
 
         {error && count < AREAS.length && (
           <p role="alert" className="text-sm font-semibold text-rose">
@@ -316,11 +388,28 @@ function ItemWork({ item }: { item: CareItem }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (vendor === "") return;
-          void act("item.quote", { id: item.id, vendorCost: Math.max(0, Number(vendor)), fee: Math.max(0, Number(fee) || 0) }).then((ok) => ok && toast(t.priceSent));
+          void act("item.quote", { id: item.id, vendorCost: Math.max(0, Number(vendor)), fee: Math.max(0, Number(fee) || 0) }).then(
+            (ok) => ok && toast(t.priceSent),
+          );
         }}
       >
-        <Field label={t.vendorPrice}>{(id) => <input id={id} type="number" min="0" inputMode="numeric" required className={inputClass} value={vendor} onChange={(e) => setVendor(e.target.value)} />}</Field>
-        <Field label={t.ourFee}>{(id) => <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={fee} onChange={(e) => setFee(e.target.value)} />}</Field>
+        <Field label={t.vendorPrice}>
+          {(id) => (
+            <input
+              id={id}
+              type="number"
+              min="0"
+              inputMode="numeric"
+              required
+              className={inputClass}
+              value={vendor}
+              onChange={(e) => setVendor(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label={t.ourFee}>
+          {(id) => <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={fee} onChange={(e) => setFee(e.target.value)} />}
+        </Field>
         <Button type="submit" className="col-span-2" disabled={vendor === ""}>
           {t.sendPrice}
         </Button>
@@ -476,7 +565,19 @@ export function CareExpense() {
       setBusy(false);
       if (!sent) return;
     } else {
-      set((s) => ({ queue: [{ id, label: `${t.expense}: ${item.title}, ${taka(n)}`, savedAt: nowStamp, sent: false, expense: true, send: { action: "expense.add", input } }, ...s.queue] }));
+      set((s) => ({
+        queue: [
+          {
+            id,
+            label: `${t.expense}: ${item.title}, ${taka(n)}`,
+            savedAt: nowStamp,
+            sent: false,
+            expense: true,
+            send: { action: "expense.add", input, family: state.familyId ?? undefined },
+          },
+          ...s.queue,
+        ],
+      }));
     }
     setAmount("");
     setReceipt("");
@@ -503,7 +604,11 @@ export function CareExpense() {
               </select>
             )}
           </Field>
-          <Field label={t.amount}>{(id) => <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />}</Field>
+          <Field label={t.amount}>
+            {(id) => (
+              <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            )}
+          </Field>
           <label className="flex min-h-11 items-center justify-center gap-2 rounded-control border border-plum/35 text-sm font-semibold text-plum has-focus-visible:outline-3 has-focus-visible:outline-plum">
             <Camera aria-hidden className="size-4" /> <span className="max-w-56 truncate">{receipt || t.receipt}</span>
             <input
@@ -543,7 +648,9 @@ export function CareExpense() {
                   </span>
                 </p>
                 {scan.data.currency !== "BDT" && <p className="mt-1 font-semibold text-rose">{t.notTaka}</p>}
-                {scan.data.total > 0 && amount !== "" && Number(amount) !== Math.round(scan.data.total) && <p className="mt-1 font-semibold text-rose">{t.amountDiffers}</p>}
+                {scan.data.total > 0 && amount !== "" && Number(amount) !== Math.round(scan.data.total) && (
+                  <p className="mt-1 font-semibold text-rose">{t.amountDiffers}</p>
+                )}
                 {(!scan.data.readable || scan.data.warnings.length > 0) && (
                   <ul className="mt-1 list-disc pl-5 text-amber-ink">
                     {!scan.data.readable && <li>The photo is hard to read.</li>}
@@ -617,12 +724,7 @@ export function CareSync() {
         )}
       </Panel>
       {waiting.length > 0 && (
-        <Button
-          size="lg"
-          className="mt-3 w-full"
-          disabled={!state.online}
-          onClick={() => void sendQueue().then((ok) => ok && toast(t.allSent))}
-        >
+        <Button size="lg" className="mt-3 w-full" disabled={!state.online} onClick={() => void sendQueue().then((ok) => ok && toast(t.allSent))}>
           <RefreshCw aria-hidden className="size-4" /> {t.sendNow}
         </Button>
       )}

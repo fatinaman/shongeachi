@@ -1,6 +1,8 @@
 /*
   NFR-27: permissions, the care item states, money rules and medicine confirmation. `npm test`
   Runs against PGlite (Postgres inside Node), so it never touches the real database.
+  TEST_DATABASE_URL=... npm test runs it against a real Postgres instead. It empties that
+  database and fills it with sample data: never point it at one real families use.
 */
 import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
@@ -9,7 +11,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import type { ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
-import { Store, type Driver } from "./db.ts";
+import { postgres, Store, type Driver } from "./db.ts";
 
 /** PGlite in the shape the store expects. */
 function pglite(): Driver {
@@ -27,12 +29,14 @@ let base = "";
 const cookies: Record<string, string> = {};
 
 before(async () => {
-  store = await Store.open(pglite(), { sample: true });
+  const url = process.env.TEST_DATABASE_URL;
+  store = await Store.open(url ? postgres(url) : pglite(), { sample: true });
+  await store.reset();
   const api = createApi({ store, reader: { key: "", model: "" }, demo: true });
   server = createServer((req, res) => api(req, res, () => res.writeHead(404).end()));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
-  for (const user of ["nadia", "tanvir", "shirin", "rumana", "imran", "nasrin", "admin"]) {
+  for (const user of ["nadia", "tanvir", "shirin", "farhan", "rumana", "shahana", "imran", "nasrin", "admin"]) {
     const res = await fetch(`${base}/auth/demo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user }) });
     cookies[user] = res.headers.get("set-cookie")!.split(";")[0];
   }
@@ -49,7 +53,10 @@ async function call(path: string, as?: string, body?: object, headers: Record<st
     headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(as ? { Cookie: cookies[as] } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
-  return { status: res.status, body: (await res.json()) as { state: ServerState; error?: string; demoCode?: string; valid?: boolean; user?: { name: string } | null } };
+  return {
+    status: res.status,
+    body: (await res.json()) as { state: ServerState; error?: string; demoCode?: string; valid?: boolean; user?: { name: string } | null },
+  };
 }
 const act = (as: string | undefined, name: string, input: object = {}) => call(`/actions/${name}`, as, input);
 const state = async (as: string) => (await call("/state", as)).body.state;
@@ -114,7 +121,7 @@ test("a change that fails part way leaves nothing behind", async () => {
   const before = await count();
   await assert.rejects(
     store.transaction(async () => {
-      await store.run("INSERT INTO questions (elder, text) VALUES ('amma', 'half done')");
+      await store.run("INSERT INTO questions (family_id, elder, text) VALUES ('rahman', 'amma', 'half done')");
       throw new Error("stopped");
     }),
   );
@@ -193,5 +200,111 @@ test("the audit log cannot be edited", async () => {
 
 test("the database is built by numbered migrations, applied once", async () => {
   const { n } = (await store.one<{ n: number }>("SELECT COUNT(*) AS n FROM schema_migrations"))!;
-  assert.equal(n, 1);
+  assert.equal(n, 2);
+});
+
+/* ---------- Many families ---------- */
+
+const pick = (as: string, id: string) => call("/family/select", as, { id });
+
+test("a family sees only its own records", async () => {
+  const rahman = await state("nadia");
+  const chowdhury = await state("farhan");
+  assert.equal(rahman.familyId, "rahman");
+  assert.equal(chowdhury.familyId, "chowdhury");
+  assert.equal(chowdhury.profile?.family.name, "Chowdhury family");
+  assert.ok(rahman.items.some((i) => i.id === "meds-dec") && !rahman.items.some((i) => i.id === "c-eye"));
+  assert.ok(chowdhury.items.some((i) => i.id === "c-eye") && !chowdhury.items.some((i) => i.id === "meds-dec"));
+  assert.ok(chowdhury.medicines.abba.some((m) => m.name.startsWith("Levodopa")));
+  assert.ok(!rahman.medicines.abba.some((m) => m.name.startsWith("Levodopa")));
+  assert.deepEqual(chowdhury.questions.amma, []);
+  // One family can't open another, by choosing it or by guessing an item.
+  assert.equal((await pick("farhan", "rahman")).status, 403);
+  assert.equal((await act("farhan", "item.approve", { id: "meds-dec" })).status, 404);
+  assert.equal((await item("meds-dec")).state, "proposed");
+});
+
+test("one care manager serves several families, and each family has one main care manager", async () => {
+  const families = (await state("rumana")).families;
+  assert.deepEqual(
+    families.map((f) => [f.id, f.companion]),
+    [
+      ["rahman", "main"],
+      ["chowdhury", "main"],
+    ],
+  );
+  assert.deepEqual(
+    (await state("shahana")).families.map((f) => f.companion),
+    ["backup", "backup"],
+  );
+  // A change goes to the family that is open.
+  assert.equal((await pick("rumana", "chowdhury")).status, 200);
+  assert.equal((await act("rumana", "item.book", { id: "c-eye" })).status, 409);
+  await act("farhan", "item.approve", { id: "c-eye" });
+  assert.equal((await act("rumana", "item.pay", { id: "c-eye" })).status, 200);
+  assert.ok((await state("farhan")).ledger.some((l) => l.id === "l-c-eye"));
+  assert.ok(!(await state("nadia")).ledger.some((l) => l.id === "l-c-eye"));
+  await pick("rumana", "rahman");
+  // Making Shahana main for the Chowdhury family keeps Rumana on as backup.
+  assert.equal((await act("admin", "carer.assign", { family: "chowdhury", user: "shahana", main: true })).status, 200);
+  assert.equal((await state("farhan")).profile?.people.manager.name, "Shahana Parvin");
+  const office = (await state("admin")).allFamilies.find((f) => f.id === "chowdhury")!;
+  assert.deepEqual(
+    office.companions.map((c) => [c.id, c.main]),
+    [
+      ["shahana", true],
+      ["rumana", false],
+      ["testcompanion", false],
+    ],
+  );
+  await assert.rejects(store.run("UPDATE carer_assignments SET main = true WHERE family_id = 'chowdhury'"));
+  // A care manager taken off a family can no longer open it.
+  await act("admin", "carer.unassign", { family: "chowdhury", user: "rumana" });
+  assert.deepEqual(
+    (await state("rumana")).families.map((f) => f.id),
+    ["rahman"],
+  );
+  assert.equal((await pick("rumana", "chowdhury")).status, 403);
+  assert.equal((await act("rumana", "carer.assign", { family: "chowdhury", user: "rumana", main: true })).status, 403);
+});
+
+test("the office adds a family with its owner, who then sees only that family", async () => {
+  const input = {
+    name: "Hossain family",
+    city: "Sydney",
+    home: "House 4, Road 9, Uttara, Dhaka",
+    owner: { name: "Rafi Hossain", contact: "rafi@example.com" },
+    amma: { name: "Jahanara Hossain", age: 70 },
+    abba: { name: "Karim Hossain", age: 76 },
+  };
+  assert.equal((await act("nadia", "family.create", input)).status, 403);
+  assert.equal((await act("admin", "family.create", input)).status, 200);
+  const created = (await state("admin")).allFamilies.find((f) => f.name === "Hossain family")!;
+  assert.deepEqual(
+    created.members.map((m) => m.name),
+    ["Rafi Hossain"],
+  );
+  assert.deepEqual(created.companions, []);
+  const asked = await call("/auth/request", undefined, { contact: "rafi@example.com" });
+  const signed = await fetch(`${base}/auth/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ contact: "rafi@example.com", code: asked.body.demoCode }),
+  });
+  const rafi = ((await signed.json()) as { state: ServerState }).state;
+  assert.equal(rafi.familyId, created.id);
+  assert.equal(rafi.profile?.elders.amma.name, "Jahanara Hossain");
+  assert.equal(rafi.items.length, 0);
+  assert.equal(rafi.profile?.people.manager.name, "Not assigned yet");
+});
+
+test("each family's emergency cards open only that family's page", async () => {
+  const rahman = (await state("nadia")).cardTokens.abba;
+  const chowdhury = (await state("farhan")).cardTokens.abba;
+  assert.notEqual(rahman, chowdhury);
+  const page = (await call(`/card/${chowdhury}`)).body as unknown as { valid: boolean; person: { name: string }; medicines: { name: string }[] };
+  assert.equal(page.person.name, "Mahbub Chowdhury");
+  assert.ok(page.medicines.some((m) => m.name.startsWith("Levodopa")));
+  assert.equal((await state("farhan")).cardViews.abba.length, 1);
+  assert.equal((await state("nadia")).cardViews.abba.length, 1);
 });

@@ -35,7 +35,20 @@ for (const row of [COMMON, CARE_TEXT, FAMILY_TEXT, PUBLIC_TEXT, STAFF_TEXT, DATA
 // The most specific pattern gets the first try.
 patterns.sort((a, b) => b.weight - a.weight);
 
-const MONTHS: Record<string, string> = { Jan: "জানুয়ারি", Feb: "ফেব্রুয়ারি", Mar: "মার্চ", Apr: "এপ্রিল", May: "মে", Jun: "জুন", Jul: "জুলাই", Aug: "আগস্ট", Sep: "সেপ্টেম্বর", Oct: "অক্টোবর", Nov: "নভেম্বর", Dec: "ডিসেম্বর" };
+const MONTHS: Record<string, string> = {
+  Jan: "জানুয়ারি",
+  Feb: "ফেব্রুয়ারি",
+  Mar: "মার্চ",
+  Apr: "এপ্রিল",
+  May: "মে",
+  Jun: "জুন",
+  Jul: "জুলাই",
+  Aug: "আগস্ট",
+  Sep: "সেপ্টেম্বর",
+  Oct: "অক্টোবর",
+  Nov: "নভেম্বর",
+  Dec: "ডিসেম্বর",
+};
 const DAYS: Record<string, string> = { Sun: "রবি", Mon: "সোম", Tue: "মঙ্গল", Wed: "বুধ", Thu: "বৃহঃ", Fri: "শুক্র", Sat: "শনি" };
 
 const done = new Map<string, string | null>();
@@ -48,7 +61,16 @@ function look(text: string): string | null {
   let found = done.get(text);
   if (found !== undefined) return found;
   done.set(text, null);
-  found = exact.get(text) ?? shaped(text) ?? anyCase.get(text.toLowerCase()) ?? stopped(text) ?? parts(text, /(?<=[.?!]) +/, " ") ?? parts(text, /, /, ", ");
+  // An exact line wins over a pattern, also with a full stop after it ("Reminder call to Amma.").
+  const bare = text.endsWith(".") ? exact.get(text.slice(0, -1)) : undefined;
+  found =
+    exact.get(text) ??
+    (bare ? `${bare}।` : undefined) ??
+    shaped(text) ??
+    anyCase.get(text.toLowerCase()) ??
+    stopped(text) ??
+    parts(text, /(?<=[.?!]) +/, " ") ??
+    parts(text, /, /, ", ");
   done.set(text, found);
   return found;
 }
@@ -67,9 +89,18 @@ function shaped(text: string): string | null {
   if (clock) return bnClock((Number(clock[1]) % 12) + (clock[3] === "pm" ? 12 : 0), clock[2]);
   const hour = /^(\d{1,2}) ?(am|pm)$/.exec(text);
   if (hour) return bnClock((Number(hour[1]) % 12) + (hour[2] === "pm" ? 12 : 0), "00").replace(":০০", "টা");
+  // A full stop after the sentence is not part of the last name in it ("Told Farhan and Mitu.").
+  const bare = text.endsWith(".") ? text.slice(0, -1) : null;
   for (const p of patterns) {
-    const hit = p.match.exec(text);
-    if (hit) return p.out.replace(/\{([a-j])\}/g, (_, name: string) => word(hit[p.names.indexOf(name) + 1] ?? ""));
+    for (const [form, end] of bare
+      ? ([
+          [bare, "।"],
+          [text, ""],
+        ] as const)
+      : ([[text, ""]] as const)) {
+      const hit = p.match.exec(form);
+      if (hit) return p.out.replace(/\{([a-j])\}/g, (_, name: string) => word(hit[p.names.indexOf(name) + 1] ?? "")) + end;
+    }
   }
   return null;
 }

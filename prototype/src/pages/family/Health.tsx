@@ -7,7 +7,7 @@ import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
 import { prepareFile } from "../../lib/readDocument";
 import type { ElderId } from "../../data/types";
 import { dayMonth } from "../../lib/format";
-import { useMedicines, useStore } from "../../state/store";
+import { familyPlace, useMedicines, useStore } from "../../state/store";
 
 const asElder = (v: string | null | undefined): ElderId => (v === "abba" ? "abba" : "amma");
 
@@ -93,7 +93,8 @@ export function Health() {
               </p>
             ))}
             <p className="mt-2 max-w-[62ch] text-sm text-mauve">
-              Read by software from the prescription{d.date && ` of ${dayMonth(d.date)}`}. It is not on the medicine list or the emergency card until {PEOPLE.lead.name}, our nurse, checks it against the paper.
+              Read by software from the prescription{d.date && ` of ${dayMonth(d.date)}`}. It is not on the medicine list or the emergency card until{" "}
+              {PEOPLE.lead.name}, our nurse, checks it against the paper.
             </p>
             <ButtonLink to="/office?tab=drafts" variant="quiet" className="mt-1">
               Prototype: open the nurse's check
@@ -130,7 +131,13 @@ export function Health() {
               {state.questions[elder].length === 0 && <li className="px-6 py-3 text-sm text-mauve">No questions yet.</li>}
             </ul>
             <form onSubmit={addQuestion} className="flex gap-2 border-t border-line px-4 py-3 sm:px-6">
-              <input aria-label="Your question for the doctor" placeholder="Add your question" className={inputClass} value={question} onChange={(ev) => setQuestion(ev.target.value)} />
+              <input
+                aria-label="Your question for the doctor"
+                placeholder="Add your question"
+                className={inputClass}
+                value={question}
+                onChange={(ev) => setQuestion(ev.target.value)}
+              />
               <Button type="submit" variant="secondary" disabled={!question.trim()}>
                 Add
               </Button>
@@ -218,7 +225,7 @@ export function HealthSummary() {
             {e.name}, {e.age}
           </h2>
           <p className="text-sm">
-            Mohammadpur, Dhaka. Prepared {dayMonth(TODAY)} 2026 by Shongeachi. Sample data.
+            {familyPlace(state)}. Prepared {dayMonth(TODAY)} {TODAY.slice(0, 4)} by Shongeachi.
           </p>
         </header>
         <p className="mt-3 font-bold">Allergies: {e.allergies.join(", ") || "none known"}</p>

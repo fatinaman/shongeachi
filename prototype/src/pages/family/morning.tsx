@@ -8,7 +8,7 @@ import { useStore } from "../../state/store";
 export function useAmmaCheck(): { tone: Tone; title: string; detail: string; label: string } {
   const { state } = useStore();
   const at = (t: string) => time(atDhaka(TODAY, t));
-  const closed = state.deskClosed.rahman;
+  const closed = state.deskClosed.missed;
   switch (state.check) {
     case "received":
       return { tone: "ok", label: "Received", title: `Amma called at ${at("07:52")}`, detail: "Her missed call came in before the 9:00 deadline." };
@@ -28,17 +28,20 @@ export function useAmmaCheck(): { tone: Tone; title: string; detail: string; lab
   }
 }
 
-export const FOLLOW_UP = [
+const first = (name: string) => name.split(" ")[0];
+
+/** The steps after a missed call, with the open family's own people. */
+export const followUp = () => [
   { key: "reminder", time: "09:31", who: "Reminder call to Amma", result: "No answer" },
-  { key: "neighbour", time: "09:36", who: `Asked ${PEOPLE.neighbour.name}, flat 3B, to look in`, result: "Waiting for her" },
-  { key: "family", time: "09:40", who: "Told you and Tanvir", staffWho: "Told Nadia and Tanvir", result: "Sent on WhatsApp and SMS" },
+  { key: "neighbour", time: "09:36", who: `Asked ${PEOPLE.neighbour.name} to look in`, result: "Waiting for her" },
+  { key: "family", time: "09:40", who: `Told you and ${first(PEOPLE.son.name)}`, staffWho: `Told ${first(PEOPLE.daughter.name)} and ${first(PEOPLE.son.name)}`, result: "Sent on WhatsApp and SMS" },
   { key: "desk", time: "09:45", who: "Desk (Imran) took over", result: "Staying on it until closed" },
 ];
 
 export function MissedAlert() {
   const { state, toast } = useStore();
-  if (state.check !== "missed" || state.deskClosed.rahman) return null;
-  const results = state.deskResults.rahman ?? [];
+  if (state.check !== "missed" || state.deskClosed.missed) return null;
+  const results = state.deskResults.missed ?? [];
   return (
     <Panel className="border-2 !border-rose p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -50,7 +53,7 @@ export function MissedAlert() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button onClick={() => toast(`In the live service this calls ${PEOPLE.neighbour.name} on ${PEOPLE.neighbour.phone}.`)}>
-          <Phone aria-hidden className="size-4" /> Call Selina next door
+          <Phone aria-hidden className="size-4" /> {`Call ${first(PEOPLE.neighbour.name)} next door`}
         </Button>
         <Button variant="secondary" onClick={() => toast("In the live service this calls Amma's phone.")}>
           Call Amma
@@ -60,7 +63,7 @@ export function MissedAlert() {
         </Button>
       </div>
       <ol className="mt-4 space-y-2 border-t border-line pt-3">
-        {FOLLOW_UP.map((s) => (
+        {followUp().map((s) => (
           <li key={s.key} className="grid grid-cols-[4.5rem_1fr] gap-2 text-sm">
             <span className="tnum text-mauve">{time(atDhaka(TODAY, s.time))}</span>
             <span>

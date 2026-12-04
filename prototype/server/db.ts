@@ -7,8 +7,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import pg from "pg";
 import type { Role } from "../src/data/rules.ts";
-import { ELDERS, ITEMS, LEDGER } from "../src/data/seed.ts";
-import type { CareItem, Draft, ElderId, LedgerLine } from "../src/data/types.ts";
+import { CHOWDHURY, CHOWDHURY_ITEMS, CHOWDHURY_LEDGER } from "../src/data/chowdhury.ts";
+import { ITEMS, LEDGER, RAHMAN } from "../src/data/seed.ts";
+import type { CareItem, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
 import { MIGRATIONS } from "./migrations.ts";
 
 export type Value = string | number | boolean | null | Buffer;
@@ -31,10 +32,12 @@ export function postgres(url: string): Driver {
   const connectionString = url.replace(/([?&]sslmode=)(require|prefer|verify-ca)\b/, "$1verify-full");
   const pool = new pg.Pool({ connectionString, max: Number(process.env.DATABASE_POOL_SIZE) || 5, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 10_000 });
   pool.on("error", (error) => console.error("[db]", error.message));
-  const run = (client: pg.Pool | pg.PoolClient): Query => async (sql, values) => {
-    const result = await client.query(sql, values);
-    return { rows: result.rows, count: result.rowCount ?? 0 };
-  };
+  const run =
+    (client: pg.Pool | pg.PoolClient): Query =>
+    async (sql, values) => {
+      const result = await client.query(sql, values);
+      return { rows: result.rows, count: result.rowCount ?? 0 };
+    };
   return {
     query: run(pool),
     async transaction(work) {
@@ -55,11 +58,27 @@ export function postgres(url: string): Driver {
   };
 }
 
-export const USERS: { id: string; name: string; contact: string; role: Role; title: string }[] = [
+export const USERS: { id: string; name: string; contact: string; role: Role; title: string; profile?: { phone?: string; checks?: string } }[] = [
   { id: "nadia", name: "Nadia Rahman", contact: "nadia@example.com", role: "owner", title: "Daughter in Toronto, owner" },
   { id: "tanvir", name: "Tanvir Rahman", contact: "tanvir@example.com", role: "member", title: "Son in Dubai, member" },
   { id: "shirin", name: "Shirin Karim", contact: "shirin@example.com", role: "viewer", title: "Aunt, viewer" },
-  { id: "rumana", name: "Rumana Akter", contact: "rumana@example.com", role: "carer", title: "Care manager" },
+  { id: "farhan", name: "Farhan Chowdhury", contact: "farhan@example.com", role: "owner", title: "Son in London, owner" },
+  {
+    id: "rumana",
+    name: "Rumana Akter",
+    contact: "rumana@example.com",
+    role: "carer",
+    title: "Care manager",
+    profile: { phone: "+880 1X00 000 101", checks: "ID and two references checked. Police verification received." },
+  },
+  {
+    id: "shahana",
+    name: "Shahana Parvin",
+    contact: "shahana@example.com",
+    role: "carer",
+    title: "Care manager",
+    profile: { phone: "+880 1X00 000 102", checks: "ID and two references checked." },
+  },
   { id: "imran", name: "Imran", contact: "imran@example.com", role: "desk", title: "Desk operator" },
   { id: "nasrin", name: "Nasrin Sultana", contact: "nasrin@example.com", role: "lead", title: "Care lead (nurse)" },
   { id: "admin", name: "Administrator", contact: "admin@example.com", role: "admin", title: "Administrator" },
@@ -68,8 +87,40 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
   { id: "testcompanion", name: "Test Companion", contact: "companion@test.com", role: "carer", title: "Test account: companion (care manager)" },
 ];
 
-/** What a new database starts with when it holds no sample data. */
-const DEFAULT_SETTINGS = {
+type SampleFamily = { id: string; profile: FamilyProfile; items: CareItem[]; ledger: LedgerLine[]; members: string[]; companions: [string, boolean, string][] };
+/** Who belongs to which sample family, and which companions serve it. Rumana and Shahana serve both. */
+const SAMPLE_FAMILIES: SampleFamily[] = [
+  {
+    id: "rahman",
+    profile: RAHMAN,
+    items: ITEMS,
+    ledger: LEDGER,
+    members: ["nadia", "tanvir", "shirin", "testuser"],
+    companions: [
+      ["rumana", true, "2026-10-01"],
+      ["shahana", false, "2026-10-01"],
+      ["testcompanion", false, "2026-12-01"],
+    ],
+  },
+  {
+    id: "chowdhury",
+    profile: CHOWDHURY,
+    items: CHOWDHURY_ITEMS,
+    ledger: CHOWDHURY_LEDGER,
+    members: ["farhan"],
+    companions: [
+      ["rumana", true, "2026-09-01"],
+      ["shahana", false, "2026-09-01"],
+      ["testcompanion", false, "2026-12-01"],
+    ],
+  },
+];
+
+/** Staff who work with every family, one at a time. */
+export const ALL_FAMILIES_ROLES: Role[] = ["desk", "lead", "admin"];
+
+/** What a new family starts with. */
+export const DEFAULT_SETTINGS = {
   check: "unknown",
   limits: { amma: 2000, abba: 2000 },
   cardVersion: { amma: 1, abba: 1 },
@@ -84,8 +135,29 @@ const DEFAULT_SETTINGS = {
   channels: { whatsapp: true, sms: true, email: false },
 };
 
-/** The tables `reset()` empties, children before parents. */
-const DATA_TABLES = ["history", "care_items", "ledger", "medicines", "drafts", "documents", "questions", "pauses", "complaints", "invites", "visit_records", "received", "card_views", "desk_steps", "desk_closed", "leads", "audit", "settings"];
+/** The tables `reset()` empties. Families are deleted after, which empties the rest. */
+const DATA_TABLES = [
+  "history",
+  "care_items",
+  "ledger",
+  "medicines",
+  "drafts",
+  "documents",
+  "questions",
+  "pauses",
+  "complaints",
+  "invites",
+  "visit_records",
+  "received",
+  "card_views",
+  "desk_steps",
+  "desk_closed",
+  "leads",
+  "audit",
+  "settings",
+];
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export const paisa = (taka: number) => Math.round(taka * 100);
 export const sha = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -107,18 +179,18 @@ export class Store {
   }
 
   /**
-   * Connects, brings the tables up to date and, on an empty database, adds the starting settings.
-   * `sample` also adds the sample family, staff and test accounts (demo mode and `npm run seed`).
+   * Connects and brings the tables up to date. `sample` adds the sample families, staff and test
+   * accounts to a database that has no families yet (demo mode and `npm run seed`).
    */
   static async open(driver: Driver, { secret, sample }: { secret?: string; sample: boolean }) {
     await migrate(driver);
     const store = new Store(driver, Buffer.alloc(0));
     store.secret = secret ? Buffer.from(secret, "utf8") : await store.storedSecret();
-    await store.transaction(async () => {
-      const fresh = !(await store.one("SELECT 1 FROM settings LIMIT 1"));
-      if (sample) await store.seedUsers();
-      if (fresh) await (sample ? store.seedData() : store.seedSettings());
-    });
+    if (sample)
+      await store.transaction(async () => {
+        await store.seedUsers();
+        if (!(await store.one("SELECT 1 FROM families LIMIT 1"))) await store.seedData();
+      });
     return store;
   }
 
@@ -161,63 +233,210 @@ export class Store {
     return this.driver.close();
   }
 
-  async setting<T>(key: string): Promise<T> {
-    const row = await this.one<{ value: string }>("SELECT value FROM settings WHERE key = ?", key);
+  /* ---------- Families and who may open them ---------- */
+
+  /** The families this person may open, in a fixed order. A companion's main families come first. */
+  async familiesFor(user: { id: string; role: Role }): Promise<FamilyChoice[]> {
+    type Row = { id: string; name: string; profile: string; main: boolean | null };
+    const rows = ALL_FAMILIES_ROLES.includes(user.role)
+      ? await this.all<Row>("SELECT id, name, profile, NULL AS main FROM families ORDER BY n")
+      : user.role === "carer"
+        ? await this.all<Row>(
+            "SELECT f.id, f.name, f.profile, a.main FROM carer_assignments a JOIN families f ON f.id = a.family_id WHERE a.user_id = ? ORDER BY a.main DESC, f.n",
+            user.id,
+          )
+        : await this.all<Row>(
+            "SELECT f.id, f.name, f.profile, NULL AS main FROM family_members m JOIN families f ON f.id = m.family_id WHERE m.user_id = ? ORDER BY f.n",
+            user.id,
+          );
+    return rows.map((r) => {
+      const profile = JSON.parse(r.profile) as FamilyProfile;
+      const next = profile.visits.filter((v) => v.status === "scheduled").sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))[0];
+      return {
+        id: r.id,
+        name: r.name,
+        area: areaOf(profile.family.home),
+        ...(r.main === null ? {} : { companion: r.main ? ("main" as const) : ("backup" as const) }),
+        ...(next ? { nextVisit: `${next.date}T${next.time}` } : {}),
+      };
+    });
+  }
+
+  /** Whether this person may open this family. */
+  async canOpen(user: { id: string; role: Role }, family: string) {
+    return (await this.familiesFor(user)).some((f) => f.id === family);
+  }
+
+  /** A family's profile, with its companions as they are linked now. */
+  async profile(family: string): Promise<FamilyProfile> {
+    const row = await this.one<{ profile: string }>("SELECT profile FROM families WHERE id = ?", family);
+    if (!row) throw new Error("No such family");
+    const profile = JSON.parse(row.profile) as FamilyProfile;
+    const companions = await this.all<{ name: string; main: boolean; since: string; profile: string }>(
+      "SELECT u.name, a.main, a.since, u.profile FROM carer_assignments a JOIN users u ON u.id = a.user_id WHERE a.family_id = ? AND NOT u.disabled ORDER BY a.main DESC, a.since, u.name",
+      family,
+    );
+    const contact = (c: (typeof companions)[number], role: string, since: string) => {
+      const extra = JSON.parse(c.profile) as { phone?: string; checks?: string };
+      return { name: c.name, role, since, checks: extra.checks ?? "", phone: extra.phone ?? profile.people.desk.phone };
+    };
+    const main = companions.find((c) => c.main);
+    const backup = companions.find((c) => !c.main);
+    const month = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1] ?? "";
+    profile.people.manager = main
+      ? contact(main, "Care manager", `With your family since ${month(main.since)}`)
+      : { name: "Not assigned yet", role: "Care manager", since: "We are choosing your care manager", checks: "", phone: profile.people.desk.phone };
+    if (backup) profile.people.backup = contact(backup, "Backup care manager", main ? `Covers when ${main.name.split(" ")[0]} is away` : "Covers your family");
+    return profile;
+  }
+
+  /** Every family with its people, for the office. */
+  async familiesForOffice(): Promise<FamilyAdmin[]> {
+    const families = await this.all<{ id: string; name: string; profile: string }>("SELECT id, name, profile FROM families ORDER BY n");
+    const members = await this.all<{ family_id: string; id: string; name: string; contact: string; role: string }>(
+      "SELECT m.family_id, u.id, u.name, u.contact, u.role FROM family_members m JOIN users u ON u.id = m.user_id ORDER BY u.name",
+    );
+    const companions = await this.all<{ family_id: string; id: string; name: string; main: boolean; since: string }>(
+      "SELECT a.family_id, u.id, u.name, a.main, a.since FROM carer_assignments a JOIN users u ON u.id = a.user_id ORDER BY a.main DESC, u.name",
+    );
+    const plans = await this.all<{ family_id: string; value: string }>("SELECT family_id, value FROM settings WHERE key = 'plan'");
+    return families.map((f) => ({
+      id: f.id,
+      name: f.name,
+      city: (JSON.parse(f.profile) as FamilyProfile).family.city,
+      plan: JSON.parse(plans.find((p) => p.family_id === f.id)?.value ?? '"pashe"') as string,
+      members: members.filter((m) => m.family_id === f.id).map((m) => ({ id: m.id, name: m.name, contact: m.contact, role: m.role })),
+      companions: companions.filter((c) => c.family_id === f.id).map((c) => ({ id: c.id, name: c.name, main: c.main, since: c.since })),
+    }));
+  }
+
+  /** Adds a family with its starting settings and emergency cards. Medicines are kept in their own table. */
+  async createFamily(id: string, profile: FamilyProfile, settings: Partial<typeof DEFAULT_SETTINGS> = {}) {
+    const elders = { amma: { ...profile.elders.amma, medicines: [] }, abba: { ...profile.elders.abba, medicines: [] } };
+    await this.run("INSERT INTO families (id, name, profile) VALUES (?,?,?)", id, profile.family.name, JSON.stringify({ ...profile, elders }));
+    for (const [key, value] of Object.entries({ ...DEFAULT_SETTINGS, ...settings })) await this.set(id, key, value);
+    for (const elder of ["amma", "abba"] as const) await this.registerCard(id, elder, 1);
+  }
+
+  /** Links a companion to a family. A new main companion replaces the old one, who stays on as backup. */
+  async assignCarer(family: string, userId: string, main: boolean, since: string) {
+    if (main) await this.run("UPDATE carer_assignments SET main = false WHERE family_id = ? AND main AND user_id <> ?", family, userId);
+    await this.run(
+      "INSERT INTO carer_assignments (family_id, user_id, main, since) VALUES (?,?,?,?) ON CONFLICT (family_id, user_id) DO UPDATE SET main = excluded.main",
+      family,
+      userId,
+      main,
+      since,
+    );
+  }
+
+  /* ---------- Settings, cards and records of one family ---------- */
+
+  async setting<T>(family: string, key: string): Promise<T> {
+    const row = await this.one<{ value: string }>("SELECT value FROM settings WHERE family_id = ? AND key = ?", family, key);
     return (row ? JSON.parse(row.value) : DEFAULT_SETTINGS[key as keyof typeof DEFAULT_SETTINGS]) as T;
   }
-  async settings() {
-    const rows = await this.all<{ key: string; value: string }>("SELECT key, value FROM settings");
+  async settings(family: string) {
+    const rows = await this.all<{ key: string; value: string }>("SELECT key, value FROM settings WHERE family_id = ?", family);
     return { ...DEFAULT_SETTINGS, ...Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value)])) } as typeof DEFAULT_SETTINGS & Record<string, unknown>;
   }
-  async set(key: string, value: unknown) {
-    await this.run("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", key, JSON.stringify(value));
+  async set(family: string, key: string, value: unknown) {
+    await this.run(
+      "INSERT INTO settings (family_id, key, value) VALUES (?, ?, ?) ON CONFLICT (family_id, key) DO UPDATE SET value = excluded.value",
+      family,
+      key,
+      JSON.stringify(value),
+    );
   }
 
   /*
     NFR-14: the code on a card is 128 bits that cannot be guessed. It is derived from a secret
-    that stays on the server, so the code itself is never written to the database.
+    that stays on the server. Only its hash is stored, to find the family when the card is opened.
   */
-  cardToken(elder: ElderId, version: number) {
-    return createHmac("sha256", this.secret).update(`card:${elder}:${version}`).digest("base64url").slice(0, 22);
+  cardToken(family: string, elder: ElderId, version: number) {
+    return createHmac("sha256", this.secret).update(`card:${family}:${elder}:${version}`).digest("base64url").slice(0, 22);
+  }
+  async registerCard(family: string, elder: ElderId, version: number) {
+    await this.run(
+      "INSERT INTO cards (token_hash, family_id, elder, version) VALUES (?,?,?,?) ON CONFLICT (token_hash) DO NOTHING",
+      sha(this.cardToken(family, elder, version)),
+      family,
+      elder,
+      version,
+    );
+  }
+  /** The family and parent a card code belongs to, if it is the current card. */
+  async findCard(token: string) {
+    const card = await this.one<{ family_id: string; elder: ElderId; version: number }>(
+      "SELECT family_id, elder, version FROM cards WHERE token_hash = ?",
+      sha(token),
+    );
+    if (!card) return null;
+    const current = (await this.setting<Record<ElderId, number>>(card.family_id, "cardVersion"))[card.elder];
+    return current === card.version ? { family: card.family_id, elder: card.elder } : null;
   }
 
-  async saveItem(item: CareItem, position?: number) {
+  async saveItem(family: string, item: CareItem, position?: number) {
     const { id, elder, kind, state, due, vendorCost, fee, history: _history, ...rest } = item;
-    const at = position ?? (await this.one<{ p: number }>("SELECT position AS p FROM care_items WHERE id = ?", id))?.p ?? (await this.first("care_items"));
+    const at =
+      position ??
+      (await this.one<{ p: number }>("SELECT position AS p FROM care_items WHERE family_id = ? AND id = ?", family, id))?.p ??
+      (await this.first(family, "care_items"));
     await this.run(
-      `INSERT INTO care_items (id, elder, kind, state, due, vendor_paisa, fee_paisa, data, position) VALUES (?,?,?,?,?,?,?,?,?)
-       ON CONFLICT (id) DO UPDATE SET state = excluded.state, due = excluded.due, vendor_paisa = excluded.vendor_paisa, fee_paisa = excluded.fee_paisa, data = excluded.data`,
-      id, elder, kind, state, due, paisa(vendorCost), paisa(fee), JSON.stringify(rest), at,
+      `INSERT INTO care_items (family_id, id, elder, kind, state, due, vendor_paisa, fee_paisa, data, position) VALUES (?,?,?,?,?,?,?,?,?,?)
+       ON CONFLICT (family_id, id) DO UPDATE SET state = excluded.state, due = excluded.due, vendor_paisa = excluded.vendor_paisa, fee_paisa = excluded.fee_paisa, data = excluded.data`,
+      family,
+      id,
+      elder,
+      kind,
+      state,
+      due,
+      paisa(vendorCost),
+      paisa(fee),
+      JSON.stringify(rest),
+      at,
     );
   }
 
   /** A position before everything already in the table, so new rows are listed first. */
-  async first(table: "care_items" | "ledger" | "complaints") {
-    return (await this.one<{ p: number }>(`SELECT COALESCE(MIN(position), 0) - 1 AS p FROM ${table}`))!.p;
+  async first(family: string, table: "care_items" | "ledger" | "complaints") {
+    return (await this.one<{ p: number }>(`SELECT COALESCE(MIN(position), 0) - 1 AS p FROM ${table} WHERE family_id = ?`, family))!.p;
   }
 
-  async addHistory(itemId: string, at: string, who: string, what: string) {
-    await this.run("INSERT INTO history (item_id, at, who, what) VALUES (?,?,?,?)", itemId, at, who, what);
+  async addHistory(family: string, itemId: string, at: string, who: string, what: string) {
+    await this.run("INSERT INTO history (family_id, item_id, at, who, what) VALUES (?,?,?,?,?)", family, itemId, at, who, what);
   }
 
-  async addLedger(line: LedgerLine, position?: number) {
+  async addLedger(family: string, line: LedgerLine, position?: number) {
     await this.run(
-      "INSERT INTO ledger (id, date, what, elder, vendor_paisa, fee_paisa, approved_by, receipt, no_receipt, position) VALUES (?,?,?,?,?,?,?,?,?,?)",
-      line.id, line.date, line.what, line.elder, paisa(line.vendorCost), paisa(line.fee), line.approvedBy,
-      line.receipt ? JSON.stringify(line.receipt) : null, line.noReceipt ?? null, position ?? (await this.first("ledger")),
+      "INSERT INTO ledger (family_id, id, date, what, elder, vendor_paisa, fee_paisa, approved_by, receipt, no_receipt, position) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+      family,
+      line.id,
+      line.date,
+      line.what,
+      line.elder,
+      paisa(line.vendorCost),
+      paisa(line.fee),
+      line.approvedBy,
+      line.receipt ? JSON.stringify(line.receipt) : null,
+      line.noReceipt ?? null,
+      position ?? (await this.first(family, "ledger")),
     );
   }
 
-  async audit(at: string, who: string, what: string) {
-    await this.run("INSERT INTO audit (at, who, what) VALUES (?,?,?)", at, who, what);
+  async audit(at: string, who: string, what: string, family: string | null = null) {
+    await this.run("INSERT INTO audit (at, who, what, family_id) VALUES (?,?,?,?)", at, who, what, family);
   }
 
-  /** Demo mode only: puts the sample data back. Accounts and sessions stay, so nobody is signed out. */
+  /** Demo mode only: puts the sample families back. Accounts and sessions stay, so nobody is signed out. */
   async reset() {
     await this.transaction(async () => {
       // The append-only rule on the audit log lets this one transaction through.
       await this.run("SELECT set_config('app.allow_reset', 'on', true)");
       await this.run(`TRUNCATE ${DATA_TABLES.join(", ")} RESTART IDENTITY`);
+      // Deleted, not truncated: sessions keep going, with no family chosen.
+      await this.run("DELETE FROM families");
+      await this.seedUsers();
       await this.seedData();
     });
   }
@@ -231,65 +450,110 @@ export class Store {
   /** Adds any sample or test account that is missing. Existing rows are left alone. */
   async seedUsers() {
     for (const u of USERS)
-      await this.run("INSERT INTO users (id, name, contact, role, title) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", u.id, u.name, u.contact, u.role, u.title);
-  }
-
-  private async seedSettings(settings: Record<string, unknown> = DEFAULT_SETTINGS) {
-    for (const [key, value] of Object.entries(settings)) await this.set(key, value);
+      await this.run(
+        "INSERT INTO users (id, name, contact, role, title, profile) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+        u.id,
+        u.name,
+        u.contact,
+        u.role,
+        u.title,
+        JSON.stringify(u.profile ?? {}),
+      );
   }
 
   private async seedData() {
-    await this.seedSettings({ ...DEFAULT_SETTINGS, check: "received" });
-
-    for (const [i, item] of ITEMS.entries()) {
-      await this.saveItem(item, i);
-      for (const h of item.history) await this.addHistory(item.id, h.at, h.who, h.what);
+    for (const f of SAMPLE_FAMILIES) {
+      await this.createFamily(f.id, f.profile, { check: "received" });
+      for (const userId of f.members) await this.run("INSERT INTO family_members (family_id, user_id) VALUES (?,?) ON CONFLICT DO NOTHING", f.id, userId);
+      for (const [userId, main, since] of f.companions) await this.assignCarer(f.id, userId, main, since);
+      for (const [i, item] of f.items.entries()) {
+        await this.saveItem(f.id, item, i);
+        for (const h of item.history) await this.addHistory(f.id, item.id, h.at, h.who, h.what);
+      }
+      for (const [i, line] of f.ledger.entries()) await this.addLedger(f.id, line, i);
+      for (const elder of Object.values(f.profile.elders))
+        for (const m of elder.medicines)
+          await this.run(
+            "INSERT INTO medicines (family_id, elder, name, dose, timing, source, confirmed_by) VALUES (?,?,?,?,?,?,?)",
+            f.id,
+            elder.id,
+            m.name,
+            m.dose,
+            m.timing,
+            m.source,
+            m.confirmedBy,
+          );
     }
-    for (const [i, line] of LEDGER.entries()) await this.addLedger(line, i);
-    for (const elder of Object.values(ELDERS))
-      for (const m of elder.medicines)
-        await this.run("INSERT INTO medicines (elder, name, dose, timing, source, confirmed_by) VALUES (?,?,?,?,?,?)", elder.id, m.name, m.dose, m.timing, m.source, m.confirmedBy);
 
+    // The rest of the sample history belongs to the Rahman family.
+    const r = "rahman";
     const draft: Draft = {
       id: "d-losartan",
       elder: "amma",
       date: "2026-11-28",
       doctor: "Dr. Haider (sample)",
       patientName: "Rokeya Rahman",
-      medicines: [{ name: "Losartan 50 mg", dose: "1 tablet", timing: "Morning", duration: "Continue", written: "Tab. Losartan 50, 1 + 0 + 0, continue", unclear: false }],
+      medicines: [
+        { name: "Losartan 50 mg", dose: "1 tablet", timing: "Morning", duration: "Continue", written: "Tab. Losartan 50, 1 + 0 + 0, continue", unclear: false },
+      ],
       instructions: [],
       warnings: [],
       image: "",
     };
-    await this.run("INSERT INTO drafts (id, elder, data) VALUES (?,?,?)", draft.id, draft.elder, JSON.stringify(draft));
+    await this.run("INSERT INTO drafts (family_id, id, elder, data) VALUES (?,?,?,?)", r, draft.id, draft.elder, JSON.stringify(draft));
 
-    for (const [elder, name, date] of [
-      ["amma", "Prescription, Dr. Haider (sample)", "2026-11-28"],
-      ["amma", "HbA1c report", "2026-07-14"],
-      ["abba", "ECG report", "2026-10-14"],
-      ["abba", "Prescription, cardiologist", "2026-10-14"],
+    for (const [family, elder, name, date] of [
+      [r, "amma", "Prescription, Dr. Haider (sample)", "2026-11-28"],
+      [r, "amma", "HbA1c report", "2026-07-14"],
+      [r, "abba", "ECG report", "2026-10-14"],
+      [r, "abba", "Prescription, cardiologist", "2026-10-14"],
+      ["chowdhury", "amma", "Eye examination, right eye", "2026-11-02"],
     ])
-      await this.run("INSERT INTO documents (elder, name, date) VALUES (?,?,?)", elder, name, date);
+      await this.run("INSERT INTO documents (family_id, elder, name, date) VALUES (?,?,?,?)", family, elder, name, date);
 
     for (const [elder, text] of [
       ["amma", "Is the knee pain a reason to change anything?"],
       ["amma", "Can the night Metformin be taken with dinner?"],
       ["abba", "Should he see a hearing specialist again?"],
     ])
-      await this.run("INSERT INTO questions (elder, text) VALUES (?,?)", elder, text);
+      await this.run("INSERT INTO questions (family_id, elder, text) VALUES (?,?,?)", r, elder, text);
 
-    await this.run("INSERT INTO pauses (from_date, to_date, reason) VALUES (?,?,?)", "2026-11-20", "2026-11-22", "Visiting her sister");
-    await this.run("INSERT INTO complaints (id, text, raised, status, position) VALUES (?,?,?,?,?)", "C-014", "Nobody told us about the missed visit until the evening.", "2026-11-18", "Resolved 19 Nov. We now message you within an hour of knowing.", 0);
-    for (const elder of ["amma", "abba"]) await this.run("INSERT INTO card_views (elder, at, place) VALUES (?,?,?)", elder, elder === "amma" ? "2026-11-28T11:20" : "2026-11-28T11:22", "Dhaka. Rumana testing the new card");
+    await this.run("INSERT INTO pauses (family_id, from_date, to_date, reason) VALUES (?,?,?,?)", r, "2026-11-20", "2026-11-22", "Visiting her sister");
+    await this.run(
+      "INSERT INTO complaints (family_id, id, text, raised, status, position) VALUES (?,?,?,?,?,?)",
+      r,
+      "C-014",
+      "Nobody told us about the missed visit until the evening.",
+      "2026-11-18",
+      "Resolved 19 Nov. We now message you within an hour of knowing.",
+      0,
+    );
+    for (const elder of ["amma", "abba"])
+      await this.run(
+        "INSERT INTO card_views (family_id, elder, at, place) VALUES (?,?,?,?)",
+        r,
+        elder,
+        elder === "amma" ? "2026-11-28T11:20" : "2026-11-28T11:22",
+        "Dhaka. Rumana testing the new card",
+      );
 
     for (const [at, who, what] of [
       ["2026-11-28T11:15", "Rumana Akter", "Recorded consent: emergency page, witnessed"],
       ["2026-12-02T11:05", "Rumana Akter", "Opened Rahman visit offline"],
       ["2026-12-02T15:10", "Nasrin Sultana", "Approved Rahman visit report"],
     ])
-      await this.audit(at, who, what);
+      await this.audit(at, who, what, r);
   }
 }
+
+/** "Flat 5A, Road 27, Dhanmondi, Dhaka (sample address)" → "Dhanmondi". */
+const areaOf = (home: string) =>
+  home
+    .replace(/\s*\(.*\)$/, "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .at(-2) ?? "";
 
 /** Applies the migrations not yet applied, in order. Several servers starting at once take turns. */
 export async function migrate(driver: Driver) {

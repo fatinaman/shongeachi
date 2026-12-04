@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { DraftCheck } from "../../components/DraftCheck";
+import { FamilyAccounts } from "../../components/FamilyAccounts";
 import { DEMO_PEOPLE } from "../../components/SignInGate";
 import { Button, Panel, PanelHeader, Segmented } from "../../components/ui";
 import { PLANS } from "../../data/plans";
@@ -79,7 +80,6 @@ export function Office() {
   const [params] = useSearchParams();
   const lead = user?.role === "lead";
   const [tab, setTab] = useState<Tab>(params.get("tab") === "drafts" ? "drafts" : "accounts");
-  const plan = PLANS.find((p) => p.id === state.plan)!;
 
   return (
     <StaffShell who={user?.name ?? ""}>
@@ -101,29 +101,31 @@ export function Office() {
       />
 
       <Panel>
-        {tab === "accounts" && (
-          <>
-            <PanelHeader title="Families" />
-            <Rows
-              head={["Family", "Payer lives in", "Plan", "Care manager", "Status"]}
-              rows={[
-                ["Rahman", "Toronto", `${plan.name}, two parents`, "Rumana, backup Shahana", state.cancelled ? "Ends 1 Jan" : "Active"],
-                ["Chowdhury (sample)", "London", "Ashroy", "Rumana, backup Shahana", "Active"],
-                ["Das (sample)", "Dubai", "Khobor", "Shahana, backup Rumana", "Payment 3 days late, in grace"],
-              ]}
-            />
-          </>
-        )}
+        {tab === "accounts" &&
+          (lead ? (
+            <>
+              <PanelHeader title="Families" />
+              <Rows head={["Family", "Area"]} rows={state.families.map((f) => [f.name, f.area])} />
+            </>
+          ) : (
+            <FamilyAccounts />
+          ))}
         {tab === "plans" && (
           <>
             <PanelHeader title="Plan configuration" aside={<span className="text-xs text-mauve">Read only in this prototype</span>} />
-            <Rows head={["Plan", "Monthly", "Visits", "Flexible hours", "Calls"]} rows={PLANS.map((p) => [p.name, `US$${p.price}`, String(p.visits), String(p.hours), p.calls])} />
+            <Rows
+              head={["Plan", "Monthly", "Visits", "Flexible hours", "Calls"]}
+              rows={PLANS.map((p) => [p.name, `US$${p.price}`, String(p.visits), String(p.hours), p.calls])}
+            />
           </>
         )}
         {tab === "accounts" && !lead && state.leads.length > 0 && (
           <>
             <PanelHeader title="New joining requests" />
-            <Rows head={["When (Dhaka)", "Name", "Email", "Lives in", "Parents' area", "Notes"]} rows={state.leads.map((l) => [stamp(l.at), l.name, l.email, l.city, `${l.area} (${l.who})`, l.notes || "None"])} />
+            <Rows
+              head={["When (Dhaka)", "Name", "Email", "Lives in", "Parents' area", "Notes"]}
+              rows={state.leads.map((l) => [stamp(l.at), l.name, l.email, l.city, `${l.area} (${l.who})`, l.notes || "None"])}
+            />
           </>
         )}
         {tab === "drafts" && (
@@ -136,7 +138,9 @@ export function Office() {
                 {state.drafts.map((d) => (
                   <DraftCheck key={d.id} draft={d} />
                 ))}
-                {state.drafts.length === 0 && <p className="px-4 pb-5 text-sm sm:px-6">Nothing waiting. Confirmed medicines are on the family's health record and emergency card.</p>}
+                {state.drafts.length === 0 && (
+                  <p className="px-4 pb-5 text-sm sm:px-6">Nothing waiting. Confirmed medicines are on the family's health record and emergency card.</p>
+                )}
               </>
             )}
           </>

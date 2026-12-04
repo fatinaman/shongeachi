@@ -67,4 +67,58 @@ export const MIGRATIONS: string[][] = [
     `CREATE TRIGGER audit_no_truncate BEFORE TRUNCATE ON audit FOR EACH STATEMENT EXECUTE FUNCTION append_only()`,
     `CREATE TRIGGER history_append_only BEFORE UPDATE ON history FOR EACH ROW EXECUTE FUNCTION append_only()`,
   ],
+
+  /*
+    2: many families. Every record belongs to a family; companions are linked to families (many to
+    many). Until now each database held only the one sample family, so its rows are cleared here and
+    the families are seeded again; accounts and sessions are kept.
+  */
+  [
+    `SELECT set_config('app.allow_reset', 'on', true)`,
+    `TRUNCATE history, care_items, ledger, medicines, drafts, documents, questions, pauses, complaints, invites, visit_records, received, card_views, desk_steps, desk_closed, audit, settings RESTART IDENTITY`,
+    `CREATE TABLE families (
+      id TEXT PRIMARY KEY, n INTEGER GENERATED ALWAYS AS IDENTITY, name TEXT NOT NULL, profile TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`,
+    `CREATE TABLE family_members (
+      family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      PRIMARY KEY (family_id, user_id)
+    )`,
+    `CREATE INDEX family_members_user ON family_members (user_id)`,
+    `CREATE TABLE carer_assignments (
+      family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      main BOOLEAN NOT NULL DEFAULT false, since TEXT NOT NULL,
+      PRIMARY KEY (family_id, user_id)
+    )`,
+    `CREATE INDEX carer_assignments_user ON carer_assignments (user_id)`,
+    // At most one main companion for each family.
+    `CREATE UNIQUE INDEX carer_assignments_one_main ON carer_assignments (family_id) WHERE main`,
+    `CREATE TABLE cards (
+      token_hash TEXT PRIMARY KEY, family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      elder TEXT NOT NULL, version INTEGER NOT NULL
+    )`,
+    `ALTER TABLE users ADD COLUMN profile TEXT NOT NULL DEFAULT '{}'`,
+    `ALTER TABLE sessions ADD COLUMN family_id TEXT REFERENCES families(id) ON DELETE SET NULL`,
+
+    // Settings, items, history, ledger, complaints and desk cases: their keys are per family.
+    `ALTER TABLE settings ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `ALTER TABLE settings DROP CONSTRAINT settings_pkey, ADD PRIMARY KEY (family_id, key)`,
+    `ALTER TABLE care_items ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `ALTER TABLE care_items DROP CONSTRAINT care_items_pkey, ADD PRIMARY KEY (family_id, id)`,
+    `ALTER TABLE history ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `DROP INDEX history_item`,
+    `CREATE INDEX history_item ON history (family_id, item_id, n)`,
+    `ALTER TABLE ledger ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `ALTER TABLE ledger DROP CONSTRAINT ledger_pkey, ADD PRIMARY KEY (family_id, id)`,
+    `ALTER TABLE complaints ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `ALTER TABLE complaints DROP CONSTRAINT complaints_pkey, ADD PRIMARY KEY (family_id, id)`,
+    `ALTER TABLE desk_closed ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+    `ALTER TABLE desk_closed DROP CONSTRAINT desk_closed_pkey, ADD PRIMARY KEY (family_id, case_id)`,
+    ...["medicines", "drafts", "documents", "questions", "pauses", "invites", "visit_records", "card_views", "desk_steps"].flatMap((table) => [
+      `ALTER TABLE ${table} ADD COLUMN family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE`,
+      `CREATE INDEX ${table}_family ON ${table} (family_id)`,
+    ]),
+    // The audit log is for the whole service; a family is noted where there is one.
+    `ALTER TABLE audit ADD COLUMN family_id TEXT`,
+  ],
 ];

@@ -2,7 +2,7 @@
   Sample data for one fictional family. Every name, number, price quote and
   medical detail here is invented for the prototype.
 */
-import type { CareItem, Elder, ElderId, LedgerLine, Receipt, Visit } from "./types.ts";
+import type { CareItem, Elder, ElderId, FamilyProfile, LedgerLine, Receipt, Visit } from "./types.ts";
 
 /*
   Today in Dhaka. The demo always shows Friday 4 December 2026; a live server sends the real date
@@ -13,14 +13,14 @@ export const setToday = (date: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) TODAY = date;
 };
 
-export const FAMILY = {
+const rahmanFamily = {
   name: "Rahman family",
   owner: "Nadia Rahman",
   city: "Toronto",
   home: "House 12, Road 3, Mohammadpur, Dhaka (sample address)",
 };
 
-export const PEOPLE = {
+const rahmanPeople = {
   manager: {
     name: "Rumana Akter",
     role: "Care manager",
@@ -55,7 +55,7 @@ export const PEOPLE = {
   son: { name: "Tanvir Rahman", where: "Son, Dubai", phone: "+971 5X 000 0310" },
 };
 
-export const ELDERS: Record<ElderId, Elder> = {
+const rahmanElders: Record<ElderId, Elder> = {
   amma: {
     id: "amma",
     call: "Amma",
@@ -92,7 +92,7 @@ export const ELDERS: Record<ElderId, Elder> = {
   },
 };
 
-export const EMERGENCY = {
+const rahmanEmergency = {
   hospital: "Lakeview General Hospital (sample), Mirpur Road",
   hospitalRoute: "About 12 minutes by car. Use the Road 3 gate; the lane behind is too narrow.",
   ambulance: "Partner ambulance service (sample), +880 1X00 000 900",
@@ -283,7 +283,7 @@ export const LEDGER: LedgerLine[] = [
   { id: "l4", date: "2026-11-06", what: "November medicines", elder: "amma", vendorCost: 2590, fee: 0, approvedBy: "Nadia Rahman", receipt: receipts.medicinesNov },
 ];
 
-export const VISITS: Visit[] = [
+const rahmanVisits: Visit[] = [
   { id: "v-dec16", date: "2026-12-16", time: "11:00", carer: "Rumana Akter", status: "scheduled" },
   { id: "v-dec09", date: "2026-12-09", time: "11:00", carer: "Rumana Akter", status: "scheduled" },
   { id: "v-dec04", date: "2026-12-04", time: "14:00", carer: "Rumana Akter", status: "scheduled" },
@@ -369,7 +369,7 @@ export const VISITS: Visit[] = [
 ];
 
 /** Morning check history for Amma. Days not listed were received on time. */
-export const CHECK_EXCEPTIONS: Record<string, { state: "missed" | "skipped" | "unknown"; note: string }> = {
+const rahmanCheckExceptions: Record<string, { state: "missed" | "skipped" | "unknown"; note: string }> = {
   "2026-11-09": { state: "missed", note: "She forgot. Neighbour looked in at 9:50; all well." },
   "2026-11-11": { state: "unknown", note: "Our phone service was down. We told you, and raised no alarm." },
   "2026-11-20": { state: "skipped", note: "Pause you set: visiting her sister." },
@@ -377,4 +377,39 @@ export const CHECK_EXCEPTIONS: Record<string, { state: "missed" | "skipped" | "u
   "2026-11-22": { state: "skipped", note: "Pause you set: visiting her sister." },
 };
 
-export const CHECK_TIMES = ["7:48", "7:55", "8:04", "7:39", "7:52", "8:11", "7:44"];
+const rahmanCheckTimes = ["7:48", "7:55", "8:04", "7:39", "7:52", "8:11", "7:44"];
+
+/** The sample Rahman family. The public website shows it, and it is seeded into demo databases. */
+export const RAHMAN: FamilyProfile = {
+  family: rahmanFamily,
+  people: rahmanPeople,
+  elders: rahmanElders,
+  emergency: rahmanEmergency,
+  visits: rahmanVisits,
+  checkExceptions: rahmanCheckExceptions,
+  checkTimes: rahmanCheckTimes,
+};
+
+/*
+  The family on screen. The server sends the signed-in person's family with every answer and
+  applyProfile() puts it here; modules that import these names see the new values (live bindings).
+  Signed out, they hold the Rahman sample, which the public website uses.
+*/
+export let FAMILY = RAHMAN.family;
+export let PEOPLE = RAHMAN.people;
+export let ELDERS = RAHMAN.elders;
+export let EMERGENCY = RAHMAN.emergency;
+export let VISITS = RAHMAN.visits;
+export let CHECK_EXCEPTIONS = RAHMAN.checkExceptions;
+export let CHECK_TIMES = RAHMAN.checkTimes;
+
+export function applyProfile(profile: FamilyProfile | null) {
+  const p = profile ?? RAHMAN;
+  FAMILY = p.family;
+  PEOPLE = p.people;
+  ELDERS = p.elders;
+  EMERGENCY = p.emergency;
+  VISITS = p.visits;
+  CHECK_EXCEPTIONS = p.checkExceptions;
+  CHECK_TIMES = p.checkTimes;
+}

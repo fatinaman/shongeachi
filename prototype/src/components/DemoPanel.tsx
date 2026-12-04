@@ -25,18 +25,19 @@ export function DemoPanel({ raised = false, inHeader = false, className }: { rai
   const views = [
     { to: "/", label: "Public website", who: "Someone looking for help", as: "", roles: [] },
     { to: "/family", label: "Family app", who: "Nadia, daughter in Toronto", as: "nadia", roles: ["owner", "member", "viewer"] },
-    { to: "/care", label: "Care manager app", who: "Rumana, on her phone", as: "rumana", roles: ["carer"] },
+    { to: "/family", label: "Family app, second family", who: "Farhan, son in London", as: "farhan", roles: [], exact: true },
+    { to: "/care", label: "Care manager app", who: "Rumana, serving two families", as: "rumana", roles: ["carer"] },
     { to: "/desk", label: "Desk console", who: "Imran, handling alerts", as: "imran", roles: ["desk"] },
     { to: "/office?tab=drafts", label: "Office, care lead", who: "Nasrin, confirming medicines", as: "nasrin", roles: ["lead"] },
     { to: "/office", label: "Office, administrator", who: "Accounts and audit log", as: "admin", roles: ["admin"] },
     { to: "/e", label: "Emergency page", who: "A neighbour who scanned the card", as: "", roles: [] },
   ];
 
-
   /** Switching screens also signs in as the person who uses them. */
   const go = async (view: (typeof views)[number]) => {
     setOpen(false);
-    if (view.as && !(view.roles as string[]).includes(user?.role ?? "") && !(await signInDemo(view.as))) return;
+    const signedIn = "exact" in view ? user?.id === view.as : (view.roles as string[]).includes(user?.role ?? "");
+    if (view.as && !signedIn && !(await signInDemo(view.as))) return;
     if (view.to !== "/e") return navigate(view.to);
     try {
       navigate(`/e/${(await api<{ token: string }>("/demo/card")).token}`);
@@ -72,7 +73,11 @@ export function DemoPanel({ raised = false, inHeader = false, className }: { rai
         <ul className="divide-y divide-line rounded-control border border-line">
           {views.map((v) => (
             <li key={v.label}>
-              <button type="button" onClick={() => void go(v)} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-left hover:bg-plum-tint">
+              <button
+                type="button"
+                onClick={() => void go(v)}
+                className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 px-3 py-2 text-left hover:bg-plum-tint"
+              >
                 <span className="text-sm font-semibold text-plum">{v.label}</span>
                 <span className="text-xs text-mauve">{v.who}</span>
               </button>
@@ -85,13 +90,7 @@ export function DemoPanel({ raised = false, inHeader = false, className }: { rai
           <legend className="sr-only">Morning call situation</legend>
           {CHECKS.map((c) => (
             <label key={c.value} className="flex cursor-pointer items-start gap-3 rounded-control px-1 py-1.5 hover:bg-plum-tint">
-              <input
-                type="radio"
-                name="check"
-                className="mt-1 size-4 accent-plum"
-                checked={state.check === c.value}
-                onChange={() => void setCheck(c.value)}
-              />
+              <input type="radio" name="check" className="mt-1 size-4 accent-plum" checked={state.check === c.value} onChange={() => void setCheck(c.value)} />
               <span>
                 <span className="block text-sm font-semibold">{c.label}</span>
                 <span className="block text-xs text-mauve">{c.hint}</span>

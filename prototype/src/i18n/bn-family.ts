@@ -182,16 +182,16 @@ We can't tell this morning | আজ সকালে বলা যাচ্ছে
 Our phone service has been down since 6:50. This is our fault and says nothing about Amma, so we have raised no alarm. | আমাদের ফোন সেবা ৬:৫০ থেকে বন্ধ। দোষ আমাদের, এতে আম্মার সম্পর্কে কিছু বোঝায় না, তাই কোনো সতর্কতা তুলিনি।
 Reminder call to Amma | আম্মাকে মনে করিয়ে দেওয়ার কল
 No answer | কেউ ধরেননি
-Asked {a}, flat 3B, to look in | ফ্ল্যাট ৩বি-র {a}-কে খোঁজ নিতে বলা হয়েছে
+Asked {a} to look in | {a}-কে খোঁজ নিতে বলা হয়েছে
 Waiting for her | তাঁর অপেক্ষায়
-Told you and Tanvir | আপনাকে ও তানভীরকে জানানো হয়েছে
-Told Nadia and Tanvir | নাদিয়া ও তানভীরকে জানানো হয়েছে
+Told you and {a} | আপনাকে ও {a}-কে জানানো হয়েছে
+Told {a} and {b} | {a} ও {b}-কে জানানো হয়েছে
 Sent on WhatsApp and SMS | হোয়াটসঅ্যাপ ও এসএমএসে পাঠানো
 Desk (Imran) took over | ডেস্ক (ইমরান) দায়িত্ব নিয়েছে
 Staying on it until closed | মিটে না যাওয়া পর্যন্ত লেগে থাকবে
 Amma hasn't called. We are checking. | আম্মা কল করেননি। আমরা খোঁজ নিচ্ছি।
 Nothing is confirmed either way yet. | ভালো-মন্দ কিছুই এখনও নিশ্চিত নয়।
-Call Selina next door | পাশের ফ্ল্যাটের সেলিনাকে কল করুন
+Call {a} next door | পাশের ফ্ল্যাটের {a}-কে কল করুন
 Call Amma | আম্মাকে কল করুন
 In the live service this calls Amma's phone. | আসল সেবায় এটি আম্মার ফোনে কল করবে।
 Call the desk | ডেস্কে কল করুন

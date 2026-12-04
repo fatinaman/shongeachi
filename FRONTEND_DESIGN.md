@@ -30,6 +30,7 @@ npm run dev
 | `npm run seed` | Create the tables and add the sample family and accounts (demo databases only) |
 | `npm run migrate` | Create or update the tables only |
 | `npm run user -- add/list/disable/enable` | Manage real accounts |
+| `npm run user -- families/join/assign/unassign` | Link family accounts and care managers to families |
 
 ### Demo controls
 
@@ -292,12 +293,12 @@ prototype/
 |---|---|
 | [`server/api.ts`](prototype/server/api.ts) | The HTTP API, sessions, sign-in, the public card page |
 | [`server/actions.ts`](prototype/server/actions.ts) | Every change: who may make it and the rules it must pass |
-| [`server/state.ts`](prototype/server/state.ts) | What each role may see; the rest is never sent |
-| [`server/db.ts`](prototype/server/db.ts) | Postgres connection, transactions and the sample data |
+| [`server/state.ts`](prototype/server/state.ts) | What each role may see of the open family; the rest is never sent |
+| [`server/db.ts`](prototype/server/db.ts) | Postgres connection, transactions, families and who may open them, the two sample families |
 | [`server/migrations.ts`](prototype/server/migrations.ts) | The tables, as numbered steps applied on start |
 | [`server/config.ts`](prototype/server/config.ts) | Settings from the environment; production refuses to start without the required ones |
 | [`server/mail.ts`](prototype/server/mail.ts) | Emails sign-in codes through Resend |
-| [`server/users.ts`](prototype/server/users.ts) | `npm run user`: add, list and disable accounts |
+| [`server/users.ts`](prototype/server/users.ts) | `npm run user`: accounts, and linking them to families |
 | [`server/index.ts`](prototype/server/index.ts) | `npm start`. [`plugin.ts`](prototype/server/plugin.ts) mounts the same API inside Vite |
 | [`state/store.tsx`](prototype/src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
 
@@ -335,6 +336,20 @@ overdue   → arranged | cancelled
 **Medicines.** A drafted medicine joins the list only after the named care lead confirms it.
 
 **Time.** The sample day is Friday 4 December 2026. Dhaka is UTC+6; other cities use the browser's time zone data.
+
+### Families
+
+Every record belongs to one family (`family_id` on each table, migration 2). Who may open which family:
+
+| Account | Families |
+|---|---|
+| Owner, member, viewer | The families they are members of (`family_members`) |
+| Care manager | The families they are linked to (`carer_assignments`), as main or backup; at most one main per family |
+| Desk, care lead, administrator | Every family |
+
+The session remembers the open family (`sessions.family_id`); `POST /api/family/select` opens another, if the person may. Every action works on the open family only, so an id from another family is simply not found. The family's names, parents, contacts and emergency plan come from `families.profile`; its main and backup care managers come from the links, so changing them in the office changes what the family sees. Emergency card codes include the family and are looked up by their hash in `cards`.
+
+The care manager's Today lists their families; the others open one with **Open this family**. Desk, office and a family member of several families get a **Family** picker in the header (`FamilySwitcher`). Records saved offline remember their family and are sent to it, whichever family is open when the phone is back online.
 
 ## 9b. Bangla
 
@@ -456,15 +471,17 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 | BR-02, 06, 07, 11, 12 hours, bereavement, failed payment, no PINs or cards, dementia | Today, Plan, Office, Care manager app, website | Described in text only |
 | NFR-21 not emergency monitoring | `NotEmergency` | Shown |
 
-**Not in the prototype:** FR-01 account creation, FR-03 elder registration, FR-08 access limited to assigned elders, FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-29 beyond a line saying the neighbour agreed, FR-36 drills, FR-43 split invoices, FR-64 retrying notifications.
+**Now built:** FR-03 elder registration and the owner's account (office, Add a family), FR-08 access limited to assigned families.
+
+**Not in the prototype:** FR-01 self sign-up and inviting members by email, FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-29 beyond a line saying the neighbour agreed, FR-36 drills, FR-43 split invoices, FR-64 retrying notifications.
 
 ## 14. Before this could be real
 
-- **One family.** The database and server are deployable (see README, "Deploy it"), but the screens are built around one sample household and there is no screen to register families or parents. Accounts are made with `npm run user`. No calls, SMS or payments happen; sign-in codes go by email.
+- **Families are added, not yet edited.** The office adds a family with its parents and owner, and links care managers to it (one care manager can serve many families; each family has one main and any number of backups). There is no screen yet to change a family's parents, contacts, visits or emergency plan afterwards. Staff work with one family at a time. No calls, SMS or payments happen; sign-in codes go by email.
 - **Short courses never end.** A 7-day medicine stays on the list after confirmation until someone removes it, and there is no screen to remove it.
 - **Reading was tried on two typed sample pages only.** Real handwriting, Bangla, creased or dim photos and PDFs have not been tried.
 - **Demo mode is on by default locally**, so anyone using this computer can sign in as anyone. It is off in production unless `DEMO_MODE=1`.
-- **Some reference details travel with the page.** Conditions, allergies and contacts from the sample data are bundled in the file itself, not fetched after sign-in. Move them to the server before real use.
+- **The sample family travels with the page.** The Rahman family's details are still bundled in the file as the starting state before sign-in; after sign-in every screen uses the open family's profile from the server (`applyProfile` in `data/seed.ts`). Remove the bundled sample before real use.
 - **The QR code points to `shongeachi.example`**, a placeholder. Use "Open the emergency page" to view it.
 - **Slow connections.** The single file is about 1.2 MB (about 0.64 MB compressed), most of it fonts. It would **not** meet NFR-01 (5 seconds at 400 kbps). A real build should serve files separately, split the code and subset the fonts.
 - **Offline is simulated** by the Online/Offline button. There is no service worker or encrypted local storage. Only visit records and expenses queue.

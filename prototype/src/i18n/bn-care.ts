@@ -8,7 +8,8 @@ Abba's card | আব্বার কার্ড
 Print card | কার্ড প্রিন্ট করুন
 See the scanned page | স্ক্যান করলে যা দেখা যায়
 Facts last confirmed | তথ্য শেষবার নিশ্চিত হয়েছে
-. We check them again by {a} 2027, and after any change of medicine. | । {a} ২০২৭-এর মধ্যে, এবং ওষুধ বদলালেই, আবার যাচাই করি।
+. We check them again by {a} {b}, and after any change of medicine. | । {a} {b}-এর মধ্যে, এবং ওষুধ বদলালেই, আবার যাচাই করি।
+Your care manager confirms these facts with you and your parents at the first visit. Until then the card shows only what you gave us. | প্রথম ভিজিটে আপনার কেয়ার ম্যানেজার আপনার ও আপনার বাবা-মায়ের সাথে এই তথ্য নিশ্চিত করবেন। ততদিন কার্ডে শুধু আপনার দেওয়া তথ্য থাকবে।
 Who opened the page | কে পাতাটি খুলেছেন
 Nobody has opened this card. | এই কার্ড কেউ খোলেননি।
 We message you every time. If a card is lost, switch it off. | প্রতিবার আমরা আপনাকে জানাই। কার্ড হারালে বন্ধ করে দিন।
@@ -18,12 +19,12 @@ Agreed with your family when you joined, so nobody improvises at 2 am. | যো�
 Call an ambulance | অ্যাম্বুলেন্স ডাকুন
 1. Call an ambulance | ১. অ্যাম্বুলেন্স ডাকুন
 {a}. 999 if they can't come. | {a}। তারা না আসতে পারলে ৯৯৯।
-Call you and Selina | আপনাকে ও সেলিনাকে কল
+Call you and {a} | আপনাকে ও {a}-কে কল
 2. Call you and Selina | ২. আপনাকে ও সেলিনাকে কল
-{a} has the key and is two floors away. | চাবি {a}-র কাছে, তিনি দুই তলা দূরে থাকেন।
+{a} has the key. | চাবি {a}-র কাছে।
 Go to the hospital | হাসপাতালে যাওয়া
 3. Go to the hospital | ৩. হাসপাতালে যাওয়া
-{a}. Rumana or Shahana goes if one of them can. | {a}। সম্ভব হলে রুমানা বা শাহানা যাবেন।
+{a}. {b} or {c} goes if one of them can. | {a}। সম্ভব হলে {b} বা {c} যাবেন।
 Consent and deposit | সম্মতি ও জমা
 4. Consent and deposit | ৪. সম্মতি ও জমা
 We are not an ambulance or medical service, and we can't promise someone will be there within a set time. | আমরা অ্যাম্বুলেন্স বা চিকিৎসা সেবা নই, নির্দিষ্ট সময়ে কেউ পৌঁছাবে এমন প্রতিশ্রুতি দিতে পারি না।

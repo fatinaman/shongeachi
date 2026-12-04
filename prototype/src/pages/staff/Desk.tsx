@@ -1,17 +1,17 @@
 /* Desk console: one queue, most urgent first. Every step is recorded and closing needs an outcome. */
 import { Phone, TriangleAlert, WifiOff } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button, cx, Field, inputClass, Note, Panel, PanelHeader, Status, type Tone } from "../../components/ui";
-import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
+import { ELDERS, FAMILY, PEOPLE, TODAY } from "../../data/seed";
 import { StaffShell } from "../../layouts/StaffShell";
 import { atDhaka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
-import { FOLLOW_UP } from "../family/morning";
+import { followUp } from "../family/morning";
 
 interface Case {
   id: string;
   /** Which set of quick results and outcomes applies. */
-  kind: "rahman" | "chowdhury" | "unknown";
+  kind: "missed" | "serious" | "unknown";
   tone: Tone;
   tag: string;
   family: string;
@@ -19,15 +19,21 @@ interface Case {
   since: string;
 }
 
-const QUICK: Record<string, string[]> = {
-  rahman: ["Selina answered. Going up now.", "Selina saw Amma. She is well.", "Selina is not answering."],
-  chowdhury: ["Care lead acknowledged.", "Phoned the daughter."],
-  unknown: ["Called the number back. No answer.", "Matched to a registered family."],
+const first = (name: string) => name.split(" ")[0];
+
+/** Quick results for each kind of case, with the open family's neighbour. */
+const quick = (kind: Case["kind"]) => {
+  const neighbour = first(PEOPLE.neighbour.name);
+  return {
+    missed: [`${neighbour} answered. Going up now.`, `${neighbour} saw Amma. She is well.`, `${neighbour} is not answering.`],
+    serious: ["Care lead acknowledged.", "Phoned the family."],
+    unknown: ["Called the number back. No answer.", "Matched to a registered family."],
+  }[kind];
 };
 
-const OUTCOMES: Record<string, string[]> = {
-  rahman: ["Amma is well. She forgot to call.", "Amma is well. Her phone was not charged.", "Amma needed help. Family spoken to and plan followed."],
-  chowdhury: ["Care lead reviewed. Family told within the hour.", "Not serious after review. Family told."],
+const OUTCOMES: Record<Case["kind"], string[]> = {
+  missed: ["Amma is well. She forgot to call.", "Amma is well. Her phone was not charged.", "Amma needed help. Family spoken to and plan followed."],
+  serious: ["Care lead reviewed. Family told within the hour.", "Not serious after review. Family told."],
   unknown: ["Wrong number. Nothing to do.", "New number added after confirming by phone."],
 };
 
@@ -36,13 +42,40 @@ export function Desk() {
   const down = state.check === "unknown";
   const fromVisit: Case[] = state.records
     .filter((r) => r.serious)
-    .map((q) => ({ id: `visit-${q.id}`, kind: "chowdhury", tone: "late", tag: "Serious concern", family: "Rahman family", title: "Visit note: Rumana marked a serious concern", since: q.savedAt.slice(11) }));
+    .map((q) => ({
+      id: `visit-${q.id}`,
+      kind: "serious",
+      tone: "late",
+      tag: "Serious concern",
+      family: FAMILY.name,
+      title: `Visit note: ${first(PEOPLE.manager.name)} marked a serious concern`,
+      since: q.savedAt.slice(11),
+    }));
 
   const cases: Case[] = [
     ...fromVisit,
-    ...(state.check === "missed" ? [{ id: "rahman", kind: "rahman" as const, tone: "late" as Tone, tag: "Missed morning call", family: "Rahman family", title: "No call from Rokeya Rahman", since: "09:30" }] : []),
-    { id: "chowdhury", kind: "chowdhury", tone: "late", tag: "Serious concern", family: "Chowdhury family (sample)", title: "Visit note: new swelling in one leg", since: "08:55" },
-    { id: "unknown", kind: "unknown", tone: "unknown", tag: "Unknown number", family: "Not matched", title: "A call came in from an unregistered number", since: "07:20" },
+    ...(state.check === "missed"
+      ? [
+          {
+            id: "missed",
+            kind: "missed" as const,
+            tone: "late" as Tone,
+            tag: "Missed morning call",
+            family: FAMILY.name,
+            title: `No call from ${ELDERS.amma.name}`,
+            since: "09:30",
+          },
+        ]
+      : []),
+    {
+      id: "unknown",
+      kind: "unknown",
+      tone: "unknown",
+      tag: "Unknown number",
+      family: "Not matched",
+      title: "A call came in from an unregistered number",
+      since: "07:20",
+    },
   ];
 
   const open = cases.filter((c) => !state.deskClosed[c.id]);
@@ -110,12 +143,19 @@ export function Desk() {
             <h2 className="display text-xl">{current.title}</h2>
             <p className="text-sm text-mauve">{current.family}</p>
 
-            {current.id === "rahman" && (
+            {current.id === "missed" && (
               <>
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="font-bold">Rokeya Rahman, {ELDERS.amma.age}</h3>
-                    <p className="text-sm">{ELDERS.amma.conditions.join(", ")}</p>
+                    <h3 className="font-bold">{`${ELDERS.amma.name}, ${ELDERS.amma.age}`}</h3>
+                    <p className="text-sm">
+                      {ELDERS.amma.conditions.map((c, i) => (
+                        <Fragment key={c}>
+                          {i > 0 && ", "}
+                          <span>{c}</span>
+                        </Fragment>
+                      ))}
+                    </p>
                     <p className="flex items-center gap-1.5 text-sm font-bold text-rose">
                       <TriangleAlert aria-hidden className="size-4" /> Allergy: {ELDERS.amma.allergies.join(", ")}
                     </p>
@@ -125,28 +165,31 @@ export function Desk() {
                     <li>
                       {PEOPLE.neighbour.name} (key): {PEOPLE.neighbour.phone}
                     </li>
-                    <li>Nadia: {PEOPLE.daughter.phone}</li>
-                    <li>Tanvir: {PEOPLE.son.phone}</li>
+                    <li>
+                      <span>{first(PEOPLE.daughter.name)}</span>: <span>{PEOPLE.daughter.phone}</span>
+                    </li>
+                    <li>
+                      <span>{first(PEOPLE.son.name)}</span>: <span>{PEOPLE.son.phone}</span>
+                    </li>
                   </ul>
                 </div>
                 <Note className="mt-4">
-                  Say: "This is Imran from Shongeachi. We haven't had Rokeya apa's morning call. Could you look in and call me back?" Don't guess what has happened.
+                  {`Say: "This is Imran from Shongeachi. We haven't had ${first(ELDERS.amma.name)} apa's morning call. Could you look in and call me back?" Don't guess what has happened.`}
                 </Note>
               </>
             )}
             {current.id.startsWith("visit-") && (
               <p className="mt-3 text-sm">
-                Raised by {PEOPLE.manager.name} during today's visit. Needs the care lead's acknowledgement, and a call to Nadia ({PEOPLE.daughter.phone}) and Tanvir within an hour.
+                {`Raised by ${PEOPLE.manager.name} during today's visit. Needs the care lead's acknowledgement, and a call to ${first(PEOPLE.daughter.name)} (${PEOPLE.daughter.phone}) and ${first(PEOPLE.son.name)} within an hour.`}
               </p>
             )}
-            {current.id === "chowdhury" && <p className="mt-3 text-sm">Raised by a care manager offline and synced at {at("08:55")}. Needs the care lead's acknowledgement and a call to the family within an hour.</p>}
             {current.id === "unknown" && <p className="mt-3 text-sm">Logged for review. An unknown number never closes anyone's morning check.</p>}
           </Panel>
 
           <Panel>
             <PanelHeader title="Steps so far" />
             <ol className="divide-y divide-line border-t border-line">
-              {(current.id === "rahman" ? FOLLOW_UP : []).map((s) => (
+              {(current.id === "missed" ? followUp() : []).map((s) => (
                 <li key={s.key} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-2 px-4 py-2 text-sm sm:px-6">
                   <span className="tnum text-mauve">{at(s.time)}</span>
                   <span>
@@ -160,7 +203,7 @@ export function Desk() {
                   <span className="font-semibold">{r}</span>
                 </li>
               ))}
-              {current.id !== "rahman" && results.length === 0 && <li className="px-6 py-3 text-sm text-mauve">Nothing recorded yet.</li>}
+              {current.id !== "missed" && results.length === 0 && <li className="px-6 py-3 text-sm text-mauve">Nothing recorded yet.</li>}
             </ol>
 
             {closed ? (
@@ -172,7 +215,7 @@ export function Desk() {
                 <div>
                   <p className="mb-2 text-sm font-semibold">Record what happened</p>
                   <div className="flex flex-wrap gap-2">
-                    {QUICK[current.kind].map((q) => (
+                    {quick(current.kind).map((q) => (
                       <Button key={q} variant="secondary" size="sm" onClick={() => void record(q)}>
                         {q}
                       </Button>
@@ -186,7 +229,13 @@ export function Desk() {
                       void record(note.trim()).then((ok) => ok && setNote(""));
                     }}
                   >
-                    <input aria-label="Other result" placeholder="Something else" className={inputClass} value={note} onChange={(e) => setNote(e.target.value)} />
+                    <input
+                      aria-label="Other result"
+                      placeholder="Something else"
+                      className={inputClass}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
                     <Button type="submit" variant="secondary" disabled={!note.trim()}>
                       Record
                     </Button>
@@ -226,9 +275,13 @@ export function Desk() {
             <ul className="divide-y divide-line border-t border-line text-sm">
               {[
                 ["07:20", "Unregistered number", "In, rejected, logged for review"],
-                ...(state.check === "received" ? [["07:52", "Rokeya Rahman", "Morning check received"]] : []),
-                ["08:04", "Chowdhury family (sample)", "Morning check received"],
-                ...(state.check === "missed" ? [["09:31", "Rokeya Rahman", "Reminder call, no answer"], ["09:36", PEOPLE.neighbour.name, "Asked to look in"]] : []),
+                ...(state.check === "received" ? [["07:52", ELDERS.amma.name, "Morning check received"]] : []),
+                ...(state.check === "missed"
+                  ? [
+                      ["09:31", ELDERS.amma.name, "Reminder call, no answer"],
+                      ["09:36", PEOPLE.neighbour.name, "Asked to look in"],
+                    ]
+                  : []),
               ].map(([t, who, what]) => (
                 <li key={t + who} className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-2 px-4 py-2 sm:grid-cols-[5rem_14rem_minmax(0,1fr)] sm:px-6">
                   <span className="tnum text-mauve">{at(t)}</span>

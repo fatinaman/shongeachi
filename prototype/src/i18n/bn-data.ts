@@ -207,4 +207,81 @@ Their own file, calls and checks | তাঁদের আলাদা ফাই�
 Celebration visit | উৎসবের ভিজিট
 US$20 plus gift | US$২০ ও উপহার
 Eid, birthday, recorded greeting | ঈদ, জন্মদিন, রেকর্ড করা শুভেচ্ছা
+# Second sample family (Chowdhury). Medicine names stay in English, as on a prescription.
+Chowdhury family | চৌধুরী পরিবার
+Chowdhury | চৌধুরী
+Dhanmondi | ধানমন্ডি
+Mohammadpur | মোহাম্মদপুর
+Dhanmondi, Dhaka | ধানমন্ডি, ঢাকা
+Chowdhury family, Dhanmondi, Dhaka. | চৌধুরী পরিবার, ধানমন্ডি, ঢাকা।
+Rahman family, Mohammadpur, Dhaka. | রহমান পরিবার, মোহাম্মদপুর, ঢাকা।
+Flat 5A, Road 27, Dhanmondi, Dhaka (sample address) | ফ্ল্যাট ৫এ, রোড ২৭, ধানমন্ডি, ঢাকা (নমুনা ঠিকানা)
+Farhan Chowdhury | ফারহান চৌধুরী
+Farhan | ফারহান
+Hasina Chowdhury | হাসিনা চৌধুরী
+Hasina | হাসিনা
+Mahbub Chowdhury | মাহবুব চৌধুরী
+Mahbub | মাহবুব
+Mitu Chowdhury | মিতু চৌধুরী
+Mitu | মিতু
+Kamal Hossain | কামাল হোসেন
+Kamal | কামাল
+London | লন্ডন
+You and {a} | আপনি ও {a}
+Son, London | ছেলে, লন্ডন
+Daughter, Chattogram | মেয়ে, চট্টগ্রাম
+Flat 5B, same building | ফ্ল্যাট ৫বি, একই ভবনে
+Kamal Hossain, Flat 5B | কামাল হোসেন, ফ্ল্যাট ৫বি
+With your family since September | সেপ্টেম্বর থেকে আপনার পরিবারের সাথে
+With your family since December | ডিসেম্বর থেকে আপনার পরিবারের সাথে
+ID and two references checked. | পরিচয়পত্র ও দুটি রেফারেন্স যাচাই হয়েছে।
+Calls every Monday | প্রতি সোমবার ফোন করেন
+Monday 7 Dec | সোমবার ৭ ডিসেম্বর
+Eye surgeon consultation for Amma | আম্মার চোখের সার্জনের পরামর্শ
+Cataract review at the eye hospital, with a companion for the day. | চোখের হাসপাতালে ছানির পরীক্ষা, সারাদিন একজন সঙ্গী থাকবেন।
+Escort for the half day | অর্ধেক দিনের সঙ্গী
+Proposed after the visit. | ভিজিটের পরে প্রস্তাব করা হয়েছে।
+Visit on 4 Dec | ৪ ডিসেম্বরের ভিজিট
+She wants Mitu to come too if she can. | তিনি চান মিতু সম্ভব হলে সাথে আসুক।
+Stair rail for Abba | আব্বার জন্য সিঁড়ির রেলিং
+A second handrail on the stairs to the roof. | ছাদের সিঁড়িতে দ্বিতীয় একটি হাতল।
+Both well. Amma's eye appointment is booked for next week. | দুজনেই ভালো আছেন। আম্মার চোখের অ্যাপয়েন্টমেন্ট আগামী সপ্তাহে ঠিক হয়েছে।
+A quiet week. Abba walked to the mosque and back with help. | শান্ত একটি সপ্তাহ। আব্বা সাহায্য নিয়ে মসজিদে হেঁটে গেছেন ও ফিরেছেন।
+She was at her daughter's. Mitu confirmed by phone at 9:40. | তিনি মেয়ের বাসায় ছিলেন। মিতু ৯:৪০-এ ফোনে নিশ্চিত করেছেন।
+Sulfa drugs | সালফা ওষুধ
+Cataract, right eye | ছানি, ডান চোখ
+Early Parkinson's disease | প্রাথমিক পারকিনসন রোগ
+Type 2 diabetes | টাইপ ২ ডায়াবেটিস
+Metformin 500 mg | Metformin 500 mg
+Glimepiride 1 mg | Glimepiride 1 mg
+Losartan 50 mg | Losartan 50 mg
+Amlodipine 5 mg | Amlodipine 5 mg
+Atorvastatin 10 mg | Atorvastatin 10 mg
+Test User | টেস্ট ইউজার
+Levodopa with carbidopa 100/25 mg | Levodopa ও carbidopa 100/25 mg
+1 tablet. Morning, before breakfast. | ১টি বড়ি। সকালে, নাশতার আগে।
+Morning, before breakfast | সকালে, নাশতার আগে
+Three times a day | দিনে তিনবার
+Prescription, 2 Nov | প্রেসক্রিপশন, ২ নভেম্বর
+Eye examination, right eye | চোখের পরীক্ষা, ডান চোখ
+She prefers visits after the Asr prayer | তিনি আসরের নামাজের পরে ভিজিট পছন্দ করেন
+Read letters aloud; small print is hard for her | চিঠি জোরে পড়ে শোনান; ছোট লেখা পড়া তাঁর জন্য কঠিন
+Walk beside him on the stairs | সিঁড়িতে তাঁর পাশে পাশে হাঁটুন
+He likes to talk about cricket | তিনি ক্রিকেট নিয়ে কথা বলতে পছন্দ করেন
+Green Road Hospital (sample), Dhanmondi | গ্রিন রোড হাসপাতাল (নমুনা), ধানমন্ডি
+About 8 minutes by car along Satmasjid Road. | সাতমসজিদ রোড ধরে গাড়িতে প্রায় ৮ মিনিট।
+Farhan Chowdhury, by phone. Local stand-in: Mitu Chowdhury (daughter) | ফারহান চৌধুরী, ফোনে। স্থানীয় প্রতিনিধি: মিতু চৌধুরী (মেয়ে)
+Mitu Chowdhury pays the admission deposit; Farhan repays | মিতু চৌধুরী ভর্তির জামানত দেন; ফারহান পরে শোধ করেন
+Not assigned yet | এখনো ঠিক হয়নি
+We are choosing your care manager | আমরা আপনার কেয়ার ম্যানেজার বাছাই করছি
+Covers your family | আপনার পরিবারের দায়িত্বে আছেন
+Covers when {a} is away | {a} না থাকলে দায়িত্ব নেন
+Your care manager will call you to book the first visit. | প্রথম ভিজিট ঠিক করতে আপনার কেয়ার ম্যানেজার আপনাকে ফোন করবেন।
+{a} visits | {a} ভিজিটে আসবেন
+Signed and witnessed, 28 Nov | স্বাক্ষরিত ও সাক্ষীসহ, ২৮ নভেম্বর
+Sees status and care items. | অবস্থা ও কাজগুলো দেখতে পারেন।
+Family app, second family | ফ্যামিলি অ্যাপ, দ্বিতীয় পরিবার
+Farhan, son in London | ফারহান, লন্ডনে ছেলে
+Rumana, serving two families | রুমানা, দুটি পরিবারের দায়িত্বে
+Family | পরিবার
 `;

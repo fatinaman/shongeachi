@@ -10,7 +10,7 @@ const CONSENTS = [
   { purpose: "Morning call", granted: true, how: "Voice recording, 2 Oct. Amma only" },
   { purpose: "Health record", granted: true, how: "Voice recording, 2 Oct" },
   { purpose: "Sharing with you", granted: true, how: "Voice recording, 2 Oct, except money worries" },
-  { purpose: "Emergency page", granted: true, how: "Signed, witnessed by Shirin Karim, 28 Nov" },
+  { purpose: "Emergency page", granted: true, how: "Signed and witnessed, 28 Nov" },
 ];
 
 export function Settings() {
@@ -20,10 +20,13 @@ export function Settings() {
   const [complaint, setComplaint] = useState("");
   const [deleteAsked, setDeleteAsked] = useState(false);
 
+  const ROLE_TEXT: Record<string, { role: string; can: string }> = {
+    owner: { role: "Owner and payer", can: "Approves spending, manages billing. Signs in with a code." },
+    member: { role: "Member", can: "Sees everything shared and can approve spending." },
+    viewer: { role: "Viewer", can: "Sees status and care items." },
+  };
   const members = [
-    { name: PEOPLE.daughter.name, role: "Owner and payer", can: "Approves spending, manages billing. Signs in with a code." },
-    { name: PEOPLE.son.name, role: "Member", can: "Sees everything shared and can approve spending." },
-    { name: "Shirin Karim", role: "Viewer", can: "Sees status and care items. Local stand-in in an emergency." },
+    ...state.members.map((m) => ({ name: m.name, ...(ROLE_TEXT[m.role] ?? ROLE_TEXT.viewer) })),
     ...state.invited.map((m) => ({ ...m, can: "Invitation sent." })),
   ];
 
@@ -115,8 +118,17 @@ export function Settings() {
             ))}
           </ul>
           <div className="border-t border-line px-4 py-3 text-sm sm:px-6">
-            <p className="max-w-[65ch]">None of them may take cash, cards, PINs or documents without a logged, approved task. Your parents can reach the office directly without the care manager knowing.</p>
-            <Button variant="secondary" className="mt-3" onClick={async () => (await act("request.note", { what: "carer" })) && toast("Request noted. The care lead calls you today, and your parents separately.")}>
+            <p className="max-w-[65ch]">
+              None of them may take cash, cards, PINs or documents without a logged, approved task. Your parents can reach the office directly without the care
+              manager knowing.
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-3"
+              onClick={async () =>
+                (await act("request.note", { what: "carer" })) && toast("Request noted. The care lead calls you today, and your parents separately.")
+              }
+            >
               Ask for a different care manager
             </Button>
           </div>
@@ -168,7 +180,16 @@ export function Settings() {
           </ul>
           <form onSubmit={raise} className="space-y-3 border-t border-line px-4 py-4 sm:px-6">
             <Field label="Something went wrong?" hint="Acknowledged the same day. Resolved or explained within 5 days.">
-              {(id, hint) => <textarea id={id} aria-describedby={hint} rows={3} className={`${inputClass} py-2`} value={complaint} onChange={(e) => setComplaint(e.target.value)} />}
+              {(id, hint) => (
+                <textarea
+                  id={id}
+                  aria-describedby={hint}
+                  rows={3}
+                  className={`${inputClass} py-2`}
+                  value={complaint}
+                  onChange={(e) => setComplaint(e.target.value)}
+                />
+              )}
             </Field>
             <Button type="submit" variant="secondary" disabled={!complaint.trim()}>
               Send complaint

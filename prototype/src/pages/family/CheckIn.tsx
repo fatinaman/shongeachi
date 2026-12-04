@@ -48,7 +48,7 @@ export function CheckInPage() {
   const dayNote = (date: string) => {
     const s = dayState(date);
     if (date === TODAY) {
-      if (s === "missed" && state.deskClosed.rahman) return `No call. Followed up and closed: ${state.deskClosed.rahman}`;
+      if (s === "missed" && state.deskClosed.missed) return `No call. Followed up and closed: ${state.deskClosed.missed}`;
       return {
         received: "She called at 7:52 am.",
         waiting: "Not called yet. The deadline has not passed.",
@@ -96,13 +96,11 @@ export function CheckInPage() {
 
   return (
     <>
-      <PageHeader title="Morning call">
-        Amma gives a missed call each morning. We reject it, so it costs her nothing. If it doesn't come, we notice.
-      </PageHeader>
+      <PageHeader title="Morning call">Amma gives a missed call each morning. We reject it, so it costs her nothing. If it doesn't come, we notice.</PageHeader>
 
       <div className="space-y-4 lg:space-y-6">
         <MissedAlert />
-        {!(state.check === "missed" && !state.deskClosed.rahman) && <MorningStatus />}
+        {!(state.check === "missed" && !state.deskClosed.missed) && <MorningStatus />}
 
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 lg:gap-6">
           <Panel className="p-4 sm:p-5">
@@ -143,7 +141,11 @@ export function CheckInPage() {
                     onClick={() => setPicked(d)}
                     aria-pressed={picked === d}
                     aria-label={`${dayLong(d)}: ${label}`}
-                    className={cx("flex aspect-square min-h-10 flex-col items-center justify-center rounded-control", cls, picked === d && "ring-2 ring-ink ring-offset-1")}
+                    className={cx(
+                      "flex aspect-square min-h-10 flex-col items-center justify-center rounded-control",
+                      cls,
+                      picked === d && "ring-2 ring-ink ring-offset-1",
+                    )}
                   >
                     <span className="tnum text-xs leading-none font-semibold">{Number(d.slice(8))}</span>
                     {Icon && <Icon aria-hidden className="mt-0.5 size-3" strokeWidth={3} />}
@@ -159,7 +161,9 @@ export function CheckInPage() {
                 const { cls, Icon, label } = LOOK[s];
                 return (
                   <li key={s} className="flex items-center gap-1.5">
-                    <span className={cx("grid size-5 place-items-center rounded-[0.3rem]", cls)}>{Icon && <Icon aria-hidden className="size-3" strokeWidth={3} />}</span>
+                    <span className={cx("grid size-5 place-items-center rounded-[0.3rem]", cls)}>
+                      {Icon && <Icon aria-hidden className="size-3" strokeWidth={3} />}
+                    </span>
                     {label}
                   </li>
                 );
@@ -174,7 +178,7 @@ export function CheckInPage() {
               {[
                 ["A reminder call to Amma", "Automated, in Bangla"],
                 [PEOPLE.neighbour.name, "Flat 3B. She agreed on 2 October to look in."],
-                ["You and Tanvir", "WhatsApp and SMS"],
+                [`You and ${PEOPLE.son.name.split(" ")[0]}`, "WhatsApp and SMS"],
                 ["Our desk", "A person stays on it until it is closed"],
               ].map(([who, how], i) => (
                 <li key={who} className="flex gap-3">
@@ -195,7 +199,9 @@ export function CheckInPage() {
             <PanelHeader title="When we expect it" />
             <form onSubmit={save} className="space-y-4 px-4 pb-5 sm:px-6">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Deadline in Dhaka">{(id) => <input id={id} type="time" className={inputClass} value={deadline} required onChange={(e) => setDeadline(e.target.value)} />}</Field>
+                <Field label="Deadline in Dhaka">
+                  {(id) => <input id={id} type="time" className={inputClass} value={deadline} required onChange={(e) => setDeadline(e.target.value)} />}
+                </Field>
                 <Field label="Extra time">
                   {(id) => (
                     <select id={id} className={inputClass} value={grace} onChange={(e) => setGrace(Number(e.target.value))}>
@@ -219,7 +225,13 @@ export function CheckInPage() {
                         days[i] ? "border-plum bg-plum text-white" : "border-line-strong text-mauve line-through",
                       )}
                     >
-                      <input type="checkbox" className="sr-only" aria-label={DAY_NAMES[i]} checked={days[i]} onChange={() => setDays(days.map((v, j) => (j === i ? !v : v)))} />
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        aria-label={DAY_NAMES[i]}
+                        checked={days[i]}
+                        onChange={() => setDays(days.map((v, j) => (j === i ? !v : v)))}
+                      />
                       {d}
                     </label>
                   ))}
@@ -255,10 +267,16 @@ export function CheckInPage() {
             </ul>
             <form onSubmit={addPause} noValidate className="space-y-3 px-4 py-4 sm:px-6">
               <div className="grid grid-cols-2 gap-3">
-                <Field label="From">{(id) => <input id={id} type="date" min={TODAY} className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
-                <Field label="To">{(id) => <input id={id} type="date" min={from || TODAY} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
+                <Field label="From">
+                  {(id) => <input id={id} type="date" min={TODAY} className={inputClass} value={from} onChange={(e) => setFrom(e.target.value)} />}
+                </Field>
+                <Field label="To">
+                  {(id) => <input id={id} type="date" min={from || TODAY} className={inputClass} value={to} onChange={(e) => setTo(e.target.value)} />}
+                </Field>
               </div>
-              <Field label="Reason (optional)">{(id) => <input id={id} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+              <Field label="Reason (optional)">
+                {(id) => <input id={id} className={inputClass} value={reason} onChange={(e) => setReason(e.target.value)} />}
+              </Field>
               {error && (
                 <p role="alert" className="text-sm font-semibold text-rose">
                   {error}
@@ -274,7 +292,8 @@ export function CheckInPage() {
         <Panel className="p-4 sm:p-6">
           <h2 className="display text-lg">Why Abba has no morning call</h2>
           <p className="mt-1 max-w-[65ch] text-sm">
-            Each parent chooses how much to do, and gets the same care either way. Abba chose level 1 of 5: he does nothing, and we reach him by visits and calls from a person. Between those, his silence is not watched. We review this with him every three months.
+            Each parent chooses how much to do, and gets the same care either way. Abba chose level 1 of 5: he does nothing, and we reach him by visits and
+            calls from a person. Between those, his silence is not watched. We review this with him every three months.
           </p>
         </Panel>
       </div>

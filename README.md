@@ -49,16 +49,28 @@ The app is one Node server (`npm start`) and one Postgres database. Any platform
 
    With `NODE_ENV=production` the server will not start if one is missing. Demo mode is off unless `DEMO_MODE=1`.
 4. **Build and start.** With Docker, point the platform at `prototype/Dockerfile`. Without it: build command `npm ci && npm run build`, start command `npm start`, root directory `prototype`. Health check path: `/healthz`.
-5. **First accounts.** Nobody can sign up for a role on the site. From a computer with the production `DATABASE_URL`:
+5. **First accounts.** Nobody can sign up for a role on the site. From a computer with the production `DATABASE_URL`, add the staff, starting with an administrator:
 
    ```
-   npm run user -- add owner@family.com "Nadia Rahman" owner
+   npm run user -- add admin@shongeachi.com "Your name" admin
    npm run user -- add carer@shongeachi.com "Rumana Akter" carer "Care manager"
    npm run user -- list
    npm run user -- disable someone@example.com
    ```
 
    Roles: `owner`, `member`, `viewer`, `carer`, `desk`, `lead`, `admin`.
+
+6. **Families.** The administrator adds each family in the app (**Office**, **Accounts**, **Add a family**), with the parents and the owner's email, and links care managers to it there. One care manager can serve many families; each family has one main care manager and any number of backups. The same can be done from the command line:
+
+   ```
+   npm run user -- families                                  each family with its people
+   npm run user -- add sister@family.com "Mitu Chowdhury" member
+   npm run user -- join sister@family.com chowdhury          a family account joins a family
+   npm run user -- assign carer@shongeachi.com chowdhury main
+   npm run user -- unassign carer@shongeachi.com chowdhury
+   ```
+
+   A family account sees only its own family. A care manager sees only the families they are linked to, and chooses which one to open on their Today screen. Desk, care lead and administrator work with every family, one at a time, chosen at the top of the screen.
 
 The server runs HTTPS only through the platform (it sets the cookie `Secure`, HSTS, and refuses API calls from other sites). Run one server: sign-in rate limits are kept in its memory.
 
@@ -97,7 +109,9 @@ Sign in has **no passwords**. You type the email, and a 6-digit one-time code is
 | User (family member, account owner) | `user@test.com` | none: use the code shown on screen | Family app, `/#/family` |
 | Companion (care manager who visits the parents) | `companion@test.com` | none: use the code shown on screen | Care manager app, `/#/care` |
 
-These are made-up test accounts. The other sample accounts (`nadia`, `tanvir`, `shirin`, `rumana`, `imran`, `nasrin`, `admin`, each `@example.com`) also work, and the **Demo** button (bottom right) switches between them with one click.
+These are made-up test accounts. The other sample accounts (`nadia`, `tanvir`, `shirin`, `farhan`, `rumana`, `shahana`, `imran`, `nasrin`, `admin`, each `@example.com`) also work, and the **Demo** button (bottom right) switches between them with one click.
+
+There are two sample families. The **Rahman family** (Nadia, Tanvir, Shirin and `user@test.com`) and the **Chowdhury family** (Farhan). Rumana is the main care manager of both, Shahana and `companion@test.com` are backups for both. Each family sees only its own records; a care manager switches between their families on the Today screen.
 
 The accounts are added by `npm run seed`, and every time the server starts in demo mode. Running it again is safe: it adds missing accounts and never changes existing data. They are never added in production.
 
@@ -139,7 +153,9 @@ The requirement documents it refers to (such as `shongeachi-srs.md`) are not par
 
 The backend (database, sign in, rules, audit log, deployment) is ready. The app itself is not yet ready for real families:
 
-- **One family only.** The screens are built around the sample family: the parents' names, allergies, visit plan, morning-call times and care manager are in the page itself (`prototype/src/data/seed.ts`), not loaded from the database. Serving real families needs families and parents stored in the database, with each account linked to its own family.
+- **Family details are edited only at the start.** A family's parents, contacts and emergency plan are entered when the family is added; there is no screen yet to change them later, to schedule visits or to set the morning-call record. The care manager confirms the facts at the first visit, but the app has no screen to save them.
+- **Staff see one family at a time.** The desk's alert queue and the care lead's medicine drafts are for the family chosen at the top of the screen, not all families together.
+- **Parents are always "Amma" and "Abba"** in the screens, whatever the family calls them.
 - **No calls, SMS, WhatsApp or payments.** Sign-in codes go by email only, so accounts need an email address. The morning call, alerts and payments are shown but not connected to any service.
 - **Backups:** Neon keeps restore history (6 hours on the free plan, longer on paid plans). Uploaded documents are stored in the database.
 - The Bangla text has not been reviewed by a native speaker.

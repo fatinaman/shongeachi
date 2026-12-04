@@ -7,18 +7,24 @@
 import { Phone, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ELDERS, EMERGENCY, PEOPLE } from "../../data/seed";
-import type { ElderId, Medicine } from "../../data/types";
+import type { Contact, Elder, ElderId, FamilyProfile, Medicine } from "../../data/types";
+import { translate } from "../../i18n/translate";
 import { dayMonth } from "../../lib/format";
 import { api, useStore } from "../../state/store";
 
-/** What the server gives for a card code. A current code gets the elder and their medicines. */
+/** What the server gives for a card code. A current code gets that parent's emergency facts. */
 interface Card {
   valid: boolean;
   elder?: ElderId;
+  person?: Omit<Elder, "medicines">;
+  emergency?: FamilyProfile["emergency"];
+  contacts?: { family: Contact; neighbour: Contact };
+  desk?: string;
   medicines?: Pick<Medicine, "name" | "timing">[];
   failed?: boolean;
 }
+
+const first = (name: string) => name.split(" ")[0];
 
 function CallButton({ number, who, bangla, primary }: { number: string; who: string; bangla: string; primary?: boolean }) {
   const { toast } = useStore();
@@ -88,9 +94,8 @@ export function EmergencyPage() {
     );
   }
 
-  const id = card.elder;
   // Revoked and made-up codes get the same page, which reveals nothing about anyone.
-  if (!card.valid || !id) {
+  if (!card.valid || !card.person || !card.emergency || !card.contacts) {
     return (
       <main className="mx-auto max-w-md bg-white px-4 py-8">
         <h1 tabIndex={-1} className="display text-2xl">
@@ -100,7 +105,7 @@ export function EmergencyPage() {
           {card.failed ? "পাতাটি খোলা যায়নি" : "এই কার্ডটি আর চালু নেই"}
         </p>
         <p className="mt-3 mb-4">Call our desk and we will help.</p>
-        <CallButton primary who="Call the desk" bangla="ডেস্কে ফোন করুন" number={PEOPLE.desk.phone} />
+        {card.desk && <CallButton primary who="Call the desk" bangla="ডেস্কে ফোন করুন" number={card.desk} />}
         <div className="mt-3">
           <CallButton primary who="Ambulance, national line" bangla="অ্যাম্বুলেন্স" number="999" />
         </div>
@@ -109,7 +114,11 @@ export function EmergencyPage() {
     );
   }
 
-  const e = ELDERS[id];
+  const e = card.person;
+  const EMERGENCY = card.emergency;
+  const { family, neighbour } = card.contacts;
+  // The Bangla line is read from the dictionary; names with no entry stay as written.
+  const bangla = (words: string[]) => words.map((w) => translate(w)).join(", ");
 
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-white pb-8">
@@ -134,20 +143,28 @@ export function EmergencyPage() {
           <span>
             Allergy: {e.allergies.join(", ") || "none known"}
             <span lang="bn" className="block">
-              অ্যালার্জি: {e.allergies.length ? "পেনিসিলিন" : "জানা নেই"}
+              অ্যালার্জি: {e.allergies.length ? bangla(e.allergies) : "জানা নেই"}
             </span>
           </span>
         </p>
 
         <CallButton primary who="Ambulance, national line" bangla="অ্যাম্বুলেন্স" number="999" />
-        <CallButton who="Call Nadia, daughter" bangla="মেয়ে নাদিয়াকে ফোন করুন" number={PEOPLE.daughter.phone} />
-        <CallButton who="Call Selina, neighbour" bangla="প্রতিবেশী সেলিনাকে ফোন করুন" number={PEOPLE.neighbour.phone} />
-        <CallButton who="Call Shongeachi desk" bangla="সঙ্গে আছি ডেস্ক" number={PEOPLE.desk.phone} />
+        {family.phone && (
+          <CallButton
+            who={`Call ${first(family.name)}, ${(family.where ?? "family").split(",")[0].toLowerCase()}`}
+            bangla="পরিবারকে ফোন করুন"
+            number={family.phone}
+          />
+        )}
+        {neighbour.phone && <CallButton who={`Call ${first(neighbour.name)}, neighbour`} bangla="প্রতিবেশীকে ফোন করুন" number={neighbour.phone} />}
+        {card.desk && <CallButton who="Call Shongeachi desk" bangla="সঙ্গে আছি ডেস্ক" number={card.desk} />}
 
         <dl>
-          <Fact en="Conditions" bn="রোগ">
-            {e.conditions.join(", ")}
-          </Fact>
+          {e.conditions.length > 0 && (
+            <Fact en="Conditions" bn="রোগ">
+              {e.conditions.join(", ")}
+            </Fact>
+          )}
           <Fact en="Medicines" bn="ওষুধ">
             <ul>
               {card.medicines?.map((m) => (
@@ -155,18 +172,25 @@ export function EmergencyPage() {
                   {m.name}, {m.timing.toLowerCase()}
                 </li>
               ))}
+              {!card.medicines?.length && <li>None recorded with us</li>}
             </ul>
           </Fact>
-          <Fact en="Hospital" bn="হাসপাতাল">
-            {EMERGENCY.hospital}
-            <span className="block text-base">{EMERGENCY.hospitalRoute}</span>
-          </Fact>
-          <Fact en="Private ambulance" bn="অ্যাম্বুলেন্স সেবা">
-            {EMERGENCY.ambulance}
-          </Fact>
-          <Fact en="Spare key" bn="বাড়তি চাবি">
-            {EMERGENCY.keyHolder}
-          </Fact>
+          {EMERGENCY.hospital && (
+            <Fact en="Hospital" bn="হাসপাতাল">
+              {EMERGENCY.hospital}
+              <span className="block text-base">{EMERGENCY.hospitalRoute}</span>
+            </Fact>
+          )}
+          {EMERGENCY.ambulance && (
+            <Fact en="Private ambulance" bn="অ্যাম্বুলেন্স সেবা">
+              {EMERGENCY.ambulance}
+            </Fact>
+          )}
+          {EMERGENCY.keyHolder && (
+            <Fact en="Spare key" bn="বাড়তি চাবি">
+              {EMERGENCY.keyHolder}
+            </Fact>
+          )}
           <Fact en="Who decides" bn="সিদ্ধান্ত নেবেন">
             {EMERGENCY.decision}
           </Fact>
@@ -176,7 +200,8 @@ export function EmergencyPage() {
         </dl>
 
         <p className="border-t border-line pt-3 text-sm text-mauve">
-          Opening this page was recorded and the family has been told. Only emergency facts are shown, last confirmed {dayMonth(EMERGENCY.confirmed)} 2026. Sample data.
+          Opening this page was recorded and the family has been told. Only emergency facts are shown,{" "}
+          {EMERGENCY.confirmed ? `last confirmed ${dayMonth(EMERGENCY.confirmed)} ${EMERGENCY.confirmed.slice(0, 4)}.` : "not yet confirmed with the family."}
         </p>
       </div>
       {back}

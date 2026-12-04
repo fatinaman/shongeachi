@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Button, PageHeader, Panel } from "../../components/ui";
 import { FAMILY } from "../../data/seed";
 import { ContactDialog, FAMILY_NAV } from "../../layouts/FamilyLayout";
-import { useStore } from "../../state/store";
+import { familyPlace, useStore } from "../../state/store";
 
 const HINTS: Record<string, string> = {
   "/family/health": "Medicines, allergies, one-page summary",
@@ -16,10 +16,10 @@ const HINTS: Record<string, string> = {
 
 export function More() {
   const [contact, setContact] = useState(false);
-  const { signOut } = useStore();
+  const { state, signOut } = useStore();
   return (
     <>
-      <PageHeader title="More">{FAMILY.name}, Mohammadpur, Dhaka.</PageHeader>
+      <PageHeader title="More">{`${FAMILY.name}, ${familyPlace(state)}.`}</PageHeader>
       <Panel>
         <ul className="divide-y divide-line">
           {FAMILY_NAV.filter((n) => HINTS[n.to]).map((n) => (

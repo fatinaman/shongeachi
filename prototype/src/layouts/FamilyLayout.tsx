@@ -20,8 +20,9 @@ import { DemoPanel } from "../components/DemoPanel";
 import { Logo } from "../components/Logo";
 import { Button, cx, Dialog } from "../components/ui";
 import { FAMILY, PEOPLE } from "../data/seed";
+import { FamilySwitcher } from "../components/FamilySwitcher";
 import { cityById } from "../lib/format";
-import { needsApproval, overdueItems, useStore } from "../state/store";
+import { familyPlace, needsApproval, overdueItems, useStore } from "../state/store";
 
 export const FAMILY_NAV = [
   { to: "/family", label: "Today", icon: House, end: true },
@@ -49,7 +50,9 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
       <div className="space-y-3">
         <div className="rounded-control border-2 border-rose/50 p-4">
           <p className="font-bold">Something urgent</p>
-          <p className="mt-1 text-sm text-mauve">Answered by a person at any hour. We aim for within 5 minutes. For a medical emergency in Dhaka, call 999 first.</p>
+          <p className="mt-1 text-sm text-mauve">
+            Answered by a person at any hour. We aim for within 5 minutes. For a medical emergency in Dhaka, call 999 first.
+          </p>
           <Button className="mt-3 w-full" onClick={() => call("the urgent line", PEOPLE.desk.phone)}>
             <Phone aria-hidden className="size-4" /> Call the urgent line
           </Button>
@@ -87,7 +90,14 @@ export function FamilyLayout() {
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="sr-only z-50 rounded-control bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main")?.focus();
+        }}
+        className="sr-only z-50 rounded-control bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
         Skip to content
       </a>
 
@@ -98,7 +108,8 @@ export function FamilyLayout() {
           <span className="block font-voice text-base text-mauve">Together, a little longer.</span>
         </Link>
         <p className="mt-6 px-3 text-sm font-semibold">{FAMILY.name}</p>
-        <p className="px-3 text-xs text-mauve">Mohammadpur, Dhaka</p>
+        <p className="px-3 text-xs text-mauve">{familyPlace(state)}</p>
+        <FamilySwitcher className="mt-2 px-3" />
         <nav aria-label="Family" className="mt-3 space-y-0.5">
           {FAMILY_NAV.map((n) => (
             <NavLink
@@ -150,13 +161,17 @@ export function FamilyLayout() {
             </Button>
           </div>
         </header>
+        <FamilySwitcher className="no-print border-b border-line bg-cream/85 px-4 py-2 lg:hidden" />
 
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl px-4 pt-4 pb-40 outline-none sm:px-6 sm:pt-6 lg:px-10 lg:pt-9 lg:pb-16">
           <Outlet />
         </main>
       </div>
 
-      <nav aria-label="Family" className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-cream pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav
+        aria-label="Family"
+        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-cream pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
         {TABS.map((n) => {
           const active = n.to === "/family/more" ? MORE_PATHS.some((p) => pathname.startsWith(p)) : n.end ? pathname === n.to : pathname.startsWith(n.to);
           return (

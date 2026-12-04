@@ -6,11 +6,14 @@
 */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Role } from "../data/rules";
-import { setToday, TODAY } from "../data/seed";
+import { applyProfile, setToday, TODAY } from "../data/seed";
 import type { CheckState, ElderId, Medicine, QueuedRecord, ServerState } from "../data/types";
-import { atDhaka, type CityId } from "../lib/format";
+import { atDhaka, CITIES, type CityId } from "../lib/format";
 
 export { needsApproval, overdueItems } from "../data/rules";
+
+/** "Dhanmondi, Dhaka": where the open family's parents live. */
+export const familyPlace = (s: ServerState) => [s.families.find((f) => f.id === s.familyId)?.area, "Dhaka"].filter(Boolean).join(", ");
 
 export interface User {
   id: string;
@@ -20,15 +23,16 @@ export interface User {
 }
 
 interface Local {
-  city: CityId;
+  /** Unset until the person chooses: then the city the family's owner lives in. */
+  city?: CityId;
   online: boolean;
   queue: QueuedRecord[];
 }
 
-export type State = ServerState & Local;
+export type State = ServerState & Omit<Local, "city"> & { city: CityId };
 
 const LOCAL_KEY = "shongeachi-local-v1";
-const freshLocal: Local = { city: "toronto", online: true, queue: [] };
+const freshLocal: Local = { online: true, queue: [] };
 
 const empty: ServerState = {
   check: "received",
@@ -59,6 +63,12 @@ const empty: ServerState = {
   deskClosed: {},
   audit: [],
   leads: [],
+  members: [],
+  familyId: null,
+  families: [],
+  profile: null,
+  allFamilies: [],
+  carers: [],
 };
 
 function loadLocal(): Local {
@@ -112,6 +122,8 @@ interface Store {
   verify: (contact: string, code: string) => Promise<User>;
   signOut: () => Promise<void>;
   setCheck: (check: CheckState) => Promise<void>;
+  /** Opens another family this person works with or belongs to. */
+  selectFamily: (id: string) => Promise<boolean>;
   reset: () => Promise<void>;
   /** Sends everything the care manager saved while offline. */
   sendQueue: () => Promise<boolean>;
@@ -148,6 +160,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [message]);
 
   const take = useCallback((answer: Answer) => {
+    // The open family's names, parents and contacts, read by the screens through data/seed.
+    applyProfile(answer.state.profile);
     setServer(answer.state);
     if (answer.user !== undefined) setUser(answer.user);
     if (answer.now) {
@@ -212,7 +226,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const set = useCallback<Store["set"]>(
     (change) => {
-      setLocal((l) => ({ ...l, ...(typeof change === "function" ? change({ ...server, ...l }) : change) }));
+      setLocal((l) => ({ ...l, ...(typeof change === "function" ? change({ ...server, ...l, city: l.city ?? "toronto" }) : change) }));
     },
     [server],
   );
@@ -232,6 +246,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [attempt],
   );
 
+  const selectFamily = useCallback<Store["selectFamily"]>((id) => attempt("/family/select", { id }), [attempt]);
+
   const reset = useCallback(async () => {
     if (!(await attempt("/demo/reset", {}))) return;
     setLocal(freshLocal);
@@ -240,15 +256,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const sendQueue = useCallback(async () => {
     // One at a time and in order. A record already received is ignored by the server, so retrying is safe.
+    // Each record goes to the family it was saved for, then the family that was open is opened again.
+    const open = server.familyId;
+    let current = open;
+    let ok = true;
     for (const record of [...local.queue].reverse()) {
       if (record.sent || !record.send) continue;
-      if (!(await attempt(`/actions/${record.send.action}`, record.send.input))) return false;
+      const family = record.send.family ?? open;
+      if (family && family !== current) {
+        if (!(await attempt("/family/select", { id: family }))) {
+          ok = false;
+          break;
+        }
+        current = family;
+      }
+      if (!(await attempt(`/actions/${record.send.action}`, record.send.input))) {
+        ok = false;
+        break;
+      }
       setLocal((l) => ({ ...l, queue: l.queue.map((q) => (q.id === record.id ? { ...q, sent: true, send: undefined } : q)) }));
     }
-    return true;
-  }, [local.queue, attempt]);
+    if (open && current !== open) await attempt("/family/select", { id: open });
+    return ok;
+  }, [local.queue, server.familyId, attempt]);
 
-  const state = useMemo<State>(() => ({ ...server, ...local }), [server, local]);
+  const state = useMemo<State>(() => {
+    const home = CITIES.find((c) => c.label === server.profile?.family.city)?.id ?? "toronto";
+    return { ...server, ...local, city: local.city ?? home };
+  }, [server, local]);
   const now = useMemo(() => atDhaka(nowStamp.slice(0, 10), nowStamp.slice(11)), [nowStamp]);
 
   const value: Store = {
@@ -266,6 +301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     verify,
     signOut,
     setCheck,
+    selectFamily,
     reset,
     sendQueue,
     toast: setMessage,
