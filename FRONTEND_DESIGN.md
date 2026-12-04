@@ -26,7 +26,10 @@ npm run dev
 | `npm run build` | Type check, then rebuild `dist/index.html` |
 | `npm start` | Serve the built page and the API at http://localhost:4173 (run `npm run build` first) |
 | `npm run preview` | The same, through Vite |
-| `npm test` | Tests of permissions, care item states, money rules, medicines, card codes and sign-in |
+| `npm test` | Tests of permissions, care item states, money rules, medicines, documents, card codes, sign-in and the audit log (in-memory Postgres) |
+| `npm run seed` | Create the tables and add the sample family and accounts (demo databases only) |
+| `npm run migrate` | Create or update the tables only |
+| `npm run user -- add/list/disable/enable` | Manage real accounts |
 
 ### Demo controls
 
@@ -36,7 +39,7 @@ The button with the slider icon (labelled "Demo" on wide screens) is **not part 
 - set Amma's morning call to **She called**, **Not yet**, **No call** or **Phone service down**;
 - **Reset demo**.
 
-Choosing a view signs you in as that sample person. Changes are stored in `prototype/server/data/` until you choose **Reset demo**. With `DEMO_MODE=0` the demo button, shortcuts and on-screen sign-in codes are all off.
+Choosing a view signs you in as that sample person. Changes are stored in the Postgres database (`DATABASE_URL`) until you choose **Reset demo**. With `DEMO_MODE=0` the demo button, shortcuts and on-screen sign-in codes are all off.
 
 **Language.** The **বাংলা / English** button in each header switches every screen. The logo stays in English.
 
@@ -180,7 +183,7 @@ This is my own critique, not user feedback.
 | Build | Vite 8 |
 | Styling | **Tailwind CSS 4** via `@tailwindcss/vite`; tokens in CSS with `@theme` |
 | Routing | react-router 8, `HashRouter` |
-| Server | Node's own `http`, `sqlite` and `crypto`; no extra packages |
+| Server | Node's own `http` and `crypto`; PostgreSQL (Neon) through `pg`; PGlite for the tests |
 | Bangla | A small translating JSX runtime and a dictionary (section 9b) |
 | Icons | lucide-react |
 | QR code | qrcode |
@@ -290,13 +293,19 @@ prototype/
 | [`server/api.ts`](prototype/server/api.ts) | The HTTP API, sessions, sign-in, the public card page |
 | [`server/actions.ts`](prototype/server/actions.ts) | Every change: who may make it and the rules it must pass |
 | [`server/state.ts`](prototype/server/state.ts) | What each role may see; the rest is never sent |
-| [`server/db.ts`](prototype/server/db.ts) | SQLite tables and the sample data they start with |
+| [`server/db.ts`](prototype/server/db.ts) | Postgres connection, transactions and the sample data |
+| [`server/migrations.ts`](prototype/server/migrations.ts) | The tables, as numbered steps applied on start |
+| [`server/config.ts`](prototype/server/config.ts) | Settings from the environment; production refuses to start without the required ones |
+| [`server/mail.ts`](prototype/server/mail.ts) | Emails sign-in codes through Resend |
+| [`server/users.ts`](prototype/server/users.ts) | `npm run user`: add, list and disable accounts |
 | [`server/index.ts`](prototype/server/index.ts) | `npm start`. [`plugin.ts`](prototype/server/plugin.ts) mounts the same API inside Vite |
 | [`state/store.tsx`](prototype/src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
 
 The browser keeps only your city, your language, and the care manager's offline switch and queue.
 
 **Roles:** owner, member, viewer, care manager, desk, care lead, administrator. The server checks the role on every request.
+
+**Signing out.** Families use **Sign out** in More (and the sidebar on wide screens). The care manager, desk and office headers have a **Sign out** button ([`SignOutButton.tsx`](prototype/src/components/SignOutButton.tsx)), since staff often share phones. It ends the session on the server and opens the sign-in page. If the care manager has records saved offline that are not yet sent, it asks first: signing out deletes them from the phone, so the next person cannot send them under their own name.
 
 **Protection.** Sign-in cookies are HttpOnly and SameSite=Strict (staff are signed out after 30 minutes idle, families after 7 days); codes last 10 minutes and allow 5 tries; the emergency card code is a 128-bit-plus secret that changes when the card is replaced; the audit log and item history cannot be edited; money is stored in whole paisa; the server listens on this computer only.
 
@@ -366,7 +375,8 @@ Every element is built through [`i18n/`](prototype/src/i18n/) (set in `vite.conf
 
 | Width | What changes |
 |---|---|
-| Below 640px | Demo button moves into the header; dialogs are bottom sheets; buttons and forms stack |
+| Below 640px | Demo button moves into the header; dialogs are bottom sheets; buttons and forms stack; staff **Sign out** shows only its icon |
+| Below 420px | Care manager's Online/Offline button shows only its icon (its colour still shows the state), so the name fits |
 | Below 768px | Tables become stacked entries (money, office); plans show one at a time |
 | Below 1024px | Family app uses a header (with the demo button) and five bottom tabs; the right column joins the single column |
 | 1024px and up | Family sidebar; two-column pages; website section links in the header |
@@ -450,10 +460,10 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 
 ## 14. Before this could be real
 
-- **One computer, one family.** The server has one sample household and no screen to create accounts or register parents. It is not deployed, has no HTTPS, backups or encryption at rest, and no calls, messages or payments happen.
+- **One family.** The database and server are deployable (see README, "Deploy it"), but the screens are built around one sample household and there is no screen to register families or parents. Accounts are made with `npm run user`. No calls, SMS or payments happen; sign-in codes go by email.
 - **Short courses never end.** A 7-day medicine stays on the list after confirmation until someone removes it, and there is no screen to remove it.
 - **Reading was tried on two typed sample pages only.** Real handwriting, Bangla, creased or dim photos and PDFs have not been tried.
-- **Demo mode is on by default**, so anyone using this computer can sign in as anyone. Set `DEMO_MODE=0` before showing it as anything else.
+- **Demo mode is on by default locally**, so anyone using this computer can sign in as anyone. It is off in production unless `DEMO_MODE=1`.
 - **Some reference details travel with the page.** Conditions, allergies and contacts from the sample data are bundled in the file itself, not fetched after sign-in. Move them to the server before real use.
 - **The QR code points to `shongeachi.example`**, a placeholder. Use "Open the emergency page" to view it.
 - **Slow connections.** The single file is about 1.2 MB (about 0.64 MB compressed), most of it fonts. It would **not** meet NFR-01 (5 seconds at 400 kbps). A real build should serve files separately, split the code and subset the fonts.

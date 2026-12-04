@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import { ItemStatus } from "../../components/care";
 import { DemoPanel } from "../../components/DemoPanel";
+import { SignOutButton } from "../../components/SignOutButton";
 import { Button, ButtonLink, cx, Field, inputClass, Note, Panel, Segmented, Status, Switch } from "../../components/ui";
 import { URGENT_ADVANCE_LIMIT } from "../../data/plans";
 import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
@@ -57,9 +58,10 @@ export function CareLayout() {
               className={cx("flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold", state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink")}
             >
               {state.online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
-              {state.online ? t.online : t.offline}
+              <span className="max-[420px]:sr-only">{state.online ? t.online : t.offline}</span>
             </button>
             <LangToggle />
+            <SignOutButton />
             <DemoPanel inHeader className="sm:hidden" />
           </div>
         </div>

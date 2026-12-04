@@ -6,7 +6,7 @@
 */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Role } from "../data/rules";
-import { TODAY } from "../data/seed";
+import { setToday, TODAY } from "../data/seed";
 import type { CheckState, ElderId, Medicine, QueuedRecord, ServerState } from "../data/types";
 import { atDhaka, type CityId } from "../lib/format";
 
@@ -150,7 +150,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const take = useCallback((answer: Answer) => {
     setServer(answer.state);
     if (answer.user !== undefined) setUser(answer.user);
-    if (answer.now) setNowStamp(answer.now);
+    if (answer.now) {
+      setToday(answer.now.slice(0, 10));
+      setNowStamp(answer.now);
+    }
     if (answer.demo !== undefined) setDemo(answer.demo);
     setBroken("");
     setReady(true);
@@ -246,7 +249,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [local.queue, attempt]);
 
   const state = useMemo<State>(() => ({ ...server, ...local }), [server, local]);
-  const now = useMemo(() => atDhaka(TODAY, nowStamp.slice(11)), [nowStamp]);
+  const now = useMemo(() => atDhaka(nowStamp.slice(0, 10), nowStamp.slice(11)), [nowStamp]);
 
   const value: Store = {
     state,

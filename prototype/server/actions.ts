@@ -2,11 +2,9 @@
   Every change anyone can make, with who may make it and the rules it must pass (NFR-12).
   The screens only ask; nothing is true until it happens here.
 */
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { PLANS, URGENT_ADVANCE_LIMIT } from "../src/data/plans.ts";
 import { allergyWarning, drugKey, TRANSITIONS, type Role } from "../src/data/rules.ts";
-import { ELDERS, FAMILY, PEOPLE, TODAY } from "../src/data/seed.ts";
+import { ELDERS, FAMILY, PEOPLE } from "../src/data/seed.ts";
 import type { CareItem, CheckState, Draft, ElderId, ItemState, LedgerLine, Receipt } from "../src/data/types.ts";
 import { dayMonth, taka } from "../src/lib/format.ts";
 import type { Store } from "./db.ts";
@@ -24,41 +22,47 @@ type Input = Record<string, unknown>;
 interface Context {
   store: Store;
   user: User;
-  /** The demo clock, "2026-12-04T09:14". */
+  /** Dhaka time, "2026-12-04T09:14". In demo mode, the fixed demo day. */
   now: string;
 }
 interface Action {
   roles: Role[];
-  run: (context: Context, input: Input) => void;
+  run: (context: Context, input: Input) => Promise<void>;
 }
 
 const ELDER_IDS = ["amma", "abba"] as const;
 const KINDS = ["medicine", "test", "appointment", "home", "repair", "errand"] as const;
 const CHECKS: readonly CheckState[] = ["received", "waiting", "missed", "unknown"];
-const PERIOD_RENEWAL = "2027-01-02";
+const today = (now: string) => now.slice(0, 10);
+const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+/** The first day of next month, when a plan period renews. */
+const renewal = (now: string) => {
+  const [y, m] = today(now).split("-").map(Number);
+  return m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`;
+};
 
 const elderOf = (v: unknown): ElderId => oneOf(v, ELDER_IDS);
 const total = (item: CareItem) => item.vendorCost + item.fee;
 
-function findItem(store: Store, id: unknown) {
-  const item = itemById(store, text(id, 80));
+async function findItem(store: Store, id: unknown) {
+  const item = await itemById(store, text(id, 80));
   if (!item) throw new Failure(404, "We can't find that item");
   return item;
 }
 
 /** Moves an item along, only by the changes the state machine allows (FR-11). */
-function move({ store, user, now }: Context, item: CareItem, to: ItemState, what: string, extra: Partial<CareItem> = {}) {
+async function move({ store, user, now }: Context, item: CareItem, to: ItemState, what: string, extra: Partial<CareItem> = {}) {
   if (!TRANSITIONS[item.state].includes(to)) throw new Failure(409, "That item has already moved on. Refresh and try again.");
   const next: CareItem = { ...item, ...extra, state: to };
-  store.saveItem(next);
-  store.addHistory(item.id, now, user.name, what);
-  store.audit(now, user.name, `${item.title}: ${what}`);
+  await store.saveItem(next);
+  await store.addHistory(item.id, now, user.name, what);
+  await store.audit(now, user.name, `${item.title}: ${what}`);
   // Money is written to the ledger when it is spent, not when it is approved.
-  if (to === "paid" && total(next) > 0 && !store.one("SELECT 1 FROM ledger WHERE id = ?", `l-${item.id}`)) {
-    const limits = store.setting<Record<ElderId, number>>("limits");
-    store.addLedger({
+  if (to === "paid" && total(next) > 0 && !(await store.one("SELECT 1 FROM ledger WHERE id = ?", `l-${item.id}`))) {
+    const limits = await store.setting<Record<ElderId, number>>("limits");
+    await store.addLedger({
       id: `l-${item.id}`,
-      date: TODAY,
+      date: today(now),
       what: next.title,
       elder: next.elder,
       vendorCost: next.vendorCost,
@@ -69,8 +73,8 @@ function move({ store, user, now }: Context, item: CareItem, to: ItemState, what
   }
 }
 
-function requireNotCancelled(store: Store) {
-  if (store.setting<boolean>("cancelled")) throw new Failure(409, "The plan is cancelled. Keep it running first.");
+async function requireNotCancelled(store: Store) {
+  if (await store.setting<boolean>("cancelled")) throw new Failure(409, "The plan is cancelled. Keep it running first.");
 }
 
 /** A transcribed receipt sent with an expense: kept only if every part is sensible. */
@@ -106,13 +110,13 @@ export const ACTIONS: Record<string, Action> = {
   /* ---------- Care items and money ---------- */
   "item.ask": {
     roles: ["owner", "member"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const title = text(input.title, 80, "Say what you need.");
       const due = date(input.due, "Choose a date, today or later.");
-      if (due < TODAY) throw new Failure(400, "Choose a date, today or later.");
+      if (due < today(now)) throw new Failure(400, "Choose a date, today or later.");
       const id = text(input.id, 60, "The request could not be understood.");
-      if (itemById(store, id)) return;
-      store.saveItem({
+      if (await itemById(store, id)) return;
+      await store.saveItem({
         id,
         elder: elderOf(input.elder),
         kind: oneOf(input.kind, KINDS),
@@ -130,86 +134,86 @@ export const ACTIONS: Record<string, Action> = {
         awaitingQuote: true,
         history: [],
       });
-      store.addHistory(id, now, user.name, "Asked for help.");
-      store.audit(now, user.name, `${title}: Asked for help.`);
+      await store.addHistory(id, now, user.name, "Asked for help.");
+      await store.audit(now, user.name, `${title}: Asked for help.`);
     },
   },
   "item.quote": {
     roles: ["carer"],
-    run({ store, user, now }, input) {
-      const item = findItem(store, input.id);
+    async run({ store, user, now }, input) {
+      const item = await findItem(store, input.id);
       if (!item.awaitingQuote) throw new Failure(409, "That item has already moved on. Refresh and try again.");
       const vendorCost = amount(input.vendorCost, "Enter the vendor price.");
       const fee = amount(input.fee || 0);
       const sum = vendorCost + fee;
       // FR-13: only costs above the family's limit wait for approval.
-      const limit = store.setting<Record<ElderId, number>>("limits")[item.elder];
+      const limit = (await store.setting<Record<ElderId, number>>("limits"))[item.elder];
       const within = sum <= limit;
-      store.saveItem({ ...item, vendorCost, fee, awaitingQuote: false, feeNote: fee ? "Charged on your next invoice" : "Covered by your plan", state: within ? "approved" : item.state });
-      store.addHistory(item.id, now, user.name, `Sent the price: ${taka(sum)}.`);
-      if (within) store.addHistory(item.id, now, "Shongeachi", `Within your limit of ${taka(limit)}, so no approval was needed.`);
-      store.audit(now, user.name, `${item.title}: Sent the price: ${taka(sum)}.`);
+      await store.saveItem({ ...item, vendorCost, fee, awaitingQuote: false, feeNote: fee ? "Charged on your next invoice" : "Covered by your plan", state: within ? "approved" : item.state });
+      await store.addHistory(item.id, now, user.name, `Sent the price: ${taka(sum)}.`);
+      if (within) await store.addHistory(item.id, now, "Shongeachi", `Within your limit of ${taka(limit)}, so no approval was needed.`);
+      await store.audit(now, user.name, `${item.title}: Sent the price: ${taka(sum)}.`);
     },
   },
   "item.approve": {
     roles: ["owner", "member"],
-    run(context, input) {
-      const item = findItem(context.store, input.id);
+    async run(context, input) {
+      const item = await findItem(context.store, input.id);
       if (item.awaitingQuote) throw new Failure(409, "That item has no price yet.");
-      move(context, item, "approved", `Approved ${taka(total(item))}: vendor ${taka(item.vendorCost)}, our fee ${taka(item.fee)}.`);
+      await move(context, item, "approved", `Approved ${taka(total(item))}: vendor ${taka(item.vendorCost)}, our fee ${taka(item.fee)}.`);
     },
   },
   "item.decline": {
     roles: ["owner", "member"],
-    run(context, input) {
+    async run(context, input) {
       const reason = text(input.reason, 300);
-      move(context, findItem(context.store, input.id), "refused", `Declined${reason ? `: ${reason}` : "."}`, { refusedBy: undefined });
+      await move(context, await findItem(context.store, input.id), "refused", `Declined${reason ? `: ${reason}` : "."}`, { refusedBy: undefined });
     },
   },
   "item.verify": {
     roles: ["owner", "member"],
-    run(context, input) {
-      move(context, findItem(context.store, input.id), "verified", "Checked and confirmed.");
+    async run(context, input) {
+      await move(context, await findItem(context.store, input.id), "verified", "Checked and confirmed.");
     },
   },
   "item.pay": {
     roles: ["carer"],
-    run(context, input) {
-      const item = findItem(context.store, input.id);
-      move(context, item, "paid", `Paid the vendor ${taka(item.vendorCost)}.`);
+    async run(context, input) {
+      const item = await findItem(context.store, input.id);
+      await move(context, item, "paid", `Paid the vendor ${taka(item.vendorCost)}.`);
     },
   },
   "item.book": {
     roles: ["carer"],
-    run(context, input) {
-      const item = findItem(context.store, input.id);
+    async run(context, input) {
+      const item = await findItem(context.store, input.id);
       if (item.awaitingQuote) throw new Failure(409, "That item has no price yet.");
       if (item.state === "approved" && total(item) > 0) throw new Failure(409, "Pay the vendor first.");
-      move(context, item, "arranged", "Booked.");
+      await move(context, item, "arranged", "Booked.");
     },
   },
   "item.done": {
     roles: ["carer"],
-    run(context, input) {
+    async run(context, input) {
       // FR-15: no completion without evidence.
       const proof = text(input.proof, 300, "Add a short note about the proof first.");
-      move(context, findItem(context.store, input.id), "done", `Done. Proof: ${proof}`, { proof });
+      await move(context, await findItem(context.store, input.id), "done", `Done. Proof: ${proof}`, { proof });
     },
   },
   "expense.add": {
     roles: ["carer"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const clientId = text(input.clientId, 60, "The request could not be understood.");
       // A record saved offline may be sent twice. It is only counted once.
-      if (store.one("SELECT 1 FROM received WHERE client_id = ?", clientId)) return;
-      const item = findItem(store, input.itemId);
+      if (await store.one("SELECT 1 FROM received WHERE client_id = ?", clientId)) return;
+      const item = await findItem(store, input.itemId);
       const paid = amount(input.amount, "Choose the item and enter the amount.");
       if (paid <= 0) throw new Failure(400, "Choose the item and enter the amount.");
       const hasReceipt = input.hasReceipt === true;
       const why = text(input.why, 200);
       if (!hasReceipt && !why) throw new Failure(400, "Add a receipt photo, or say why there is none.");
       const advance = input.advance === true;
-      const limit = store.setting<Record<ElderId, number>>("limits")[item.elder];
+      const limit = (await store.setting<Record<ElderId, number>>("limits"))[item.elder];
       const approved = item.state === "proposed" ? 0 : total(item);
       // TC-10: above the limit, only the approved amount or a permitted urgent advance gets through.
       if (!advance && paid > limit && paid > approved)
@@ -217,7 +221,7 @@ export const ACTIONS: Record<string, Action> = {
       if (advance && paid > URGENT_ADVANCE_LIMIT) throw new Failure(409, `An urgent advance can't be more than ${taka(URGENT_ADVANCE_LIMIT)}.`);
       const line: LedgerLine = {
         id: `x-${clientId}`,
-        date: TODAY,
+        date: today(now),
         what: advance ? `${item.title} (urgent advance)` : item.title,
         elder: item.elder,
         vendorCost: paid,
@@ -226,62 +230,57 @@ export const ACTIONS: Record<string, Action> = {
         receipt: receiptOf(input.receipt, paid),
         noReceipt: hasReceipt ? "Receipt photo attached." : why,
       };
-      store.run("DELETE FROM ledger WHERE id = ?", `l-${item.id}`);
-      store.addLedger(line);
-      store.run("INSERT INTO received (client_id) VALUES (?)", clientId);
-      store.audit(now, user.name, `Recorded spending of ${taka(paid)}: ${item.title}`);
+      await store.run("DELETE FROM ledger WHERE id = ?", `l-${item.id}`);
+      await store.addLedger(line);
+      await store.run("INSERT INTO received (client_id) VALUES (?)", clientId);
+      await store.audit(now, user.name, `Recorded spending of ${taka(paid)}: ${item.title}`);
     },
   },
   "visit.save": {
     roles: ["carer"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const clientId = text(input.clientId, 60, "The request could not be understood.");
-      if (store.one("SELECT 1 FROM visit_records WHERE id = ?", clientId)) return;
+      if (await store.one("SELECT 1 FROM visit_records WHERE id = ?", clientId)) return;
       const serious = input.serious === true;
-      store.run(
+      await store.run(
         "INSERT INTO visit_records (id, saved_at, minutes, serious, answers) VALUES (?,?,?,?,?)",
-        clientId, text(input.savedAt, 16) || now, amount(input.minutes || 0), serious ? 1 : 0, JSON.stringify(input.answers ?? {}).slice(0, 4000),
+        clientId, text(input.savedAt, 16) || now, amount(input.minutes || 0), serious, JSON.stringify(input.answers ?? {}).slice(0, 4000),
       );
-      store.audit(now, user.name, serious ? "Sent a visit record with a serious concern" : "Sent a visit record");
+      await store.audit(now, user.name, serious ? "Sent a visit record with a serious concern" : "Sent a visit record");
     },
   },
   "limits.set": {
     roles: ["owner"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const message = "Enter an amount for each parent. Use 0 to approve everything yourself.";
       const limits = { amma: amount(input.amma, message), abba: amount(input.abba, message) };
-      store.set("limits", limits);
-      store.audit(now, user.name, `Set spending limits: Amma ${taka(limits.amma)}, Abba ${taka(limits.abba)}`);
+      await store.set("limits", limits);
+      await store.audit(now, user.name, `Set spending limits: Amma ${taka(limits.amma)}, Abba ${taka(limits.abba)}`);
     },
   },
 
   /* ---------- Health record ---------- */
   "question.add": {
     roles: ["owner", "member"],
-    run({ store }, input) {
-      store.run("INSERT INTO questions (elder, text) VALUES (?,?)", elderOf(input.elder), text(input.text, 300, "Write your question first."));
+    async run({ store }, input) {
+      await store.run("INSERT INTO questions (elder, text) VALUES (?,?)", elderOf(input.elder), text(input.text, 300, "Write your question first."));
     },
   },
   "document.add": {
     roles: ["owner", "member", "carer"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const mime = oneOf(input.mimeType, ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"] as const);
       const data = typeof input.data === "string" ? Buffer.from(input.data, "base64") : Buffer.alloc(0);
       if (!data.length || data.length > 6 * 1024 * 1024) throw new Failure(400, "That file is too large. Use one under 6 MB.");
       const name = text(input.name, 120, "Choose a JPG, PNG, WebP or PDF file.");
       const elder = elderOf(input.elder);
-      const added = store.run("INSERT INTO documents (elder, name, date) VALUES (?,?,?)", elder, name, TODAY);
-      if (store.filesDir) {
-        const file = `doc-${added.lastInsertRowid}`;
-        writeFileSync(join(store.filesDir, file), data);
-        store.run("UPDATE documents SET file = ?, mime = ? WHERE id = ?", file, mime, added.lastInsertRowid);
-      }
-      store.audit(now, user.name, `Added a document to ${ELDERS[elder].name}'s record`);
+      await store.run("INSERT INTO documents (elder, name, date, mime, body) VALUES (?,?,?,?,?)", elder, name, today(now), mime, data);
+      await store.audit(now, user.name, `Added a document to ${ELDERS[elder].name}'s record`);
     },
   },
   "draft.create": {
     roles: ["owner", "member", "carer"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const elder = elderOf(input.elder);
       const documentDate = /^\d{4}-\d{2}-\d{2}$/.test(text(input.date, 10)) ? text(input.date, 10) : "";
       const image = typeof input.image === "string" && input.image.startsWith("data:image/jpeg;base64,") && input.image.length < 700_000 ? input.image : "";
@@ -299,24 +298,24 @@ export const ACTIONS: Record<string, Action> = {
         image,
       };
       if (!draft.medicines.length && !draft.instructions.length) throw new Failure(400, "Nothing was kept to send.");
-      store.run("INSERT INTO drafts (id, elder, data) VALUES (?,?,?)", draft.id, elder, JSON.stringify(draft));
-      store.run("INSERT INTO documents (elder, name, date) VALUES (?,?,?)", elder, `Prescription, ${draft.doctor || "doctor not read"}`, draft.date || TODAY);
-      store.audit(now, user.name, `Sent a prescription draft for ${ELDERS[elder].name} to the care lead`);
+      await store.run("INSERT INTO drafts (id, elder, data) VALUES (?,?,?)", draft.id, elder, JSON.stringify(draft));
+      await store.run("INSERT INTO documents (elder, name, date) VALUES (?,?,?)", elder, `Prescription, ${draft.doctor || "doctor not read"}`, draft.date || today(now));
+      await store.audit(now, user.name, `Sent a prescription draft for ${ELDERS[elder].name} to the care lead`);
     },
   },
   "draft.discard": {
     roles: ["lead"],
-    run({ store, user, now }, input) {
-      const removed = store.run("DELETE FROM drafts WHERE id = ?", text(input.id, 40));
-      if (removed.changes) store.audit(now, user.name, "Discarded a prescription draft");
+    async run({ store, user, now }, input) {
+      const removed = await store.run("DELETE FROM drafts WHERE id = ?", text(input.id, 40));
+      if (removed.changes) await store.audit(now, user.name, "Discarded a prescription draft");
     },
   },
   /** FR-47: only here does anything read from a prescription become active, with a named person. */
   "draft.confirm": {
     roles: ["lead"],
-    run(context, input) {
+    async run(context, input) {
       const { store, user, now } = context;
-      const row = store.one<{ data: string }>("SELECT data FROM drafts WHERE id = ?", text(input.id, 40));
+      const row = await store.one<{ data: string }>("SELECT data FROM drafts WHERE id = ?", text(input.id, 40));
       if (!row) throw new Failure(404, "That draft has already been dealt with.");
       const draft = JSON.parse(row.data) as Draft;
       if (input.checked !== true) throw new Failure(400, "Tick that you have checked it against the paper.");
@@ -329,17 +328,17 @@ export const ACTIONS: Record<string, Action> = {
         throw new Failure(409, "A medicine may clash with the recorded allergy. Confirm it with the doctor, or leave it out.");
 
       const source = draft.date ? `Prescription, ${dayMonth(draft.date)}` : "Prescription, date not read";
-      const active = store.all<{ n: number; name: string }>("SELECT n, name FROM medicines WHERE elder = ? AND active = 1", draft.elder);
+      const active = await store.all<{ n: number; name: string }>("SELECT n, name FROM medicines WHERE elder = ? AND active", draft.elder);
       for (const m of medicines) {
         // A newer line for the same drug replaces the old one. The old one is kept, marked stopped.
-        for (const old of active.filter((a) => drugKey(a.name) === drugKey(m.name))) store.run("UPDATE medicines SET active = 0 WHERE n = ?", old.n);
+        for (const old of active.filter((a) => drugKey(a.name) === drugKey(m.name))) await store.run("UPDATE medicines SET active = false WHERE n = ?", old.n);
         const timing = capital([m.timing, /^continue$/i.test(m.duration) ? "" : m.duration].filter(Boolean).join(", for "));
-        store.run("INSERT INTO medicines (elder, name, dose, timing, source, confirmed_by) VALUES (?,?,?,?,?,?)", draft.elder, m.name, m.dose, timing, source, user.name);
+        await store.run("INSERT INTO medicines (elder, name, dose, timing, source, confirmed_by) VALUES (?,?,?,?,?,?)", draft.elder, m.name, m.dose, timing, source, user.name);
       }
 
-      instructions.forEach((line, i) => {
+      for (const [i, line] of instructions.entries()) {
         const id = `rx-${draft.id}-${i}`;
-        store.saveItem({
+        await store.saveItem({
           id,
           elder: draft.elder,
           kind: line.kind,
@@ -357,18 +356,18 @@ export const ACTIONS: Record<string, Action> = {
           awaitingQuote: true,
           history: [],
         });
-        store.addHistory(id, now, user.name, "Checked against the prescription and added.");
-      });
+        await store.addHistory(id, now, user.name, "Checked against the prescription and added.");
+      }
 
-      store.run("DELETE FROM drafts WHERE id = ?", draft.id);
-      store.audit(now, user.name, `Confirmed ${medicines.length} medicines and ${instructions.length} instructions from a prescription`);
+      await store.run("DELETE FROM drafts WHERE id = ?", draft.id);
+      await store.audit(now, user.name, `Confirmed ${medicines.length} medicines and ${instructions.length} instructions from a prescription`);
       // TC-11: keep a record of what the person changed from what software read.
       for (const m of medicines) {
         const read = draft.medicines.find((r) => r.written === m.written);
         if (!read) continue;
         const was = `${read.name}, ${read.dose}, ${read.timing}`;
         const is = `${m.name}, ${m.dose}, ${m.timing}`;
-        if (was !== is) store.audit(now, user.name, `Corrected "${was}" to "${is}"`);
+        if (was !== is) await store.audit(now, user.name, `Corrected "${was}" to "${is}"`);
       }
     },
   },
@@ -376,163 +375,165 @@ export const ACTIONS: Record<string, Action> = {
   /* ---------- Morning call and emergency card ---------- */
   "checkin.save": {
     roles: ["owner", "member"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const deadline = text(input.deadline, 5);
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(deadline)) throw new Failure(400, "Choose a deadline time.");
       const grace = Number(oneOf(String(input.grace), ["15", "30", "45", "60"] as const));
       const days = Array.isArray(input.activeDays) && input.activeDays.length === 7 ? input.activeDays.map(Boolean) : null;
       if (!days) throw new Failure(400, "The request could not be understood.");
-      store.set("deadline", deadline);
-      store.set("grace", grace);
-      store.set("activeDays", days);
-      store.audit(now, user.name, "Changed the morning call times");
+      await store.set("deadline", deadline);
+      await store.set("grace", grace);
+      await store.set("activeDays", days);
+      await store.audit(now, user.name, "Changed the morning call times");
     },
   },
   "pause.add": {
     roles: ["owner", "member"],
-    run({ store }, input) {
+    async run({ store, now }, input) {
       const from = date(input.from, "Choose both dates.");
       const to = date(input.to, "Choose both dates.");
-      if (from < TODAY) throw new Failure(400, "A pause can't start in the past.");
+      if (from < today(now)) throw new Failure(400, "A pause can't start in the past.");
       if (to < from) throw new Failure(400, "The end date is before the start date.");
-      store.run("INSERT INTO pauses (from_date, to_date, reason) VALUES (?,?,?)", from, to, text(input.reason, 120) || "Travel");
+      await store.run("INSERT INTO pauses (from_date, to_date, reason) VALUES (?,?,?)", from, to, text(input.reason, 120) || "Travel");
     },
   },
   "pause.remove": {
     roles: ["owner", "member"],
-    run({ store }, input) {
-      store.run("DELETE FROM pauses WHERE id = ? AND to_date >= ?", Number(input.id) || 0, TODAY);
+    async run({ store, now }, input) {
+      await store.run("DELETE FROM pauses WHERE id = ? AND to_date >= ?", Number(input.id) || 0, today(now));
     },
   },
   "card.replace": {
     roles: ["owner"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const elder = elderOf(input.elder);
-      const versions = store.setting<Record<ElderId, number>>("cardVersion");
-      store.set("cardVersion", { ...versions, [elder]: versions[elder] + 1 });
-      store.run("DELETE FROM card_views WHERE elder = ?", elder);
-      store.audit(now, user.name, `Replaced ${ELDERS[elder].name}'s emergency card`);
+      const versions = await store.setting<Record<ElderId, number>>("cardVersion");
+      await store.set("cardVersion", { ...versions, [elder]: versions[elder] + 1 });
+      await store.run("DELETE FROM card_views WHERE elder = ?", elder);
+      await store.audit(now, user.name, `Replaced ${ELDERS[elder].name}'s emergency card`);
     },
   },
 
   /* ---------- Plan, family and privacy ---------- */
   "plan.change": {
     roles: ["owner"],
-    run({ store, user, now }, input) {
-      requireNotCancelled(store);
+    async run({ store, user, now }, input) {
+      await requireNotCancelled(store);
       const next = PLANS.find((p) => p.id === input.plan);
-      const current = PLANS.find((p) => p.id === store.setting<string>("plan"))!;
+      const plan = await store.setting<string>("plan");
+      const current = PLANS.find((p) => p.id === plan)!;
       if (!next || next.id === current.id) throw new Failure(400, "The request could not be understood.");
       // BR-03: upgrades apply at once, downgrades at renewal.
       if (next.price > current.price) {
-        store.set("plan", next.id);
-        store.set("nextPlan", null);
-      } else store.set("nextPlan", next.id);
-      store.audit(now, user.name, `Chose the ${next.name} plan`);
+        await store.set("plan", next.id);
+        await store.set("nextPlan", null);
+      } else await store.set("nextPlan", next.id);
+      await store.audit(now, user.name, `Chose the ${next.name} plan`);
     },
   },
   "plan.stay": {
     roles: ["owner"],
-    run({ store }) {
-      store.set("nextPlan", null);
+    async run({ store }) {
+      await store.set("nextPlan", null);
     },
   },
   "plan.cycle": {
     roles: ["owner"],
-    run({ store }, input) {
-      store.set("cycle", oneOf(input.cycle, ["monthly", "quarterly", "yearly"] as const));
+    async run({ store }, input) {
+      await store.set("cycle", oneOf(input.cycle, ["monthly", "quarterly", "yearly"] as const));
     },
   },
   "plan.pause": {
     roles: ["owner"],
-    run({ store, user, now }) {
-      requireNotCancelled(store);
-      store.set("pausedFrom", PERIOD_RENEWAL);
-      store.audit(now, user.name, "Paused the plan from the next renewal");
+    async run({ store, user, now }) {
+      await requireNotCancelled(store);
+      await store.set("pausedFrom", renewal(now));
+      await store.audit(now, user.name, "Paused the plan from the next renewal");
     },
   },
   "plan.cancel": {
     roles: ["owner"],
-    run({ store, user, now }) {
-      store.set("cancelled", true);
-      store.set("nextPlan", null);
-      store.set("pausedFrom", null);
-      store.audit(now, user.name, "Cancelled the plan");
+    async run({ store, user, now }) {
+      await store.set("cancelled", true);
+      await store.set("nextPlan", null);
+      await store.set("pausedFrom", null);
+      await store.audit(now, user.name, "Cancelled the plan");
     },
   },
   "plan.resume": {
     roles: ["owner"],
-    run({ store, user, now }) {
-      store.set("cancelled", false);
-      store.set("pausedFrom", null);
-      store.audit(now, user.name, "Kept the plan running");
+    async run({ store, user, now }) {
+      await store.set("cancelled", false);
+      await store.set("pausedFrom", null);
+      await store.audit(now, user.name, "Kept the plan running");
     },
   },
   "member.invite": {
     roles: ["owner"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const name = text(input.name, 80, "Enter your name.");
-      store.run("INSERT INTO invites (name, role) VALUES (?,?)", name, oneOf(input.role, ["Member", "Viewer"] as const));
-      store.audit(now, user.name, "Invited a family member");
+      await store.run("INSERT INTO invites (name, role) VALUES (?,?)", name, oneOf(input.role, ["Member", "Viewer"] as const));
+      await store.audit(now, user.name, "Invited a family member");
     },
   },
   "complaint.add": {
     roles: ["owner", "member", "viewer"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const body = text(input.text, 1000, "Write what went wrong first.");
-      const count = store.one<{ n: number }>("SELECT COUNT(*) AS n FROM complaints")!.n;
+      const count = (await store.one<{ n: number }>("SELECT COUNT(*) AS n FROM complaints"))!.n;
       const id = `C-0${14 + count}`;
-      store.run("INSERT INTO complaints (id, text, raised, status, position) VALUES (?,?,?,?,?)", id, body, TODAY, "Received. We resolve or explain by 9 Dec.", store.first("complaints"));
-      store.audit(now, user.name, `Raised complaint ${id}`);
+      await store.run("INSERT INTO complaints (id, text, raised, status, position) VALUES (?,?,?,?,?)", id, body, today(now), `Received. We resolve or explain by ${dayMonth(addDays(today(now), 5))}.`, await store.first("complaints"));
+      await store.audit(now, user.name, `Raised complaint ${id}`);
     },
   },
   "channels.set": {
     roles: ["owner", "member"],
-    run({ store }, input) {
+    async run({ store }, input) {
       const channels = { whatsapp: input.whatsapp === true, sms: input.sms === true, email: input.email === true };
       if (!Object.values(channels).some(Boolean)) throw new Failure(409, "Keep at least one way to reach you, so urgent alerts can get through.");
-      store.set("channels", channels);
+      await store.set("channels", channels);
     },
   },
   "request.note": {
     roles: ["owner", "member"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const what = oneOf(input.what, ["carer", "deletion"] as const);
-      store.audit(now, user.name, what === "carer" ? "Asked for a different care manager" : "Asked for the family's data to be deleted");
+      await store.audit(now, user.name, what === "carer" ? "Asked for a different care manager" : "Asked for the family's data to be deleted");
     },
   },
 
   /* ---------- Desk ---------- */
   "desk.record": {
     roles: ["desk"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const caseId = text(input.caseId, 60, "The request could not be understood.");
-      if (store.one("SELECT 1 FROM desk_closed WHERE case_id = ?", caseId)) throw new Failure(409, "That case is already closed.");
+      if (await store.one("SELECT 1 FROM desk_closed WHERE case_id = ?", caseId)) throw new Failure(409, "That case is already closed.");
       const what = text(input.text, 300, "Write what happened first.");
-      store.run("INSERT INTO desk_steps (case_id, text) VALUES (?,?)", caseId, what);
-      store.audit(now, user.name, `Desk case ${caseId}: ${what}`);
+      await store.run("INSERT INTO desk_steps (case_id, text) VALUES (?,?)", caseId, what);
+      await store.audit(now, user.name, `Desk case ${caseId}: ${what}`);
     },
   },
   "desk.close": {
     roles: ["desk"],
-    run({ store, user, now }, input) {
+    async run({ store, user, now }, input) {
       const caseId = text(input.caseId, 60, "The request could not be understood.");
       const outcome = text(input.outcome, 200, "Choose what happened");
-      if (store.one("SELECT 1 FROM desk_closed WHERE case_id = ?", caseId)) throw new Failure(409, "That case is already closed.");
-      store.run("INSERT INTO desk_closed (case_id, outcome) VALUES (?,?)", caseId, outcome);
-      store.audit(now, user.name, `Closed desk case ${caseId}: ${outcome}`);
+      if (await store.one("SELECT 1 FROM desk_closed WHERE case_id = ?", caseId)) throw new Failure(409, "That case is already closed.");
+      await store.run("INSERT INTO desk_closed (case_id, outcome) VALUES (?,?)", caseId, outcome);
+      await store.audit(now, user.name, `Closed desk case ${caseId}: ${outcome}`);
     },
   },
 };
 
 /** Changes the morning-call situation. Only offered in demo mode. */
-export function setDemoCheck(store: Store, value: unknown) {
-  store.set("check", oneOf(value, CHECKS));
-  store.db.exec("DELETE FROM desk_steps; DELETE FROM desk_closed;");
+export async function setDemoCheck(store: Store, value: unknown) {
+  await store.set("check", oneOf(value, CHECKS));
+  await store.run("DELETE FROM desk_steps");
+  await store.run("DELETE FROM desk_closed");
 }
 
-export function documentFile(store: Store, id: number) {
-  const row = store.one<{ file: string | null; mime: string | null; name: string }>("SELECT file, mime, name FROM documents WHERE id = ?", id);
-  if (!row?.file || !row.mime || !store.filesDir) throw new Failure(404, "There is no file for this document.");
-  return { body: readFileSync(join(store.filesDir, row.file)), mime: row.mime };
+export async function documentFile(store: Store, id: number) {
+  const row = await store.one<{ body: Buffer | Uint8Array | null; mime: string | null }>("SELECT body, mime FROM documents WHERE id = ?", id);
+  if (!row?.body || !row.mime) throw new Failure(404, "There is no file for this document.");
+  return { body: Buffer.from(row.body), mime: row.mime };
 }

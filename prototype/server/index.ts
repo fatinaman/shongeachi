@@ -1,15 +1,25 @@
-/* `npm start`: serves the built page and the API on this computer, without Vite. */
+/* `npm start`: serves the built page and the API, without Vite. The same command runs in production. */
 import { createReadStream, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { createApi } from "./api.ts";
-import { Store } from "./db.ts";
+import { createApi, LONGEST_SESSION } from "./api.ts";
+import { loadConfig } from "./config.ts";
+import { postgres, Store } from "./db.ts";
+import { canMail } from "./mail.ts";
 
 const root = join(import.meta.dirname, "..");
 try {
   process.loadEnvFile(join(root, ".env.local"));
 } catch {
-  console.warn("No .env.local: reading prescriptions and receipts is switched off.");
+  /* Deployments set their settings in the environment instead. */
+}
+
+let config;
+try {
+  config = loadConfig();
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
 }
 
 const page = join(root, "dist", "index.html");
@@ -18,26 +28,54 @@ if (!existsSync(page)) {
   process.exit(1);
 }
 
-const port = Number(process.env.PORT) || 4173;
-const demo = process.env.DEMO_MODE !== "0";
-const api = createApi({
-  store: new Store(process.env.DATA_DIR || join(import.meta.dirname, "data")),
-  reader: { key: process.env.GEMINI_API_KEY ?? "", model: process.env.GEMINI_MODEL ?? "" },
-  demo,
-});
+const store = await Store.open(postgres(config.databaseUrl), { secret: config.secret, sample: config.demo });
+const api = createApi({ store, reader: config.reader, demo: config.demo, publicUrl: config.publicUrl, trustProxy: config.trustProxy, mail: config.mail });
 
-createServer((req, res) =>
+const headers: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "geolocation=(), microphone=(), payment=()",
+  ...(config.publicUrl?.startsWith("https://") ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } : {}),
+};
+
+const server = createServer((req, res) => {
+  for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
+  const path = (req.url ?? "/").split("?")[0];
+  // For the hosting platform's health check: answers only when the database does.
+  if (path === "/healthz") {
+    store
+      .one("SELECT 1")
+      .then(() => res.writeHead(200, { "Content-Type": "text/plain" }).end("ok"))
+      .catch(() => res.writeHead(503, { "Content-Type": "text/plain" }).end("database unavailable"));
+    return;
+  }
   api(req, res, () => {
-    if (req.method !== "GET" || (req.url ?? "/").split("?")[0] !== "/") {
+    if ((req.method !== "GET" && req.method !== "HEAD") || path !== "/") {
       res.writeHead(404, { "Content-Type": "text/plain" });
       return res.end("Not found");
     }
-    res.writeHead(200, {
-      "Content-Type": "text/html; charset=utf-8",
-      "X-Content-Type-Options": "nosniff",
-      "X-Frame-Options": "SAMEORIGIN",
-      "Referrer-Policy": "no-referrer",
-    });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+    if (req.method === "HEAD") return res.end();
     createReadStream(page).pipe(res);
-  }),
-).listen(port, "127.0.0.1", () => console.log(`Shongeachi on http://localhost:${port}${demo ? "  (demo mode)" : ""}`));
+  });
+});
+server.requestTimeout = 60_000;
+
+// Old sign-in codes and sessions are removed every 10 minutes.
+const sweep = setInterval(() => store.sweep(LONGEST_SESSION).catch((error: Error) => console.error("[sweep]", error.message)), 10 * 60_000);
+sweep.unref();
+
+server.listen(config.port, config.host, () => {
+  console.log(`Shongeachi on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port}${config.demo ? "  (demo mode)" : ""}`);
+  if (!config.demo && !canMail(config.mail)) console.warn("No mail service: sign-in codes are printed here. Set RESEND_API_KEY and MAIL_FROM.");
+  if (!config.reader.key) console.warn("No GEMINI_API_KEY: reading prescriptions and receipts is switched off.");
+});
+
+// The platform stops the server with SIGTERM: finish what is running, then close the database.
+for (const signal of ["SIGTERM", "SIGINT"] as const)
+  process.once(signal, () => {
+    console.log("Stopping...");
+    server.close(() => store.close().finally(() => process.exit(0)));
+    setTimeout(() => process.exit(0), 10_000).unref();
+  });

@@ -4,7 +4,14 @@
 */
 import type { CareItem, Elder, ElderId, LedgerLine, Receipt, Visit } from "./types.ts";
 
-export const TODAY = "2026-12-04"; // a Friday
+/*
+  Today in Dhaka. The demo always shows Friday 4 December 2026; a live server sends the real date
+  with every answer, and setToday() updates it (modules that import TODAY see the new value).
+*/
+export let TODAY = "2026-12-04";
+export const setToday = (date: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) TODAY = date;
+};
 
 export const FAMILY = {
   name: "Rahman family",

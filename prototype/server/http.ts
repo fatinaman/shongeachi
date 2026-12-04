@@ -32,16 +32,25 @@ export async function readJson(req: IncomingMessage, limit: number): Promise<Rec
 }
 
 /*
-  Only this computer's own pages may use the API: the Host must be local (stops DNS rebinding),
-  a browser's Origin must match it, and writes must be JSON (stops cross-site form posts).
+  Only the site's own pages may use the API: the Host must be the site's (PUBLIC_URL) or this
+  computer (stops DNS rebinding), a browser's Origin must match it, and writes must be JSON
+  (stops cross-site form posts).
 */
-export function checkSource(req: IncomingMessage) {
+export function checkSource(req: IncomingMessage, publicUrl: string | null) {
   const host = req.headers.host ?? "";
   const origin = req.headers.origin;
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
-  const sameOrigin = !origin || origin === `http://${host}`;
+  const known = local || (publicUrl !== null && host === new URL(publicUrl).host);
+  const sameOrigin = !origin || origin === publicUrl || (local && origin === `http://${host}`);
   const jsonWrite = req.method === "GET" || req.headers["content-type"]?.startsWith("application/json");
-  if (!local || !sameOrigin || !jsonWrite) throw new Failure(403, "Not allowed.");
+  if (!known || !sameOrigin || !jsonWrite) throw new Failure(403, "Not allowed.");
+}
+
+/** The caller's address. Behind a proxy, the one the proxy saw (the last X-Forwarded-For entry). */
+export function clientIp(req: IncomingMessage, trustProxy: boolean) {
+  const forwarded = req.headers["x-forwarded-for"];
+  const last = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "").split(",").map((s) => s.trim()).filter(Boolean).at(-1);
+  return (trustProxy && last) || req.socket.remoteAddress || "";
 }
 
 export function cookie(req: IncomingMessage, name: string) {
@@ -51,7 +60,15 @@ export function cookie(req: IncomingMessage, name: string) {
     .find(([key]) => key === name)?.[1];
 }
 
+/*
+  Kept in memory, so each server counts on its own. Enough for one server; several behind a load
+  balancer would each allow this many.
+*/
 const hits = new Map<string, number[]>();
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, times] of hits) if (times.every((t) => now - t >= 60_000)) hits.delete(key);
+}, 60_000).unref();
 
 /** At most `max` tries a minute for each key. */
 export function limit(key: string, max: number) {

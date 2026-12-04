@@ -219,4 +219,5 @@ The reading service is busy or not reachable. Try again in a minute. | পড়
 No API key. Add GEMINI_API_KEY to .env.local and restart the server. | API key নেই। .env.local-এ GEMINI_API_KEY দিয়ে সার্ভার আবার চালু করুন।
 Too many tries. Wait a minute and try again. | অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।
 Enter an amount. | টাকার অঙ্ক লিখুন।
+Some records saved offline have not been sent. Signing out deletes them from this phone. Sign out anyway? | অফলাইনে রাখা কিছু রেকর্ড এখনও পাঠানো হয়নি। সাইন আউট করলে সেগুলো এই ফোন থেকে মুছে যাবে। তবুও সাইন আউট করবেন?
 `;

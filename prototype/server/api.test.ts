@@ -1,18 +1,33 @@
-/* NFR-27: permissions, the care item states, money rules and medicine confirmation. `npm test` */
+/*
+  NFR-27: permissions, the care item states, money rules and medicine confirmation. `npm test`
+  Runs against PGlite (Postgres inside Node), so it never touches the real database.
+*/
+import { PGlite } from "@electric-sql/pglite";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import type { ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
-import { Store } from "./db.ts";
+import { Store, type Driver } from "./db.ts";
 
-const store = new Store(":memory:");
+/** PGlite in the shape the store expects. */
+function pglite(): Driver {
+  const db = new PGlite({ parsers: { 20: Number } });
+  const run = (q: Pick<PGlite, "query">) => async (sql: string, values: unknown[]) => {
+    const result = await q.query<Record<string, unknown>>(sql, values);
+    return { rows: result.rows, count: result.affectedRows ?? 0 };
+  };
+  return { query: run(db), transaction: (work) => db.transaction((tx) => work(run(tx))), close: () => db.close() };
+}
+
+let store: Store;
 let server: Server;
 let base = "";
 const cookies: Record<string, string> = {};
 
 before(async () => {
+  store = await Store.open(pglite(), { sample: true });
   const api = createApi({ store, reader: { key: "", model: "" }, demo: true });
   server = createServer((req, res) => api(req, res, () => res.writeHead(404).end()));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -22,7 +37,10 @@ before(async () => {
     cookies[user] = res.headers.get("set-cookie")!.split(";")[0];
   }
 });
-after(() => server.close());
+after(async () => {
+  server.close();
+  await store.close();
+});
 beforeEach(() => store.reset());
 
 async function call(path: string, as?: string, body?: object, headers: Record<string, string> = {}) {
@@ -91,6 +109,18 @@ test("spending above the approval and the limit is refused, and a repeat counts 
   assert.equal((await state("nadia")).ledger.filter((l) => l.id === "x-e1").length, 1);
 });
 
+test("a change that fails part way leaves nothing behind", async () => {
+  const count = async () => (await store.one<{ n: number }>("SELECT COUNT(*) AS n FROM questions"))!.n;
+  const before = await count();
+  await assert.rejects(
+    store.transaction(async () => {
+      await store.run("INSERT INTO questions (elder, text) VALUES ('amma', 'half done')");
+      throw new Error("stopped");
+    }),
+  );
+  assert.equal(await count(), before);
+});
+
 test("only the care lead can make a medicine active, and an allergy needs a second tick", async () => {
   const medicine = { name: "Amoxicillin 500 mg", dose: "1 capsule", timing: "Morning", duration: "7 days", written: "x" };
   await act("nadia", "draft.create", { elder: "amma", date: "2026-12-03", medicines: [medicine], instructions: [] });
@@ -101,6 +131,18 @@ test("only the care lead can make a medicine active, and an allergy needs a seco
   assert.equal((await act("nasrin", "draft.confirm", confirm)).status, 409);
   assert.equal((await act("nasrin", "draft.confirm", { ...confirm, allergyChecked: true })).status, 200);
   assert.ok((await state("nadia")).medicines.amma.some((m) => m.name.startsWith("Amoxicillin") && m.confirmedBy === "Nasrin Sultana"));
+});
+
+test("uploaded documents are stored in the database and only family and care staff can open them", async () => {
+  const data = Buffer.from("%PDF-1.4 sample").toString("base64");
+  assert.equal((await act("nadia", "document.add", { elder: "abba", name: "Scan.pdf", mimeType: "application/pdf", data })).status, 200);
+  const doc = (await state("nadia")).documents.find((d) => d.name === "Scan.pdf")!;
+  assert.ok(doc.hasFile);
+  const open = (as: string) => fetch(`${base}/documents/${doc.id}/file`, { headers: { Cookie: cookies[as] } });
+  const res = await open("nadia");
+  assert.equal(res.status, 200);
+  assert.equal(Buffer.from(await res.arrayBuffer()).toString(), "%PDF-1.4 sample");
+  assert.equal((await open("shirin")).status, 403);
 });
 
 test("the emergency page works only with the current card code, and logs the view", async () => {
@@ -128,10 +170,28 @@ test("sign in with a one-time code", async () => {
   assert.equal((await call("/auth/verify", undefined, { contact: "nadia@example.com", code: wrong })).status, 401);
   const ok = await call("/auth/verify", undefined, { contact: "nadia@example.com", code: asked.body.demoCode });
   assert.equal(ok.body.user?.name, "Nadia Rahman");
+  // A code works once.
+  assert.equal((await call("/auth/verify", undefined, { contact: "nadia@example.com", code: asked.body.demoCode })).status, 401);
   assert.equal((await call("/auth/request", undefined, { contact: "nobody@example.com" })).body.demoCode, undefined);
 });
 
-test("the audit log cannot be edited", () => {
-  assert.throws(() => store.run("UPDATE audit SET what = 'x'"));
-  assert.throws(() => store.run("DELETE FROM audit"));
+test("a disabled account cannot sign in and is signed out", async () => {
+  await store.run("UPDATE users SET disabled = true WHERE id = 'tanvir'");
+  try {
+    assert.equal((await act("tanvir", "item.approve", { id: "meds-dec" })).status, 401);
+    assert.equal((await call("/auth/request", undefined, { contact: "tanvir@example.com" })).body.demoCode, undefined);
+  } finally {
+    await store.run("UPDATE users SET disabled = false WHERE id = 'tanvir'");
+  }
+});
+
+test("the audit log cannot be edited", async () => {
+  await assert.rejects(store.run("UPDATE audit SET what = 'x'"));
+  await assert.rejects(store.run("DELETE FROM audit"));
+  await assert.rejects(store.run("TRUNCATE audit"));
+});
+
+test("the database is built by numbered migrations, applied once", async () => {
+  const { n } = (await store.one<{ n: number }>("SELECT COUNT(*) AS n FROM schema_migrations"))!;
+  assert.equal(n, 1);
 });

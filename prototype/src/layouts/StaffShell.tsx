@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { DemoPanel } from "../components/DemoPanel";
 import { Logo } from "../components/Logo";
+import { SignOutButton } from "../components/SignOutButton";
 import { cx } from "../components/ui";
 import { LangToggle } from "../i18n/LangToggle";
 
@@ -28,6 +29,7 @@ export function StaffShell({ who, status, children }: { who: string; status?: Re
             {status}
             <LangToggle />
             <span className="text-mauve">{who}</span>
+            <SignOutButton />
             <DemoPanel inHeader className="sm:hidden" />
           </div>
         </div>
