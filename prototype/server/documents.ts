@@ -11,10 +11,7 @@ const TIMEOUT_MS = 45_000;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"];
 
 const text = { type: "STRING" };
-const list = (properties: Record<string, object>) => ({
-  type: "ARRAY",
-  items: { type: "OBJECT", properties, required: Object.keys(properties) },
-});
+const list = (properties: Record<string, object>) => ({ type: "ARRAY", items: { type: "OBJECT", properties, required: Object.keys(properties) } });
 const object = (properties: Record<string, object>) => ({ type: "OBJECT", properties, required: Object.keys(properties) });
 
 const COMMON = {
@@ -27,22 +24,11 @@ const COMMON = {
 const SCHEMAS = {
   prescription: object({
     ...COMMON,
+    handwriting: { type: "STRING", enum: ["printed", "handwritten", "mixed"] },
     patientName: text,
     doctor: text,
-    medicines: list({
-      name: text,
-      strength: text,
-      written: text,
-      dose: text,
-      timing: text,
-      duration: text,
-      unclear: { type: "BOOLEAN" },
-    }),
-    instructions: list({
-      text: text,
-      kind: { type: "STRING", enum: ["test", "appointment", "medicine", "home", "errand"] },
-      dueInDays: { type: "INTEGER" },
-    }),
+    medicines: list({ name: text, strength: text, written: text, dose: text, timing: text, duration: text, unclear: { type: "BOOLEAN" } }),
+    instructions: list({ text: text, kind: { type: "STRING", enum: ["test", "appointment", "medicine", "home", "errand"] }, dueInDays: { type: "INTEGER" } }),
   }),
   receipt: object({
     ...COMMON,
@@ -65,6 +51,10 @@ Rules:
 const PROMPTS = {
   prescription: `${SHARED}
 This should be a medical prescription. Set "documentType" to what the image actually is.
+"handwriting": "printed" if the medicines are typed or printed, "handwritten" if they are written by hand, "mixed" for a printed form with the medicines filled in by hand.
+Doctors' handwriting is often hard to read, and drug names that look alike are easy to confuse. When the medicines are written by hand:
+- Set "unclear" to true for every medicine unless every letter of its name, its strength and its dosing line is plain.
+- Never choose between two possible drug names. Write only the letters you can read and say in "warnings" which name could not be read.
 For each medicine:
 - "name": brand or generic name exactly as written, without the form (Tab., Cap., Syp.) or strength.
 - "strength": for example "50 mg", or empty.

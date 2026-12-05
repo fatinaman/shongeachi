@@ -420,6 +420,8 @@ Every element is built through [`i18n/`](prototype/src/i18n/) (set in `vite.conf
 
 **Prescription.** Upload, then the software lists medicines (with the dosing line as written) and instructions. The family removes anything wrong and sends it on. The nurse sees the page beside editable fields. Only on confirmation do the medicines reach the list, summary and emergency card, and the instructions become care items awaiting a price. Corrections are kept in the audit log.
 
+**Handwriting.** Printed prescriptions read well; doctors' handwriting often does not, and drug names that look alike are easy to confuse. The feature stays for both, with the limit said plainly. Before upload the family is told printed pages read best. The model reports whether the medicines are printed, handwritten or a printed form filled in by hand; for handwriting it is told to mark every medicine as hard to read unless each letter is plain and never to choose between two possible names. A handwritten page then shows a warning on the review screen, and the draft reaches the nurse marked **Handwritten prescription**, to be read from the page rather than the draft. Nothing read by software is used before the nurse confirms it, printed or not.
+
 **Receipt.** The amount, vendor, number, date and lines are filled in for the care manager to check. The spending limit rules still apply. The family sees the lines in Money. If the lines do not add up to the amount paid, the difference is shown as its own line. If reading fails, the amount is typed by hand.
 
 **Safeguards.**

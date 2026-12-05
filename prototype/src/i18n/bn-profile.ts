@@ -1,4 +1,4 @@
-/* Bangla for the profiles: the family's, the companion's own, and the office keeping companions' records. */
+/* Bangla for the profiles (the family's, the companion's own, the office keeping companions' records) and the prescription reader's handwriting notes. */
 export const PROFILE_TEXT = String.raw`
 Family profile | পরিবারের প্রোফাইল
 {a}. Everything the care team knows about your parents and the home. | {a}। আপনার বাবা-মা আর বাসা সম্পর্কে কেয়ার টিম যা জানে, সব।
@@ -101,4 +101,12 @@ This request has already been decided. | এই অনুরোধের সি�
 Say why, so the companion knows what to do. | কারণ লিখুন, যাতে সঙ্গী বোঝেন কী করতে হবে।
 That companion could not be found. | সেই সঙ্গীকে পাওয়া যায়নি।
 That request could not be found. | সেই অনুরোধ পাওয়া যায়নি।
+
+Printed prescriptions read best | ছাপা প্রেসক্রিপশন সবচেয়ে ভালো পড়া যায়
+Handwritten ones can be read too, but doctors' handwriting is often misread: a medicine can be missed, or confused with one whose name looks alike. Our nurse always checks the paper itself before anything is used. | হাতে লেখা প্রেসক্রিপশনও পড়া যায়, তবে ডাক্তারের হাতের লেখা প্রায়ই ভুল পড়া হয়: কোনো ওষুধ বাদ পড়তে পারে, বা দেখতে কাছাকাছি নামের অন্য ওষুধের সাথে গুলিয়ে যেতে পারে। কিছু ব্যবহারের আগে আমাদের নার্স সবসময় কাগজটি নিজে দেখে নেন।
+The medicines were filled in by hand | ওষুধগুলো হাতে লেখা হয়েছে
+This prescription is handwritten | এই প্রেসক্রিপশন হাতে লেখা
+Software often misreads handwriting. Compare every medicine and dose below with the paper, and untick anything you are not sure of. | সফটওয়্যার প্রায়ই হাতের লেখা ভুল পড়ে। নিচের প্রতিটি ওষুধ আর ডোজ কাগজের সাথে মিলিয়ে দেখুন, আর যেটিতে নিশ্চিত নন তার টিক তুলে দিন।
+Handwritten prescription. | হাতে লেখা প্রেসক্রিপশন।
+Software misreads handwriting more often than print. Read each medicine and dose from the page, not from the draft. | সফটওয়্যার ছাপার চেয়ে হাতের লেখা বেশি ভুল পড়ে। প্রতিটি ওষুধ আর ডোজ খসড়া থেকে নয়, পাতা থেকে পড়ুন।
 `;

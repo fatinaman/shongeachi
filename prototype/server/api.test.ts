@@ -149,6 +149,16 @@ test("only the care lead can make a medicine active, and an allergy needs a seco
   assert.ok((await state("nadia")).medicines.amma.some((m) => m.name.startsWith("Amoxicillin") && m.confirmedBy === "Nasrin Sultana"));
 });
 
+test("a handwritten prescription reaches the care lead marked as handwritten", async () => {
+  const medicine = { name: "Napa 500 mg", dose: "1 tablet", timing: "Night", duration: "5 days", written: "1+0+1", unclear: true };
+  await act("nadia", "draft.create", { elder: "abba", date: "2026-12-03", medicines: [medicine], instructions: [], handwritten: true });
+  await act("nadia", "draft.create", { elder: "abba", date: "2026-12-03", medicines: [medicine], instructions: [] });
+  const [handwritten, printed] = (await state("nasrin")).drafts.slice(-2);
+  assert.equal(handwritten.handwritten, true);
+  assert.equal(handwritten.medicines[0].unclear, true);
+  assert.equal(printed.handwritten, false);
+});
+
 test("uploaded documents are stored in the database and only family and care staff can open them", async () => {
   const data = Buffer.from("%PDF-1.4 sample").toString("base64");
   assert.equal((await act("nadia", "document.add", { elder: "abba", name: "Scan.pdf", mimeType: "application/pdf", data })).status, 200);

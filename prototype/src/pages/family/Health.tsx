@@ -112,7 +112,7 @@ export function Health() {
                   {m.dose}. {m.timing}.
                 </span>
                 <span className="text-xs text-mauve">
-                  {m.source}. Confirmed by {m.confirmedBy}.
+                  <span>{m.source}</span>. <span>{`Confirmed by ${m.confirmedBy}`}</span>.
                 </span>
               </li>
             ))}

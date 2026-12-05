@@ -358,6 +358,7 @@ export const ACTIONS: Record<string, Action> = {
           .map((w) => text(w, 300))
           .filter(Boolean),
         image,
+        handwritten: input.handwritten === true,
       };
       if (!draft.medicines.length && !draft.instructions.length) throw new Failure(400, "Nothing was kept to send.");
       await store.run("INSERT INTO drafts (family_id, id, elder, data) VALUES (?,?,?,?)", family, draft.id, elder, JSON.stringify(draft));

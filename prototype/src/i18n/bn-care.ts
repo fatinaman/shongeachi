@@ -189,6 +189,7 @@ Read by software from the prescription of {a}. It is not on the medicine list or
 Prototype: open the nurse's check | প্রোটোটাইপ: নার্সের যাচাই খুলুন
 {a} confirmed | {a}টি নিশ্চিত
 {a}. Confirmed by {b}. | {a}। নিশ্চিত করেছেন {b}।
+Confirmed by {a} | নিশ্চিত করেছেন {a}
 Questions for the doctor | ডাক্তারকে যা জিজ্ঞেস করবেন
 No questions yet. | এখনও কোনো প্রশ্ন নেই।
 Your question for the doctor | ডাক্তারের জন্য আপনার প্রশ্ন

@@ -80,6 +80,8 @@ export interface Draft {
   warnings: string[];
   /** A small copy of the uploaded photo to check against, as a data URL. Empty for PDFs and the sample. */
   image: string;
+  /** The medicines were written by hand: software misreads handwriting more often. */
+  handwritten?: boolean;
 }
 
 export interface CareItem {

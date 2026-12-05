@@ -61,10 +61,18 @@ export function DraftCheck({ draft }: { draft: Draft }) {
               ))}
             </p>
           )}
-          <figcaption className="mt-2 text-xs text-mauve">{draft.image ? "The uploaded page." : "Typed stand-in: there is no picture for this one."}</figcaption>
+          <figcaption className="mt-2 text-xs text-mauve">
+            {draft.image ? "The uploaded page." : "Typed stand-in: there is no picture for this one."}
+          </figcaption>
         </figure>
 
         <div className="min-w-0">
+          {draft.handwritten && (
+            <p className="mb-3 rounded-control border border-amber bg-amber-tint/50 p-3 text-sm">
+              <strong>Handwritten prescription.</strong> Software misreads handwriting more often than print. Read each medicine and dose from the page, not
+              from the draft.
+            </p>
+          )}
           {draft.warnings.length > 0 && (
             <ul className="mb-3 list-disc pl-5 text-sm text-amber-ink">
               {draft.warnings.map((w) => (
@@ -82,12 +90,21 @@ export function DraftCheck({ draft }: { draft: Draft }) {
                 {m.written && <p className="mb-2 text-xs break-words text-mauve">Read from the paper: {m.written}</p>}
                 {allergy && <p className="mb-2 text-sm font-bold text-rose">{allergy}</p>}
                 {m.unclear && <p className="mb-2 text-sm font-semibold text-amber-ink">Marked hard to read.</p>}
-                {already && m.keep && <p className="mb-2 text-xs text-mauve">Replaces on the list: {already.name}, {already.timing.toLowerCase()}.</p>}
+                {already && m.keep && (
+                  <p className="mb-2 text-xs text-mauve">
+                    Replaces on the list: {already.name}, {already.timing.toLowerCase()}.
+                  </p>
+                )}
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {FIELDS.map(([field, label]) => (
                     <label key={field} className="block text-xs font-semibold">
                       {label}
-                      <input className={`${inputClass} mt-0.5 !text-sm font-normal`} disabled={!m.keep} value={m[field]} onChange={(e) => editMedicine(i, { [field]: e.target.value })} />
+                      <input
+                        className={`${inputClass} mt-0.5 !text-sm font-normal`}
+                        disabled={!m.keep}
+                        value={m[field]}
+                        onChange={(e) => editMedicine(i, { [field]: e.target.value })}
+                      />
                     </label>
                   ))}
                 </div>
@@ -104,11 +121,24 @@ export function DraftCheck({ draft }: { draft: Draft }) {
               <legend className="px-1 text-sm font-semibold">Instruction {i + 1}</legend>
               <label className="block text-xs font-semibold">
                 What to do
-                <textarea rows={2} className={`${inputClass} mt-0.5 py-2 !text-sm font-normal`} disabled={!line.keep} value={line.text} onChange={(e) => editInstruction(i, { text: e.target.value })} />
+                <textarea
+                  rows={2}
+                  className={`${inputClass} mt-0.5 py-2 !text-sm font-normal`}
+                  disabled={!line.keep}
+                  value={line.text}
+                  onChange={(e) => editInstruction(i, { text: e.target.value })}
+                />
               </label>
               <label className="mt-2 block text-xs font-semibold">
                 Due
-                <input type="date" min={TODAY} className={`${inputClass} mt-0.5 !text-sm font-normal`} disabled={!line.keep} value={line.due} onChange={(e) => editInstruction(i, { due: e.target.value })} />
+                <input
+                  type="date"
+                  min={TODAY}
+                  className={`${inputClass} mt-0.5 !text-sm font-normal`}
+                  disabled={!line.keep}
+                  value={line.due}
+                  onChange={(e) => editInstruction(i, { due: e.target.value })}
+                />
               </label>
               <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-2 text-sm">
                 <input type="checkbox" className="size-4 accent-plum" checked={!line.keep} onChange={(e) => editInstruction(i, { keep: !e.target.checked })} />
@@ -117,14 +147,25 @@ export function DraftCheck({ draft }: { draft: Draft }) {
             </fieldset>
           ))}
 
-          {incomplete && <p className="mb-2 text-sm font-semibold text-rose">Fill in the name, dose and timing of each medicine you keep, and a date for each instruction.</p>}
+          {incomplete && (
+            <p className="mb-2 text-sm font-semibold text-rose">
+              Fill in the name, dose and timing of each medicine you keep, and a date for each instruction.
+            </p>
+          )}
           <label className="flex cursor-pointer items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-plum" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I am {user?.name ?? PEOPLE.lead.name} and I have checked every name, dose and timing against the paper.
+            <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-plum" checked={checked} onChange={(e) => setChecked(e.target.checked)} />I am{" "}
+            {user?.name ?? PEOPLE.lead.name} and I have checked every name, dose and timing against the paper.
           </label>
           {clashes.length > 0 && (
             <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-control bg-rose-tint p-3 text-sm font-semibold">
-              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-plum" checked={allergyChecked} onChange={(e) => setAllergyChecked(e.target.checked)} />
-              {clashes.map((m) => m.name).join(", ")} may clash with the recorded allergy. I have confirmed with the prescribing doctor that it should be taken. Otherwise, leave it out.
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-plum"
+                checked={allergyChecked}
+                onChange={(e) => setAllergyChecked(e.target.checked)}
+              />
+              {clashes.map((m) => m.name).join(", ")} may clash with the recorded allergy. I have confirmed with the prescribing doctor that it should be taken.
+              Otherwise, leave it out.
             </label>
           )}
           <div className="mt-3 flex flex-wrap gap-2">

@@ -20,6 +20,8 @@ export interface PreparedFile {
 export interface Prescription {
   documentType: string;
   readable: boolean;
+  /** Printed prescriptions read well; handwriting is often misread, so the screens warn about it. */
+  handwriting: "printed" | "handwritten" | "mixed" | "";
   date: string;
   doctor: string;
   patientName: string;
@@ -96,7 +98,13 @@ async function call(kind: "prescription" | "receipt", file: PreparedFile) {
 const str = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const rows = (v: unknown) => (Array.isArray(v) ? (v.slice(0, 40) as Record<string, unknown>[]) : []);
-const strings = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x, 300)).filter(Boolean).slice(0, 10) : []);
+const strings = (v: unknown) =>
+  Array.isArray(v)
+    ? v
+        .map((x) => str(x, 300))
+        .filter(Boolean)
+        .slice(0, 10)
+    : [];
 const money = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 0 && v < 10_000_000 ? v : 0);
 const isoDate = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) && !Number.isNaN(Date.parse(str(v))) ? str(v) : "");
 
@@ -120,6 +128,7 @@ export async function readPrescription(file: PreparedFile): Promise<{ model: str
     data: {
       documentType: str(result.documentType),
       readable: result.readable !== false,
+      handwriting: (["printed", "handwritten", "mixed"] as const).find((h) => h === result.handwriting) ?? "",
       date,
       doctor: str(result.doctor, 80),
       patientName: str(result.patientName, 80),
@@ -134,11 +143,7 @@ export async function readPrescription(file: PreparedFile): Promise<{ model: str
         }))
         .filter((m) => m.name),
       instructions: rows(result.instructions)
-        .map((i) => ({
-          text: str(i.text),
-          kind: KINDS.includes(i.kind as ItemKind) ? (i.kind as ItemKind) : "errand",
-          due: dueDate(date, i.dueInDays),
-        }))
+        .map((i) => ({ text: str(i.text), kind: KINDS.includes(i.kind as ItemKind) ? (i.kind as ItemKind) : "errand", due: dueDate(date, i.dueInDays) }))
         .filter((i) => i.text),
       warnings: strings(result.warnings),
     },
