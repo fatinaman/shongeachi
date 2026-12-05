@@ -68,7 +68,7 @@ export function SignInGate({ roles }: { roles: Role[] }) {
                 </div>
               )}
               <ButtonLink to="/signin" variant="quiet" className="mt-3">
-                Sign in with a one-time code
+                Sign in
               </ButtonLink>
             </>
           )}

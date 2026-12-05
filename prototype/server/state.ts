@@ -130,6 +130,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     profile,
     allFamilies,
     carers,
+    account,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -193,9 +194,18 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     office
       ? store.all<{ id: string; name: string; contact: string }>("SELECT id, name, contact FROM users WHERE role = 'carer' AND NOT disabled ORDER BY name")
       : none([]),
+    user
+      ? store
+          .one<{ contact: string; username: string | null; has_password: boolean }>(
+            "SELECT contact, username, password_hash IS NOT NULL AS has_password FROM users WHERE id = ?",
+            user.id,
+          )
+          .then((a) => (a ? { contact: a.contact, username: a.username ?? "", hasPassword: a.has_password } : null))
+      : none(null),
   ]);
 
   return {
+    account,
     familyId: family,
     families,
     profile,

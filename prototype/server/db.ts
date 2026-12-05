@@ -11,6 +11,7 @@ import { CHOWDHURY, CHOWDHURY_ITEMS, CHOWDHURY_LEDGER } from "../src/data/chowdh
 import { ITEMS, LEDGER, RAHMAN } from "../src/data/seed.ts";
 import type { CareItem, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
 import { MIGRATIONS } from "./migrations.ts";
+import { hashPassword } from "./passwords.ts";
 
 export type Value = string | number | boolean | null | Buffer;
 type Result = { rows: Record<string, unknown>[]; count: number };
@@ -86,6 +87,11 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
   { id: "testuser", name: "Test User", contact: "user@test.com", role: "owner", title: "Test account: family user (owner)" },
   { id: "testcompanion", name: "Test Companion", contact: "companion@test.com", role: "carer", title: "Test account: companion (care manager)" },
 ];
+
+/** The password of every sample and test account (demo mode only). Written in the README. */
+export const SAMPLE_PASSWORD = "Shongeachi@2026";
+/** Hashed once per server start, not on every demo reset. */
+const seedHashes: Record<string, Promise<string>> = {};
 
 type SampleFamily = { id: string; profile: FamilyProfile; items: CareItem[]; ledger: LedgerLine[]; members: string[]; companions: [string, boolean, string][] };
 /** Who belongs to which sample family, and which companions serve it. Rumana and Shahana serve both. */
@@ -444,21 +450,30 @@ export class Store {
   /** Removes sign-in codes and sessions nobody can use any more. */
   async sweep(idleMs: number) {
     await this.run("DELETE FROM login_codes WHERE expires_at < ?", Date.now());
+    await this.run("DELETE FROM login_links WHERE expires_at < ?", Date.now());
     await this.run("DELETE FROM sessions WHERE seen_at < ?", Date.now() - idleMs);
   }
 
-  /** Adds any sample or test account that is missing. Existing rows are left alone. */
+  /**
+   * Adds any sample or test account that is missing, with the sample password. Existing rows are
+   * left alone, except that one with no password yet gets the sample one.
+   */
   async seedUsers() {
-    for (const u of USERS)
+    for (const u of USERS) {
+      const hash = await (seedHashes[u.id] ??= hashPassword(SAMPLE_PASSWORD));
       await this.run(
-        "INSERT INTO users (id, name, contact, role, title, profile) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+        `INSERT INTO users (id, name, contact, role, title, profile, username, password_hash) VALUES (?,?,?,?,?,?,?,?)
+         ON CONFLICT (id) DO UPDATE SET password_hash = COALESCE(users.password_hash, excluded.password_hash), username = COALESCE(users.username, excluded.username)`,
         u.id,
         u.name,
         u.contact,
         u.role,
         u.title,
         JSON.stringify(u.profile ?? {}),
+        u.id,
+        hash,
       );
+    }
   }
 
   private async seedData() {

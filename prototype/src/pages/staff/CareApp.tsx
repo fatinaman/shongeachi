@@ -43,7 +43,7 @@ export function CareLayout() {
     <div className="mx-auto min-h-dvh max-w-xl sm:border-x sm:border-line">
       <header className="sticky top-0 z-30 border-b border-line bg-cream/90 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
-          <Link to="/care" className="min-w-0 leading-tight">
+          <Link to="/care/profile" className="min-w-0 leading-tight" aria-label="Your profile">
             <span className="block truncate font-bold">
               {who[0]} <span className="max-sm:hidden">{who.slice(1).join(" ")}</span>
             </span>

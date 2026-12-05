@@ -121,4 +121,16 @@ export const MIGRATIONS: string[][] = [
     // The audit log is for the whole service; a family is noted where there is one.
     `ALTER TABLE audit ADD COLUMN family_id TEXT`,
   ],
+
+  // 3: passwords, usernames and one-time sign-in links. The 6-digit codes stay, as the second step.
+  [
+    `ALTER TABLE users ADD COLUMN password_hash TEXT, ADD COLUMN username TEXT`,
+    `CREATE UNIQUE INDEX users_username ON users (lower(username)) WHERE username IS NOT NULL`,
+    `CREATE TABLE login_links (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at BIGINT NOT NULL
+    )`,
+    `CREATE INDEX login_links_user ON login_links (user_id)`,
+    // A session opened by a link may set a new password without the old one, for a while.
+    `ALTER TABLE sessions ADD COLUMN reset_until BIGINT`,
+  ],
 ];

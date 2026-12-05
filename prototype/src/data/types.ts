@@ -271,6 +271,8 @@ export interface FamilyAdmin {
 
 /** What the server sends. Sections a role may not see arrive empty (SRS appendix A). */
 export interface ServerState {
+  /** The signed-in person's own account, or null when signed out. */
+  account: { contact: string; username: string; hasPassword: boolean } | null;
   /** The family shown now, or null when the person has none (or is signed out). */
   familyId: string | null;
   families: FamilyChoice[];

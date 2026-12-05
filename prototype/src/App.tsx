@@ -23,7 +23,9 @@ import { VisitList, VisitReport } from "./pages/family/Visits";
 import { EmergencyPage } from "./pages/public/EmergencyPage";
 import { Join } from "./pages/public/Join";
 import { Landing } from "./pages/public/Landing";
-import { SignIn } from "./pages/public/SignIn";
+import { SignIn, SignInLink } from "./pages/public/SignIn";
+import { FamilyAccount, StaffAccount } from "./pages/shared/Account";
+import { CareProfile } from "./pages/staff/CareProfile";
 import { CareExpense, CareItems, CareLayout, CareSync, CareToday, CareVisit } from "./pages/staff/CareApp";
 import { Desk } from "./pages/staff/Desk";
 import { Office } from "./pages/staff/Office";
@@ -33,6 +35,8 @@ const TITLES: [RegExp, string][] = [
   [/^\/$/, "Care for your parents in Dhaka"],
   [/^\/join/, "Book a joining assessment"],
   [/^\/signin/, "Sign in"],
+  [/^\/(family\/)?account/, "Your account"],
+  [/^\/care\/profile/, "Your profile"],
   [/^\/e\//, "Emergency information"],
   [/^\/family\/care\/./, "Care item"],
   [/^\/family\/care/, "Care items"],
@@ -101,58 +105,64 @@ export function App() {
 
   return (
     <LangContext value={{ lang, setLang }}>
-    <StoreProvider>
-      <MarbleBackground />
-      <HashRouter>
-        <OnNavigate lang={lang} />
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route index element={<Landing />} />
-            <Route path="join" element={<Join />} />
-            <Route path="signin" element={<SignIn />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
+      <StoreProvider>
+        <MarbleBackground />
+        <HashRouter>
+          <OnNavigate lang={lang} />
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route index element={<Landing />} />
+              <Route path="join" element={<Join />} />
+              <Route path="signin" element={<SignIn />} />
+              <Route path="signin/link/:token" element={<SignInLink />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
 
-          <Route path="e/:token" element={<EmergencyPage />} />
+            <Route path="e/:token" element={<EmergencyPage />} />
 
-          <Route element={<SignInGate roles={FAMILY_ROLES} />}>
-          <Route path="family" element={<FamilyLayout />}>
-            <Route index element={<Today />} />
-            <Route path="care" element={<CareList />} />
-            <Route path="care/:id" element={<CareDetail />} />
-            <Route path="visits" element={<VisitList />} />
-            <Route path="visits/:id" element={<VisitReport />} />
-            <Route path="money" element={<Money />} />
-            <Route path="health" element={<Health />} />
-            <Route path="health/summary/:elder" element={<HealthSummary />} />
-            <Route path="checkin" element={<CheckInPage />} />
-            <Route path="card" element={<CardPage />} />
-            <Route path="plan" element={<PlanPage />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="more" element={<More />} />
-          </Route>
-          </Route>
+            <Route element={<SignInGate roles={FAMILY_ROLES} />}>
+              <Route path="family" element={<FamilyLayout />}>
+                <Route index element={<Today />} />
+                <Route path="care" element={<CareList />} />
+                <Route path="care/:id" element={<CareDetail />} />
+                <Route path="visits" element={<VisitList />} />
+                <Route path="visits/:id" element={<VisitReport />} />
+                <Route path="money" element={<Money />} />
+                <Route path="health" element={<Health />} />
+                <Route path="health/summary/:elder" element={<HealthSummary />} />
+                <Route path="checkin" element={<CheckInPage />} />
+                <Route path="card" element={<CardPage />} />
+                <Route path="plan" element={<PlanPage />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="more" element={<More />} />
+                <Route path="account" element={<FamilyAccount />} />
+              </Route>
+            </Route>
 
-          <Route element={<SignInGate roles={["carer"]} />}>
-          <Route path="care" element={<CareLayout />}>
-            <Route index element={<CareToday />} />
-            <Route path="visit" element={<CareVisit />} />
-            <Route path="items" element={<CareItems />} />
-            <Route path="expense" element={<CareExpense />} />
-            <Route path="sync" element={<CareSync />} />
-          </Route>
-          </Route>
+            <Route element={<SignInGate roles={["carer"]} />}>
+              <Route path="care" element={<CareLayout />}>
+                <Route index element={<CareToday />} />
+                <Route path="visit" element={<CareVisit />} />
+                <Route path="items" element={<CareItems />} />
+                <Route path="expense" element={<CareExpense />} />
+                <Route path="sync" element={<CareSync />} />
+                <Route path="profile" element={<CareProfile />} />
+              </Route>
+            </Route>
 
-          <Route element={<SignInGate roles={["desk"]} />}>
-            <Route path="desk" element={<Desk />} />
-          </Route>
-          <Route element={<SignInGate roles={["lead", "admin"]} />}>
-            <Route path="office" element={<Office />} />
-          </Route>
-        </Routes>
-        <Toast />
-      </HashRouter>
-    </StoreProvider>
+            <Route element={<SignInGate roles={["desk"]} />}>
+              <Route path="desk" element={<Desk />} />
+            </Route>
+            <Route element={<SignInGate roles={["lead", "admin"]} />}>
+              <Route path="office" element={<Office />} />
+            </Route>
+            <Route element={<SignInGate roles={["desk", "lead", "admin"]} />}>
+              <Route path="account" element={<StaffAccount />} />
+            </Route>
+          </Routes>
+          <Toast />
+        </HashRouter>
+      </StoreProvider>
     </LangContext>
   );
 }

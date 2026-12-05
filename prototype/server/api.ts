@@ -4,7 +4,11 @@
   GET  /api/state                     what this person may see of the family they have open
   POST /api/family/select             open another family this person may open
   POST /api/actions/<name>            make a change (see actions.ts)
-  POST /api/auth/request, verify      one-time code sign in (the code is emailed)
+  POST /api/auth/password            sign in with email or username and password; owners and
+                                      staff then get a 6-digit code by email (FR-09)
+  POST /api/auth/verify               the 6-digit code
+  POST /api/auth/link, link/verify    passwordless: a one-time sign-in link by email
+  POST /api/account/password, update  your own password, name and username
   POST /api/auth/logout               sign out
   GET  /api/card/<token>              public emergency page, logged
   POST /api/leads                     public joining request
@@ -24,7 +28,8 @@ import { ACTIONS, documentFile, OFFICE_ACTIONS, setDemoCheck, type User } from "
 import { sha, USERS, type Store } from "./db.ts";
 import { readDocument, type ReaderConfig } from "./documents.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
-import { canMail, sendSignInCode, type MailConfig } from "./mail.ts";
+import { canMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
+import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
 
 export interface ApiOptions {
@@ -43,13 +48,15 @@ const MINUTE = 60_000;
 /** NFR-15: staff are signed out after 30 minutes idle. Families stay for a week. */
 const idleLimit = (role: Role) => (FAMILY_ROLES.includes(role) ? 7 * 24 * 60 * MINUTE : 30 * MINUTE);
 export const LONGEST_SESSION = 7 * 24 * 60 * MINUTE;
+/** FR-09: these roles confirm a password sign-in with a code sent to their email. */
+const SECOND_STEP: Role[] = ["owner", "carer", "desk", "lead", "admin"];
 
 /** The demo day is fixed; its time of day follows the chosen morning-call situation. */
 const CLOCK: Record<CheckState, string> = { received: "09:14", waiting: "08:20", missed: "09:46", unknown: "09:30" };
 /** Dhaka time, "2026-12-04T09:14". Bangladesh is UTC+6 all year. */
 export const dhakaNow = () => new Date(Date.now() + 6 * 60 * MINUTE).toISOString().slice(0, 16);
 
-export function createApi({ store, reader, demo, publicUrl = null, trustProxy = false, mail = { resendKey: "", from: "" } }: ApiOptions) {
+export function createApi({ store, reader, demo, publicUrl = null, trustProxy = false, mail = { brevoKey: "", from: "" } }: ApiOptions) {
   const secure = publicUrl?.startsWith("https://") ? "; Secure" : "";
   const sessionCookie = (token: string, maxAge?: number) =>
     `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/${secure}${maxAge === undefined ? "" : `; Max-Age=${maxAge}`}`;
@@ -64,11 +71,34 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     return (families.find((f) => f.id === chosen) ?? families[0])?.id ?? null;
   }
 
-  async function sessionUser(req: IncomingMessage): Promise<(User & { family: string | null }) | null> {
+  /** An active account, by email or username. */
+  const accountOf = (contact: string) =>
+    store.one<{ id: string; contact: string; role: Role; password_hash: string | null }>(
+      "SELECT id, contact, role, password_hash FROM users WHERE (contact = ? OR lower(username) = ?) AND NOT disabled",
+      contact,
+      contact,
+    );
+
+  /** A new 6-digit code for this account, replacing any earlier one. It lasts 10 minutes. */
+  async function makeCode(userId: string) {
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    await store.run(
+      "INSERT INTO login_codes (user_id, code_hash, expires_at, attempts) VALUES (?,?,?,0) ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0",
+      userId,
+      sha(code),
+      Date.now() + 10 * MINUTE,
+    );
+    return code;
+  }
+
+  /** The address the person is using, for links in emails. checkSource has already checked the host. */
+  const siteOf = (req: IncomingMessage) => publicUrl ?? `http://${req.headers.host ?? "localhost"}`;
+
+  async function sessionUser(req: IncomingMessage): Promise<(User & { family: string | null; resetUntil: number | null }) | null> {
     const token = cookie(req, COOKIE);
     if (!token) return null;
-    const row = await store.one<User & { seen_at: number; family_id: string | null }>(
-      "SELECT u.id, u.name, u.role, u.title, s.seen_at, s.family_id FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND NOT u.disabled",
+    const row = await store.one<User & { seen_at: number; family_id: string | null; reset_until: number | null }>(
+      "SELECT u.id, u.name, u.role, u.title, s.seen_at, s.family_id, s.reset_until FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND NOT u.disabled",
       sha(token),
     );
     if (!row) return null;
@@ -78,19 +108,27 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     }
     // Written at most once a minute, not on every request.
     if (Date.now() - row.seen_at > MINUTE) await store.run("UPDATE sessions SET seen_at = ? WHERE token_hash = ?", Date.now(), sha(token));
-    return { id: row.id, name: row.name, role: row.role, title: row.title, family: row.family_id };
+    return { id: row.id, name: row.name, role: row.role, title: row.title, family: row.family_id, resetUntil: row.reset_until };
   }
 
-  async function signIn(req: IncomingMessage, res: ServerResponse, userId: string) {
+  /** `byLink`: for 15 minutes this session may set a new password without the old one. */
+  async function signIn(req: IncomingMessage, res: ServerResponse, userId: string, byLink = false) {
     const old = cookie(req, COOKIE);
     if (old) await store.run("DELETE FROM sessions WHERE token_hash = ?", sha(old));
     const token = randomBytes(32).toString("base64url");
-    await store.run("INSERT INTO sessions (token_hash, user_id, created_at, seen_at) VALUES (?,?,?,?)", sha(token), userId, Date.now(), Date.now());
+    await store.run(
+      "INSERT INTO sessions (token_hash, user_id, created_at, seen_at, reset_until) VALUES (?,?,?,?,?)",
+      sha(token),
+      userId,
+      Date.now(),
+      Date.now(),
+      byLink ? Date.now() + 15 * MINUTE : null,
+    );
     const user = (await store.one<User>("SELECT id, name, role, title FROM users WHERE id = ?", userId))!;
     const family = await openFamily(user, null);
     await store.run("UPDATE sessions SET family_id = ? WHERE token_hash = ?", family, sha(token));
     const now = await nowOf(family);
-    await store.audit(now, user.name, "Signed in");
+    await store.audit(now, user.name, byLink ? "Signed in with an email link" : "Signed in");
     // Families keep the cookie for a week; staff get one that ends with the browser.
     const maxAge = FAMILY_ROLES.includes(user.role) ? idleLimit(user.role) / 1000 : undefined;
     send(res, 200, { user: { ...user }, state: await stateFor(store, user, family), now }, { "Set-Cookie": sessionCookie(token, maxAge) });
@@ -133,7 +171,7 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     checkSource(req, publicUrl);
     const from = clientIp(req, trustProxy);
     const session = await sessionUser(req);
-    const user: User | null = session && { id: session.id, name: session.name, role: session.role, title: session.title };
+    let user: User | null = session && { id: session.id, name: session.name, role: session.role, title: session.title };
     let family = await openFamily(user, session?.family ?? null);
     const need = (...roles: Role[]) => {
       if (!user) throw new Failure(401, "Please sign in.");
@@ -188,28 +226,23 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
 
     const input = await readJson(req, path === "/actions/document.add" ? 9 * 1024 * 1024 : 1024 * 1024);
 
-    if (path === "/auth/request") {
-      limit(`code:${from}`, 10);
-      const contact = text(input.contact, 120, "Enter the email or phone number on your account.").toLowerCase();
-      limit(`code:${contact}`, 3);
-      const account = await store.one<{ id: string }>("SELECT id FROM users WHERE contact = ? AND NOT disabled", contact);
-      let demoCode: string | undefined;
-      if (account) {
-        const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-        await store.run(
-          "INSERT INTO login_codes (user_id, code_hash, expires_at, attempts) VALUES (?,?,?,0) ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0",
-          account.id,
-          sha(code),
-          Date.now() + 10 * MINUTE,
-        );
-        if (demo) demoCode = code;
-        // Not awaited, so the answer takes as long whether or not there is an account.
-        if (canMail(mail)) void sendSignInCode(mail, contact, code);
-        // Without a mail service (local use only: production needs one), the code goes to the server log.
-        else console.log(`[sign-in] code for ${contact}: ${code}`);
-      }
-      // The same answer either way, so nobody can find out who has an account.
-      return send(res, 200, { sent: true, demoCode });
+    if (path === "/auth/password") {
+      limit(`password:${from}`, 20);
+      const contact = text(input.contact, 120, "Enter your email or username.").toLowerCase();
+      // Not trimmed: spaces can be part of a password.
+      const password = typeof input.password === "string" ? input.password.slice(0, 200) : "";
+      if (!password) throw new Failure(400, "Enter your password.");
+      limit(`password:${contact}`, 5);
+      const account = await accountOf(contact);
+      // Checked even when there is no account, so the answer takes as long either way.
+      const right = await checkPassword(password, account?.password_hash);
+      if (!account || !right) throw new Failure(401, "That email, username or password is not right.");
+      if (!SECOND_STEP.includes(account.role)) return signIn(req, res, account.id);
+      // FR-09: owners and staff also type a code sent to their email.
+      const code = await makeCode(account.id);
+      if (canMail(mail)) void sendSignInCode(mail, account.contact, code);
+      else console.log(`[sign-in] code for ${account.contact}: ${code}`);
+      return send(res, 200, { second: true, demoCode: demo ? code : undefined });
     }
 
     if (path === "/auth/verify") {
@@ -219,7 +252,8 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       const wrong = new Failure(401, "That code is not right, or it has expired.");
       const userId = await store.transaction(async () => {
         const row = await store.one<{ user_id: string; code_hash: string; expires_at: number; attempts: number }>(
-          "SELECT c.* FROM login_codes c JOIN users u ON u.id = c.user_id WHERE u.contact = ? AND NOT u.disabled FOR UPDATE OF c",
+          "SELECT c.* FROM login_codes c JOIN users u ON u.id = c.user_id WHERE (u.contact = ? OR lower(u.username) = ?) AND NOT u.disabled FOR UPDATE OF c",
+          contact,
           contact,
         );
         if (!row || row.expires_at < Date.now() || row.attempts >= 5) return null;
@@ -233,6 +267,79 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       });
       if (!userId) throw wrong;
       return signIn(req, res, userId);
+    }
+
+    if (path === "/auth/link") {
+      limit(`link:${from}`, 10);
+      const contact = text(input.contact, 120, "Enter your email or username.").toLowerCase();
+      limit(`link:${contact}`, 3);
+      const account = await accountOf(contact);
+      let demoLink: string | undefined;
+      if (account) {
+        const token = randomBytes(32).toString("base64url");
+        await store.run("INSERT INTO login_links (token_hash, user_id, expires_at) VALUES (?,?,?)", sha(token), account.id, Date.now() + 15 * MINUTE);
+        const link = `${siteOf(req)}/#/signin/link/${token}`;
+        if (demo) demoLink = link;
+        // Not awaited, so the answer takes as long whether or not there is an account.
+        void sendSignInLink(mail, account.contact, link);
+      }
+      // The same answer either way, so nobody can find out who has an account.
+      return send(res, 200, { sent: true, demoLink });
+    }
+
+    if (path === "/auth/link/verify") {
+      limit(`link-verify:${from}`, 20);
+      const token = text(input.token, 64);
+      const userId = await store.transaction(async () => {
+        const row = await store.one<{ user_id: string; expires_at: number }>(
+          "SELECT l.user_id, l.expires_at FROM login_links l JOIN users u ON u.id = l.user_id WHERE l.token_hash = ? AND NOT u.disabled FOR UPDATE OF l",
+          sha(token),
+        );
+        // A link works once.
+        if (row) await store.run("DELETE FROM login_links WHERE token_hash = ?", sha(token));
+        return row && row.expires_at >= Date.now() ? row.user_id : null;
+      });
+      if (!userId) throw new Failure(401, "That sign-in link has been used or has expired. Ask for a new one.");
+      return signIn(req, res, userId, true);
+    }
+
+    if (path === "/account/password") {
+      const who = need();
+      limit(`account:${who.id}`, 10);
+      const account = (await store.one<{ contact: string; password_hash: string | null }>("SELECT contact, password_hash FROM users WHERE id = ?", who.id))!;
+      const next = typeof input.next === "string" ? input.next : "";
+      const weak = weakPassword(next, account.contact);
+      if (weak) throw new Failure(400, weak);
+      // Signed in by a link in the last 15 minutes ("forgot my password"), or no password yet: the old one is not asked for.
+      const resetting = (session?.resetUntil ?? 0) > Date.now() || !account.password_hash;
+      if (!resetting && !(await checkPassword(typeof input.current === "string" ? input.current : "", account.password_hash)))
+        throw new Failure(401, "Your current password is not right.");
+      await store.transaction(async () => {
+        await store.run("UPDATE users SET password_hash = ? WHERE id = ?", await hashPassword(next), who.id);
+        // Every other session of this account is signed out.
+        await store.run("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", who.id, sha(cookie(req, COOKIE)!));
+        await store.run("UPDATE sessions SET reset_until = NULL WHERE token_hash = ?", sha(cookie(req, COOKIE)!));
+        await store.audit(await nowOf(family), who.name, "Changed their password");
+      });
+      return fresh();
+    }
+
+    if (path === "/account/update") {
+      const who = need();
+      const name = text(input.name, 80, "Enter your full name.");
+      if (name.length < 2) throw new Failure(400, "Enter your full name.");
+      const username = text(input.username, 30, "Choose a username.").toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) throw new Failure(400, "A username has 3 to 30 letters, numbers, dots, dashes or underscores.");
+      await store.transaction(async () => {
+        if (await store.one("SELECT 1 FROM users WHERE lower(username) = ? AND id <> ?", username, who.id))
+          throw new Failure(409, "That username is taken. Choose another.");
+        if (await store.one("SELECT 1 FROM users WHERE contact = ? AND id <> ?", username, who.id))
+          throw new Failure(409, "That username is taken. Choose another.");
+        await store.run("UPDATE users SET name = ?, username = ? WHERE id = ?", name, username, who.id);
+        await store.audit(await nowOf(family), name, who.name === name ? "Changed their username" : `Changed their name from ${who.name}`);
+      });
+      user = { ...who, name };
+      return fresh();
     }
 
     if (path === "/auth/demo") {

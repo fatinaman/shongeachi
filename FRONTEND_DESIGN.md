@@ -40,7 +40,7 @@ The button with the slider icon (labelled "Demo" on wide screens) is **not part 
 - set Amma's morning call to **She called**, **Not yet**, **No call** or **Phone service down**;
 - **Reset demo**.
 
-Choosing a view signs you in as that sample person. Changes are stored in the Postgres database (`DATABASE_URL`) until you choose **Reset demo**. With `DEMO_MODE=0` the demo button, shortcuts and on-screen sign-in codes are all off.
+Choosing a view signs you in as that sample person. Changes are stored in the Postgres database (`DATABASE_URL`) until you choose **Reset demo**. With `DEMO_MODE=0` the demo button, shortcuts and on-screen sign-in links and codes are all off.
 
 **Language.** The **বাংলা / English** button in each header switches every screen. The logo stays in English.
 
@@ -259,7 +259,9 @@ prototype/
 |---|---|
 | `#/` | Headline with the day line (choose your city), what you pay for, what parents do and the card, plans (table on tablet and up, one plan at a time on phones), limits, questions, closing call to book |
 | `#/join` | Joining request with validation and "what happens next" |
-| `#/signin` | One-time code sign in for every role |
+| `#/signin` | Sign in for every role: password (then an emailed code for owners and staff) or a one-time email link |
+| `#/signin/link/<token>` | Where an emailed sign-in link opens |
+| `#/family/account`, `#/account` | Your name, username and password (care managers: `#/care/profile`) |
 | `#/e/<code>` | Bilingual emergency page with call buttons; a replaced or guessed code shows only the desk number |
 
 ### Family app
@@ -297,7 +299,8 @@ prototype/
 | [`server/db.ts`](prototype/server/db.ts) | Postgres connection, transactions, families and who may open them, the two sample families |
 | [`server/migrations.ts`](prototype/server/migrations.ts) | The tables, as numbered steps applied on start |
 | [`server/config.ts`](prototype/server/config.ts) | Settings from the environment; production refuses to start without the required ones |
-| [`server/mail.ts`](prototype/server/mail.ts) | Emails sign-in codes through Resend |
+| [`server/mail.ts`](prototype/server/mail.ts) | Emails sign-in links, codes and notices through Brevo |
+| [`server/passwords.ts`](prototype/server/passwords.ts) | Password hashing (scrypt) and the rules for a new password |
 | [`server/users.ts`](prototype/server/users.ts) | `npm run user`: accounts, and linking them to families |
 | [`server/index.ts`](prototype/server/index.ts) | `npm start`. [`plugin.ts`](prototype/server/plugin.ts) mounts the same API inside Vite |
 | [`state/store.tsx`](prototype/src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
@@ -444,7 +447,7 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 | UI-06 never colour alone | `Status` | Shown |
 | FR-02 invite members with roles | Settings | Shown |
 | FR-04 to 07 consent and privacy | Settings, visit report, visit form | Shown |
-| FR-09 second sign-in factor | Sign in | **Partly**: one-time codes work, but are not sent, and there is no second factor |
+| FR-09 second sign-in factor | Sign in | **Yes** for password sign in: owners and staff type a code emailed to them. A one-time email link counts as one factor (the email account) |
 | FR-10 to 13 care items, states, one owner, limit | Care, store | Shown |
 | FR-14 automatic overdue | Care | Sample item only, not automatic |
 | FR-15, 16 evidence and verification | Care items, care detail | Shown |

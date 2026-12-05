@@ -24,7 +24,8 @@ export interface Config {
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === "production";
-  const flag = (value: string | undefined, fallback: boolean) => (value === undefined || value === "" ? fallback : value !== "0" && value.toLowerCase() !== "false");
+  const flag = (value: string | undefined, fallback: boolean) =>
+    value === undefined || value === "" ? fallback : value !== "0" && value.toLowerCase() !== "false";
   const config: Config = {
     production,
     databaseUrl: env.DATABASE_URL ?? "",
@@ -35,7 +36,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     port: Number(env.PORT) || 4173,
     trustProxy: flag(env.TRUST_PROXY, production),
     reader: { key: env.GEMINI_API_KEY ?? "", model: env.GEMINI_MODEL ?? "" },
-    mail: { resendKey: env.RESEND_API_KEY ?? "", from: env.MAIL_FROM ?? "" },
+    mail: { brevoKey: env.BREVO_API_KEY ?? "", from: env.MAIL_FROM ?? "" },
   };
 
   const missing: string[] = [];
@@ -43,7 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (production) {
     if (!config.publicUrl?.startsWith("https://")) missing.push("PUBLIC_URL (the site's https:// address)");
     if (!config.secret || config.secret.length < 32) missing.push("APP_SECRET (at least 32 random characters)");
-    if (!config.demo && !(config.mail.resendKey && config.mail.from)) missing.push("RESEND_API_KEY and MAIL_FROM (to email sign-in codes)");
+    if (!config.demo && !(config.mail.brevoKey && config.mail.from)) missing.push("BREVO_API_KEY and MAIL_FROM (to email sign-in links and codes)");
   }
   if (missing.length) throw new Error(`Missing settings:\n  ${missing.join("\n  ")}\nSee prototype/.env.example.`);
   return config;

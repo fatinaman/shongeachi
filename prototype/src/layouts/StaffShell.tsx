@@ -36,7 +36,9 @@ export function StaffShell({ who, status, children }: { who: string; status?: Re
             <FamilySwitcher />
             {status}
             <LangToggle />
-            <span className="text-mauve">{who}</span>
+            <Link to="/account" className="font-semibold text-plum underline-offset-4 hover:underline" aria-label="Your account">
+              {who}
+            </Link>
             <SignOutButton />
             <DemoPanel inHeader className="sm:hidden" />
           </div>

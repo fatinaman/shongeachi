@@ -11,7 +11,8 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import type { ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
-import { postgres, Store, type Driver } from "./db.ts";
+import { postgres, SAMPLE_PASSWORD, Store, type Driver } from "./db.ts";
+import { MIGRATIONS } from "./migrations.ts";
 
 /** PGlite in the shape the store expects. */
 function pglite(): Driver {
@@ -55,7 +56,15 @@ async function call(path: string, as?: string, body?: object, headers: Record<st
   });
   return {
     status: res.status,
-    body: (await res.json()) as { state: ServerState; error?: string; demoCode?: string; valid?: boolean; user?: { name: string } | null },
+    body: (await res.json()) as {
+      state: ServerState;
+      error?: string;
+      demoCode?: string;
+      demoLink?: string;
+      second?: boolean;
+      valid?: boolean;
+      user?: { name: string } | null;
+    },
   };
 }
 const act = (as: string | undefined, name: string, input: object = {}) => call(`/actions/${name}`, as, input);
@@ -170,23 +179,68 @@ test("plans: upgrades at once, downgrades at renewal, owner only", async () => {
   assert.equal((await state("nadia")).plan, "ashroy");
 });
 
-test("sign in with a one-time code", async () => {
-  const asked = await call("/auth/request", undefined, { contact: "nadia@example.com" });
-  assert.match(asked.body.demoCode!, /^\d{6}$/);
-  const wrong = asked.body.demoCode === "000000" ? "000001" : "000000";
+test("sign in with a password; owners and staff then type an emailed code", async () => {
+  assert.equal((await call("/auth/password", undefined, { contact: "nadia@example.com", password: "not-her-password" })).status, 401);
+  assert.equal((await call("/auth/password", undefined, { contact: "nobody@example.com", password: SAMPLE_PASSWORD })).status, 401);
+  // The old code-only sign in is gone: a code is sent only after the password.
+  assert.equal((await call("/auth/request", undefined, { contact: "nadia@example.com" })).status, 404);
+
+  const first = await call("/auth/password", undefined, { contact: "nadia@example.com", password: SAMPLE_PASSWORD });
+  assert.equal(first.body.second, true);
+  assert.equal(first.body.user, undefined);
+  const wrong = first.body.demoCode === "000000" ? "000001" : "000000";
   assert.equal((await call("/auth/verify", undefined, { contact: "nadia@example.com", code: wrong })).status, 401);
-  const ok = await call("/auth/verify", undefined, { contact: "nadia@example.com", code: asked.body.demoCode });
+  const ok = await call("/auth/verify", undefined, { contact: "nadia@example.com", code: first.body.demoCode });
   assert.equal(ok.body.user?.name, "Nadia Rahman");
   // A code works once.
-  assert.equal((await call("/auth/verify", undefined, { contact: "nadia@example.com", code: asked.body.demoCode })).status, 401);
-  assert.equal((await call("/auth/request", undefined, { contact: "nobody@example.com" })).body.demoCode, undefined);
+  assert.equal((await call("/auth/verify", undefined, { contact: "nadia@example.com", code: first.body.demoCode })).status, 401);
+
+  // A family member has no second step, and can use their username.
+  const tanvir = await call("/auth/password", undefined, { contact: "tanvir", password: SAMPLE_PASSWORD });
+  assert.equal(tanvir.body.user?.name, "Tanvir Rahman");
+});
+
+test("sign in with a one-time link sent by email, then set a new password", async () => {
+  assert.equal((await call("/auth/link", undefined, { contact: "nobody@example.com" })).body.demoLink, undefined);
+  const asked = await call("/auth/link", undefined, { contact: "shirin@example.com" });
+  const token = /#\/signin\/link\/([\w-]+)$/.exec(asked.body.demoLink!)![1];
+  const res = await fetch(`${base}/auth/link/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+  assert.equal(res.status, 200);
+  const shirin = res.headers.get("set-cookie")!.split(";")[0];
+  assert.equal(((await res.json()) as { user: { name: string } }).user.name, "Shirin Karim");
+  // A link works once.
+  assert.equal((await call("/auth/link/verify", undefined, { token })).status, 401);
+
+  const change = (body: object) =>
+    fetch(`${base}/account/password`, { method: "POST", headers: { "Content-Type": "application/json", Cookie: shirin }, body: JSON.stringify(body) });
+  assert.equal((await change({ next: "short" })).status, 400);
+  // Signed in by a link a moment ago: the old password is not needed.
+  assert.equal((await change({ next: "a-new-long-password" })).status, 200);
+  // After that, it is.
+  assert.equal((await change({ next: "another-password-9" })).status, 401);
+  assert.equal((await call("/auth/password", undefined, { contact: "shirin", password: SAMPLE_PASSWORD })).status, 401);
+  assert.equal((await call("/auth/password", undefined, { contact: "shirin", password: "a-new-long-password" })).body.user?.name, "Shirin Karim");
+  await store.run("UPDATE users SET password_hash = NULL WHERE id = 'shirin'");
+  await store.seedUsers();
+});
+
+test("everyone can change their own name and username, and nothing else of their account", async () => {
+  assert.equal((await call("/account/update", "rumana", { name: "Rumana Akter Mitu", username: "tanvir" })).status, 409);
+  assert.equal((await call("/account/update", "rumana", { name: "Rumana Akter Mitu", username: "a b" })).status, 400);
+  const ok = await call("/account/update", "rumana", { name: "Rumana Akter Mitu", username: "rumana.a", contact: "x@example.com", role: "admin" });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.user?.name, "Rumana Akter Mitu");
+  assert.deepEqual(ok.body.state.account, { contact: "rumana@example.com", username: "rumana.a", hasPassword: true });
+  assert.equal((await call("/account/password", "rumana", { current: "wrong-password", next: "a-new-long-password" })).status, 401);
+  await store.run("UPDATE users SET name = 'Rumana Akter', username = 'rumana' WHERE id = 'rumana'");
 });
 
 test("a disabled account cannot sign in and is signed out", async () => {
   await store.run("UPDATE users SET disabled = true WHERE id = 'tanvir'");
   try {
     assert.equal((await act("tanvir", "item.approve", { id: "meds-dec" })).status, 401);
-    assert.equal((await call("/auth/request", undefined, { contact: "tanvir@example.com" })).body.demoCode, undefined);
+    assert.equal((await call("/auth/link", undefined, { contact: "tanvir@example.com" })).body.demoLink, undefined);
+    assert.equal((await call("/auth/password", undefined, { contact: "tanvir@example.com", password: SAMPLE_PASSWORD })).status, 401);
   } finally {
     await store.run("UPDATE users SET disabled = false WHERE id = 'tanvir'");
   }
@@ -200,7 +254,7 @@ test("the audit log cannot be edited", async () => {
 
 test("the database is built by numbered migrations, applied once", async () => {
   const { n } = (await store.one<{ n: number }>("SELECT COUNT(*) AS n FROM schema_migrations"))!;
-  assert.equal(n, 2);
+  assert.equal(n, MIGRATIONS.length);
 });
 
 /* ---------- Many families ---------- */
@@ -285,13 +339,11 @@ test("the office adds a family with its owner, who then sees only that family", 
     ["Rafi Hossain"],
   );
   assert.deepEqual(created.companions, []);
-  const asked = await call("/auth/request", undefined, { contact: "rafi@example.com" });
-  const signed = await fetch(`${base}/auth/verify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ contact: "rafi@example.com", code: asked.body.demoCode }),
-  });
-  const rafi = ((await signed.json()) as { state: ServerState }).state;
+  // A new owner has no password yet: they sign in with a link, then choose one.
+  const asked = await call("/auth/link", undefined, { contact: "rafi@example.com" });
+  const token = asked.body.demoLink!.split("/").at(-1);
+  const rafi = (await call("/auth/link/verify", undefined, { token })).body.state;
+  assert.equal(rafi.account?.hasPassword, false);
   assert.equal(rafi.familyId, created.id);
   assert.equal(rafi.profile?.elders.amma.name, "Jahanara Hossain");
   assert.equal(rafi.items.length, 0);

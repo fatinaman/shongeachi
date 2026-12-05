@@ -9,7 +9,7 @@ import { backend } from "./server/plugin.ts";
 // It needs the server for its data: `npm start`, `npm run dev` or `npm run preview`.
 export default defineConfig(({ mode }) => {
   // Read from .env.local. No VITE_ prefix, so these never reach the browser code.
-  const env = loadEnv(mode, import.meta.dirname, ["GEMINI_", "DEMO_MODE", "DATABASE_URL", "APP_SECRET", "RESEND_", "MAIL_FROM"]);
+  const env = loadEnv(mode, import.meta.dirname, ["GEMINI_", "DEMO_MODE", "DATABASE_URL", "APP_SECRET", "BREVO_", "MAIL_FROM"]);
   return {
     base: "./",
     resolve: { alias: { "~i18n": join(import.meta.dirname, "src", "i18n") } },
@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => {
       backend({
         databaseUrl: env.DATABASE_URL ?? "",
         secret: env.APP_SECRET || undefined,
-        mail: { resendKey: env.RESEND_API_KEY ?? "", from: env.MAIL_FROM ?? "" },
+        mail: { brevoKey: env.BREVO_API_KEY ?? "", from: env.MAIL_FROM ?? "" },
         reader: { key: env.GEMINI_API_KEY ?? "", model: env.GEMINI_MODEL ?? "" },
         demo: env.DEMO_MODE !== "0",
       }),

@@ -61,7 +61,7 @@ try {
       );
       await store.audit(stamp, "Administrator (command line)", `Added the account ${contact} as ${role}`);
     });
-    console.log(`Added ${contact} (${role}). They sign in with a code sent to that address.`);
+    console.log(`Added ${contact} (${role}). They sign in with an emailed link, then choose a password.`);
   } else if (command === "disable" || command === "enable") {
     const disabled = command === "disable";
     await store.transaction(async () => {

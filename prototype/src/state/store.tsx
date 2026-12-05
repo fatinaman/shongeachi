@@ -35,6 +35,7 @@ const LOCAL_KEY = "shongeachi-local-v1";
 const freshLocal: Local = { online: true, queue: [] };
 
 const empty: ServerState = {
+  account: null,
   check: "received",
   items: [],
   ledger: [],
@@ -119,7 +120,13 @@ interface Store {
   act: (name: string, input?: object) => Promise<boolean>;
   refresh: () => Promise<void>;
   signInDemo: (userId: string) => Promise<boolean>;
-  verify: (contact: string, code: string) => Promise<User>;
+  /**
+   * One step of signing in (/auth/password, /auth/verify, /auth/link/verify). Answers the account
+   * once signed in, or `second` when a code was emailed and is needed next. Throws the reason if refused.
+   */
+  signInWith: (path: string, body: object) => Promise<{ user?: User; second?: boolean; demoCode?: string }>;
+  /** Changes your own account (/account/update, /account/password). False, with the reason shown, if refused. */
+  account: (path: "/account/update" | "/account/password", body: object) => Promise<boolean>;
   signOut: () => Promise<void>;
   setCheck: (check: CheckState) => Promise<void>;
   /** Opens another family this person works with or belongs to. */
@@ -233,7 +240,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signInDemo = useCallback<Store["signInDemo"]>((userId) => attempt("/auth/demo", { user: userId }), [attempt]);
 
-  const verify = useCallback<Store["verify"]>(async (contact, code) => (await request("/auth/verify", { contact, code })).user!, [request]);
+  const signInWith = useCallback<Store["signInWith"]>(
+    async (path, body) => {
+      const answer = await api<Partial<Answer> & { second?: boolean; demoCode?: string }>(path, body);
+      if (answer.state) take(answer as Answer);
+      return { user: answer.user ?? undefined, second: answer.second, demoCode: answer.demoCode };
+    },
+    [take],
+  );
+
+  const account = useCallback<Store["account"]>((path, body) => attempt(path, body), [attempt]);
 
   const signOut = useCallback(async () => {
     await attempt("/auth/logout", {});
@@ -298,7 +314,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     act,
     refresh,
     signInDemo,
-    verify,
+    signInWith,
+    account,
     signOut,
     setCheck,
     selectFamily,

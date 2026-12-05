@@ -8,7 +8,7 @@ The sample family, staff and records are invented. They appear only in demo mode
 
 - A public website and a family app
 - Screens for the care manager, the desk and the office, and a public emergency card page
-- One-time code sign in (codes emailed through Resend), seven roles and server-side rules, stored in PostgreSQL
+- Sign in with a password or a one-time email link (email through Brevo), a second step by emailed code for owners and staff, seven roles and server-side rules, stored in PostgreSQL
 - Reading of prescription and receipt photos with Google's Gemini API
 - An English / Bangla switch
 
@@ -35,7 +35,7 @@ The server creates its tables on start (`npm run migrate` does only that). Local
 The app is one Node server (`npm start`) and one Postgres database. Any platform that runs Docker or Node works: Render, Railway, Fly.io, Google Cloud Run, or a VPS. A [`Dockerfile`](prototype/Dockerfile) is in `prototype/`.
 
 1. **Database.** Use a separate Neon project or branch for production, never the one with sample data. Copy its pooled connection string.
-2. **Mail.** Create a [Resend](https://resend.com) account, verify your sending domain and make an API key.
+2. **Mail.** Create a [Brevo](https://www.brevo.com) account, add and verify your sender (Senders, domains and dedicated IPs), then make an API key (SMTP & API, API keys).
 3. **Settings** on the platform (all listed in [`.env.example`](prototype/.env.example)):
 
    | Setting | Value |
@@ -44,7 +44,7 @@ The app is one Node server (`npm start`) and one Postgres database. Any platform
    | `DATABASE_URL` | the production connection string |
    | `PUBLIC_URL` | the site's address, such as `https://app.shongeachi.com` |
    | `APP_SECRET` | 32+ random characters: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
-   | `RESEND_API_KEY`, `MAIL_FROM` | from Resend, such as `Shongeachi <signin@shongeachi.com>` |
+   | `BREVO_API_KEY`, `MAIL_FROM` | from Brevo; the sender, such as `Shongeachi <signin@shongeachi.com>` |
    | `GEMINI_API_KEY` | optional: a **paid** key, so documents are not kept by Google |
 
    With `NODE_ENV=production` the server will not start if one is missing. Demo mode is off unless `DEMO_MODE=1`.
@@ -82,7 +82,7 @@ Use the two documents in `prototype/samples/` only. On the free tier Google may 
 
 ### Demo mode
 
-Demo mode is **on by default locally** and **off in production**: anyone who can open the page can sign in as any sample person, and sign-in codes appear on screen. Set `DEMO_MODE=0` to turn it off. Locally the server listens on your own computer only.
+Demo mode is **on by default locally** and **off in production**: anyone who can open the page can sign in as any sample person, and sign-in links and codes appear on screen. Set `DEMO_MODE=0` to turn it off. Locally the server listens on your own computer only.
 
 ## Testing the prototype
 
@@ -102,18 +102,28 @@ No `.env` file is needed. `prototype/.env.example` lists the optional settings.
 
 ### Test accounts
 
-Sign in has **no passwords**. You type the email, and a 6-digit one-time code is made. Locally no email is sent: in demo mode the code appears on the sign-in screen, and it is also printed in the terminal running `npm start`. In production it is emailed.
+There are two ways to sign in, both on http://localhost:4173/#/signin:
 
-| Role | Email | Password | Opens |
-| --- | --- | --- | --- |
-| User (family member, account owner) | `user@test.com` | none: use the code shown on screen | Family app, `/#/family` |
-| Companion (care manager who visits the parents) | `companion@test.com` | none: use the code shown on screen | Care manager app, `/#/care` |
+- **Password.** Type the email (or username) and password. Family owners and staff then type a 6-digit code that is emailed to them (the second step the SRS asks for, FR-09). Family members and viewers go straight in.
+- **Email me a link.** Type the email (or username) and a one-time sign-in link is emailed. It works once, for 15 minutes. Use it also when you forget your password: once in, choose a new one under *Your account*.
 
-These are made-up test accounts. The other sample accounts (`nadia`, `tanvir`, `shirin`, `farhan`, `rumana`, `shahana`, `imran`, `nasrin`, `admin`, each `@example.com`) also work, and the **Demo** button (bottom right) switches between them with one click.
+Until `BREVO_API_KEY` and `MAIL_FROM` are set in `prototype/.env.local`, no email is sent: in demo mode the code and the link appear on the sign-in screen, and they are also printed in the terminal running the server.
+
+Every sample and test account has the password **`Shongeachi@2026`**.
+
+| Role | Email | Username | Password | Opens |
+| --- | --- | --- | --- | --- |
+| User (family member, account owner) | `user@test.com` | `testuser` | `Shongeachi@2026`, then the code shown on screen | Family app, `/#/family` |
+| Companion (care manager who visits the parents) | `companion@test.com` | `testcompanion` | `Shongeachi@2026`, then the code shown on screen | Care manager app, `/#/care` |
+| Administrator | `admin@example.com` | `admin` | `Shongeachi@2026`, then the code shown on screen | Office, `/#/office` |
+
+These are made-up test accounts. The other sample accounts (`nadia`, `tanvir`, `shirin`, `farhan`, `rumana`, `shahana`, `imran`, `nasrin`, each `@example.com`, with their first name as username) also work, and the **Demo** button (bottom right) switches between them with one click.
+
+Everyone can change their own name, username and password: *More* → *Your account* in the family app, the name at the top of the care manager app, and the name in the header of the desk and office screens.
 
 There are two sample families. The **Rahman family** (Nadia, Tanvir, Shirin and `user@test.com`) and the **Chowdhury family** (Farhan). Rumana is the main care manager of both, Shahana and `companion@test.com` are backups for both. Each family sees only its own records; a care manager switches between their families on the Today screen.
 
-The accounts are added by `npm run seed`, and every time the server starts in demo mode. Running it again is safe: it adds missing accounts and never changes existing data. They are never added in production.
+The accounts are added by `npm run seed`, and every time the server starts in demo mode. Running it again is safe: it adds missing accounts, gives the sample password to any that has none, and never changes other data. They are never added in production.
 
 ### What to try
 
@@ -156,6 +166,6 @@ The backend (database, sign in, rules, audit log, deployment) is ready. The app 
 - **Family details are edited only at the start.** A family's parents, contacts and emergency plan are entered when the family is added; there is no screen yet to change them later, to schedule visits or to set the morning-call record. The care manager confirms the facts at the first visit, but the app has no screen to save them.
 - **Staff see one family at a time.** The desk's alert queue and the care lead's medicine drafts are for the family chosen at the top of the screen, not all families together.
 - **Parents are always "Amma" and "Abba"** in the screens, whatever the family calls them.
-- **No calls, SMS, WhatsApp or payments.** Sign-in codes go by email only, so accounts need an email address. The morning call, alerts and payments are shown but not connected to any service.
+- **No calls, SMS, WhatsApp or payments.** Sign-in links and codes go by email only, so accounts need an email address. The morning call, alerts and payments are shown but not connected to any service.
 - **Backups:** Neon keeps restore history (6 hours on the free plan, longer on paid plans). Uploaded documents are stored in the database.
 - The Bangla text has not been reviewed by a native speaker.
