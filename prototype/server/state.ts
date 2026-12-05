@@ -5,6 +5,7 @@
 import type { Role } from "../src/data/rules.ts";
 import type { CareItem, Draft, ElderId, LedgerLine, Medicine, ServerState } from "../src/data/types.ts";
 import { DEFAULT_SETTINGS, type Store } from "./db.ts";
+import { listBookings } from "./booking.ts";
 import { listApplications } from "./recruitment.ts";
 
 interface ItemRow {
@@ -133,6 +134,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     carers,
     account,
     applications,
+    bookings,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -203,6 +205,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
           .then((a) => (a ? { contact: a.contact, username: a.username ?? "", hasPassword: a.has_password } : null))
       : none(null),
     office ? listApplications(store) : none([]),
+    user && (office || role === "owner") ? listBookings(store, user) : none([]),
   ]);
 
   return {
@@ -213,6 +216,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     allFamilies,
     carers,
     applications,
+    bookings,
     check: s.check as ServerState["check"],
     items,
     ledger,

@@ -160,7 +160,7 @@ const open = (a: Application) => {
 };
 
 /** A username nobody has: the first name, then a number if needed. */
-async function freeUsername(store: Store, name: string) {
+export async function freeUsername(store: Store, name: string) {
   const base = (name.toLowerCase().split(/\s+/)[0] ?? "").replace(/[^a-z0-9]/g, "").slice(0, 20) || "companion";
   for (let i = 0; ; i++) {
     const candidate = i === 0 ? base : `${base}${i + 1}`;

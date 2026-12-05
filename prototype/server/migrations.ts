@@ -145,4 +145,15 @@ export const MIGRATIONS: string[][] = [
     // One applicant to an interview slot.
     `CREATE UNIQUE INDEX applications_slot ON applications (interview) WHERE status = 'interview'`,
   ],
+
+  // 5: families booking care on the site, before the office makes the family.
+  [
+    `CREATE TABLE bookings (
+      id TEXT PRIMARY KEY, n INTEGER GENERATED ALWAYS AS IDENTITY, ref TEXT NOT NULL UNIQUE, status TEXT NOT NULL,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, data TEXT NOT NULL, specialised BOOLEAN NOT NULL DEFAULT false,
+      family_id TEXT REFERENCES families(id) ON DELETE SET NULL, created_at TEXT NOT NULL, decided_at TEXT NOT NULL DEFAULT '',
+      decided_by TEXT NOT NULL DEFAULT '', visit TEXT NOT NULL DEFAULT '', carer TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT ''
+    )`,
+    `CREATE INDEX bookings_user ON bookings (user_id)`,
+  ],
 ];

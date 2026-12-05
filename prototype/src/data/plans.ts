@@ -15,6 +15,10 @@ export interface Plan {
   medicine: string;
   safety: string;
   nurse: string;
+  /** One or two sentences: what the family gets. */
+  summary: string;
+  /** What this plan adds to the one below it. Empty for the first. */
+  adds: string;
 }
 
 export const PLANS: Plan[] = [
@@ -32,6 +36,8 @@ export const PLANS: Plan[] = [
     medicine: "Stock check at visits",
     safety: "At joining",
     nurse: "Extra",
+    summary: "Two visits a month and a weekly call from a companion, with a short report after each visit. For a parent who manages well and needs someone to keep an eye out.",
+    adds: "",
   },
   {
     id: "pashe",
@@ -47,6 +53,8 @@ export const PLANS: Plan[] = [
     medicine: "Refill coordination",
     safety: "Every 3 months",
     nurse: "Extra",
+    summary: "A visit every week, 3 hours a month for errands or the doctor, medicine refills arranged for you, and a weekly voice note. Where most families start.",
+    adds: "Compared with Khobor: twice the visits, 3 flexible hours, refills arranged, a weekly voice note and a home safety check every 3 months.",
   },
   {
     id: "ashroy",
@@ -62,6 +70,8 @@ export const PLANS: Plan[] = [
     medicine: "Refills and pill box set-up",
     safety: "Monthly",
     nurse: "1 a month",
+    summary: "Weekly visits, 10 flexible hours a month, two calls a week, pill box set-up and a monthly nurse visit. For parents in and out of hospital or needing more help at home.",
+    adds: "Compared with Pashe: 10 flexible hours instead of 3, a second weekly call, pill box set-up, a monthly nurse visit, a monthly family call and a monthly safety check.",
   },
 ];
 

@@ -258,7 +258,7 @@ prototype/
 | Route | Contents |
 |---|---|
 | `#/` | Headline with the day line (choose your city), what you pay for, what parents do and the card, plans (table on tablet and up, one plan at a time on phones), limits, questions, closing call to book |
-| `#/join` | Joining request with validation and "what happens next" |
+| `#/book` | Book care in four steps: plan (with what each includes and adds), you, your parents (conditions, mobility, memory, help needed, special care, phone use), the service (visit length, extra hours, first visit). `#/join` opens it |
 | `#/apply` | Apply to be a companion: ID, personal and work details, two references, an interview time |
 | `#/signin` | Sign in for every role: password (then an emailed code for owners and staff) or a one-time email link |
 | `#/signin/link/<token>` | Where an emailed sign-in link opens |
@@ -269,7 +269,7 @@ prototype/
 
 | Route | Contents |
 |---|---|
-| `#/family` | Morning status or alert, "Needs you", day line, last visit, next visit, people, hours used |
+| `#/family` | Before the office confirms a booking: the booking and what happens next. Before the first visit: the first visit and what starts after it. Then: morning status or alert, "Needs you", day line, last visit, next visit, people, hours used |
 | `#/family/care`, `#/family/care/:id` | Needs you, Under way, Closed; ask for help; approve or decline; progress, proof, history |
 | `#/family/visits`, `#/family/visits/:id` | Upcoming, reports, missed visit; the care manager's words, checklist, voice note, photo |
 | `#/family/money` | Waiting and approved amounts, monthly statement, receipts, a spending limit for each parent |
@@ -288,7 +288,7 @@ prototype/
 | `#/care/visit` | Seven-area checklist, private flag, serious concern, photo and voice consent |
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Accounts, companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Accounts, bookings (confirm with a care manager and first visit, or decline), companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
 
 ## 9. Backend and behaviour
 
@@ -362,6 +362,16 @@ Anyone can apply at `#/apply` ([`Apply.tsx`](prototype/src/pages/public/Apply.ts
 In the office, **Companions** ([`CompanionAdmin.tsx`](prototype/src/components/CompanionAdmin.tsx)) lists applications. The administrator can move an interview, tick the four checks (ID seen, both references called, police clearance received, interview passed) with notes, and approve or decline with a reason. The server refuses approval until all four checks are saved ([`recruitment.ts`](prototype/server/recruitment.ts)). Approval makes a care manager account with the applicant's record and a tag, and emails them how to sign in.
 
 Tags ([`companions.ts`](prototype/src/data/companions.ts)): **Novice** (under a year of care work), **Experienced** (one to five years), **Senior Companion** (five or more), suggested from the years given and set by the office; **Specialised care** for seniors and those trained in nursing, dementia or bedridden care; and the years with Shongeachi, counted from the day they joined. They show in the office's companion list, on the companion's own profile and to the families they serve.
+
+### Booking care
+
+A son or daughter books at `#/book` ([`Book.tsx`](prototype/src/pages/public/Book.tsx)). Sending it makes their owner account (signed in at once) and a booking `BK-2001` ([`booking.ts`](prototype/server/booking.ts)); they get an email. Until the office decides, their family page shows the booking and the three steps ahead ([`BookingStatus.tsx`](prototype/src/pages/family/BookingStatus.tsx)).
+
+A parent needs a **specialised companion** after a stroke, with Parkinson's, in a wheelchair or mostly in bed, or with diagnosed mild dementia; the family can also ask for one. Mild dementia needs a named person who decides for the parent; advanced dementia is refused (SRS BR-12). Visits can be the usual two hours, half a day (up to 4 hours) or a full day (up to 8), with extra hours a month.
+
+In the office, **Bookings** ([`BookingAdmin.tsx`](prototype/src/components/BookingAdmin.tsx)) shows everything the family wrote. The administrator chooses the care manager (sorted by who can take it, then the same area, then the lightest load), an optional backup, the first visit and a note, and confirms. That makes the family from the booking, links the owner, assigns the care managers, books the first visit and emails the family. Or they decline with a reason, which is emailed.
+
+**Capacity.** A main care manager looks after about 5 to 6 parents and never more than 10 (`checkCapacity`); the server refuses a confirmation or an assignment past 10, or a non-specialised companion for a booking that needs one. The load bar in the office shows where each stands.
 
 ## 9b. Bangla
 
@@ -540,7 +550,7 @@ A second pass walked the prototype as a visitor, as Nadia, then as the care mana
 
 Noticed and left as it is:
 
-- The billing cycle chosen on the website is not carried into the joining form.
 - On a phone, "Confirm it was done" sits below the price and progress, so it takes some scrolling.
 - Phone call buttons only show a message; nothing is dialled.
+- A booking is for two parents in the same home. A family caring for one parent, or parents in two homes, books through the desk for now.
 

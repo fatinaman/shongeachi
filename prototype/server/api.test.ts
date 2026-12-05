@@ -456,3 +456,115 @@ test("the office can move an interview or decline an applicant, with a reason ke
   assert.match(after.notes, /Did not come/);
   assert.equal(after.decidedBy, "Administrator");
 });
+
+/* ---------- Booking care ---------- */
+
+const parent = (name: string, extra: object = {}) => ({
+  name,
+  call: "",
+  age: 74,
+  phone: "+880 1800 000000",
+  conditions: ["Diabetes"],
+  otherConditions: "",
+  allergies: "None",
+  mobility: "Walks without help",
+  memory: "No problems",
+  assistance: ["Company and regular check-ins", "Medicines and refills"],
+  careNeeds: "Likes to walk in the morning.",
+  techLevel: 2,
+  ...extra,
+});
+const booking = (email = "selina@example.com", extra: object = {}) => ({
+  plan: "ashroy",
+  cycle: "quarterly",
+  owner: { name: "Selina Kabir", email, phone: "+44 7700 900000", city: "London", relation: "Daughter" },
+  password: "a-long-booking-password",
+  home: "House 7, Road 11",
+  area: "Gulshan",
+  landmark: "Behind the mosque",
+  amma: parent("Hasina Kabir"),
+  abba: parent("Mahbub Kabir", { conditions: ["Past stroke"], mobility: "Walks with a stick or a hand" }),
+  visitLength: "half",
+  extraHours: 4,
+  firstVisit: "2026-12-10",
+  timeOfDay: "Morning, 9 am to 12 pm",
+  companionGender: "Woman",
+  specialised: false,
+  decisionMaker: "",
+  notes: "",
+  ...extra,
+});
+async function book(body: object) {
+  const res = await fetch(`${base}/book`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return { status: res.status, cookie: res.headers.get("set-cookie")?.split(";")[0] ?? "", body: (await res.json()) as { state: ServerState; error?: string } };
+}
+
+test("a family books care: their account is made and the request waits for the office", async () => {
+  assert.equal((await book(booking("a@example.com", { password: "short" }))).status, 400);
+  const advanced = await book(booking("b@example.com", { amma: parent("X", { memory: "Advanced dementia" }) }));
+  assert.equal(advanced.status, 400);
+  assert.match(advanced.body.error!, /advanced dementia/);
+  assert.equal((await book(booking("c@example.com", { amma: parent("X", { memory: "Mild dementia (diagnosed)" }) }))).status, 400);
+  assert.equal((await book(booking("d@example.com", { firstVisit: "2026-12-04" }))).status, 400);
+
+  const ok = await book(booking());
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.state.familyId, null);
+  const [mine] = ok.body.state.bookings;
+  assert.equal(mine.status, "requested");
+  // A past stroke means a specialised companion.
+  assert.equal(mine.specialised, true);
+  assert.equal(mine.data.amma.call, "Amma");
+  assert.equal((await book(booking())).status, 409);
+  // Only the office and the family's own account see it.
+  assert.equal((await state("admin")).bookings.length, 1);
+  assert.equal((await state("nadia")).bookings.length, 0);
+  // The new account can sign in with its password.
+  assert.equal((await call("/auth/password", undefined, { contact: "selina@example.com", password: "a-long-booking-password" })).body.second, true);
+});
+
+test("the office confirms a booking with a companion who has room and the right training", async () => {
+  // Accounts outlive the demo reset between tests, so each test books with its own email.
+  const selina = (await book(booking("selina2@example.com"))).cookie;
+  const id = (await state("admin")).bookings[0].id;
+  assert.equal((await act("nadia", "booking.confirm", { id, carer: "shahana", visit: "2026-12-10T10:00" })).status, 403);
+  // The test companion is a novice with no specialised training.
+  const novice = await act("admin", "booking.confirm", { id, carer: "testcompanion", visit: "2026-12-10T10:00" });
+  assert.equal(novice.status, 409);
+  assert.match(novice.body.error!, /specialised/);
+  assert.equal((await act("admin", "booking.confirm", { id, carer: "shahana", backup: "shahana", visit: "2026-12-10T10:00" })).status, 400);
+  assert.equal((await act("admin", "booking.confirm", { id, carer: "shahana", backup: "rumana", visit: "2026-12-10T10:00", note: "Shahana will call you." })).status, 200);
+  assert.equal((await act("admin", "booking.decline", { id, reason: "x" })).status, 409);
+
+  const res = await fetch(`${base}/state`, { headers: { Cookie: selina } });
+  const family = ((await res.json()) as { state: ServerState }).state;
+  assert.equal(family.profile?.family.name, "Kabir family");
+  assert.equal(family.profile?.people.manager.name, "Shahana Parvin");
+  assert.equal(family.profile?.people.backup.name, "Rumana Akter");
+  assert.deepEqual(family.profile?.elders.abba.conditions, ["Past stroke"]);
+  assert.deepEqual(family.profile?.elders.amma.allergies, []);
+  assert.equal(family.profile?.visits[0].date, "2026-12-10");
+  assert.equal(family.plan, "ashroy");
+  assert.equal(family.cycle, "quarterly");
+  assert.equal(family.bookings[0].status, "confirmed");
+  const shahana = (await state("admin")).carers.find((c) => c.id === "shahana")!;
+  assert.equal(shahana.elders, 2);
+});
+
+test("a main care manager looks after at most 10 parents", async () => {
+  // Rumana is main for 2 families (4 parents). Three more make 10.
+  for (const n of [1, 2, 3]) {
+    await store.createFamily(`extra-${n}`, (await store.profile("rahman")) as never);
+    assert.equal((await act("admin", "carer.assign", { family: `extra-${n}`, user: "rumana", main: true })).status, 200);
+  }
+  assert.equal((await state("admin")).carers.find((c) => c.id === "rumana")!.elders, 10);
+  await store.createFamily("extra-4", (await store.profile("rahman")) as never);
+  const full = await act("admin", "carer.assign", { family: "extra-4", user: "rumana", main: true });
+  assert.equal(full.status, 409);
+  assert.match(full.body.error!, /limit is 10/);
+  // As a backup she can still cover.
+  assert.equal((await act("admin", "carer.assign", { family: "extra-4", user: "rumana", main: false })).status, 200);
+  await book(booking("selina3@example.com"));
+  const id = (await state("admin")).bookings[0].id;
+  assert.equal((await act("admin", "booking.confirm", { id, carer: "rumana", visit: "2026-12-10T10:00" })).status, 409);
+});

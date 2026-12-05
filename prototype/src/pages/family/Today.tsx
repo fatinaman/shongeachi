@@ -28,6 +28,28 @@ function NeedRow({ to, tone, title, detail, end }: { to: string; tone: Tone; tit
   );
 }
 
+/** Before the first visit: what it is for, and what starts after it. */
+function FirstVisit() {
+  const next = VISITS.find((v) => v.status === "scheduled");
+  const parents = `${ELDERS.amma.call} and ${ELDERS.abba.call}`;
+  return (
+    <Panel className="p-4 sm:p-6">
+      <h2 className="display text-xl sm:text-2xl">
+        {next ? `First visit: ${dayLong(next.date)}, ${time(atDhaka(next.date, next.time))}` : "Your first visit"}
+      </h2>
+      <p className="mt-1 max-w-[62ch] text-sm">
+        {next
+          ? `${next.carer} comes to meet ${parents}. They record their consent, check the home for hazards, and start the emergency card.`
+          : `Your care manager will call you to book the first visit with ${parents}.`}
+      </p>
+      <p className="mt-3 text-sm text-mauve">Morning calls, visit reports and the emergency card start after this visit.</p>
+      <ButtonLink to="/family/settings" variant="secondary" className="mt-4">
+        Invite your brothers and sisters
+      </ButtonLink>
+    </Panel>
+  );
+}
+
 export function Today() {
   const { state, now } = useStore();
   const { tz } = cityById(state.city);
@@ -40,11 +62,17 @@ export function Today() {
   const plan = PLANS.find((p) => p.id === state.plan)!;
   const used = hoursUsedThisMonth(state.items);
   const visitSent = next?.date === TODAY && state.records.length > 0;
+  // A family that has just joined: nothing is watched until the first visit records consent.
+  const starting = !VISITS.some((v) => v.status === "done");
 
   const events: DayEvent[] = [
-    state.check === "received"
-      ? { at: "07:52", label: "Amma's morning call", kind: "check" }
-      : { at: "09:00", label: "Morning call deadline", kind: "pending" },
+    ...(starting
+      ? []
+      : [
+          state.check === "received"
+            ? { at: "07:52", label: "Amma's morning call", kind: "check" as const }
+            : { at: "09:00", label: "Morning call deadline", kind: "pending" as const },
+        ]),
     ...(next?.date === TODAY ? [{ at: next.time, label: `${next.carer.split(" ")[0]} visits`, kind: "task" as const }] : []),
   ];
 
@@ -56,7 +84,7 @@ export function Today() {
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-6">
         <div className="min-w-0 space-y-4 lg:space-y-6">
-          {missed ? <MissedAlert /> : <MorningStatus />}
+          {starting ? <FirstVisit /> : missed ? <MissedAlert /> : <MorningStatus />}
 
           <Panel>
             <PanelHeader title="Needs you" aside={<span className="text-sm text-mauve">{missed ? "1 open alert" : "No open alerts"}</span>} />
@@ -135,15 +163,17 @@ export function Today() {
           <Panel>
             <PanelHeader title="Your people" />
             <ul className="divide-y divide-line border-t border-line">
-              {[PEOPLE.manager, PEOPLE.backup, PEOPLE.caller].map((p) => (
-                <li key={p.name} className="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-4">
-                  <Avatar name={p.name} />
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{p.name}</span>
-                    <span className="block text-xs text-mauve">{p.role}</span>
-                  </span>
-                </li>
-              ))}
+              {[PEOPLE.manager, PEOPLE.backup, PEOPLE.caller]
+                .filter((p) => p.name)
+                .map((p) => (
+                  <li key={p.name} className="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-4">
+                    <Avatar name={p.name} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{p.name}</span>
+                      <span className="block text-xs text-mauve">{p.role}</span>
+                    </span>
+                  </li>
+                ))}
             </ul>
             <p className="border-t border-line px-4 py-2 sm:px-6 lg:px-4">
               <Link to="/family/settings" className="inline-flex min-h-10 items-center text-sm font-semibold text-plum underline underline-offset-4">

@@ -71,6 +71,7 @@ const empty: ServerState = {
   allFamilies: [],
   carers: [],
   applications: [],
+  bookings: [],
 };
 
 function loadLocal(): Local {

@@ -31,7 +31,7 @@ function Hero() {
           You live far away. A named care manager visits your mother, your father or both, handles medicines, tests and repairs, and sends you proof.
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <ButtonLink to="/join" size="lg" className="sm:whitespace-nowrap">
+          <ButtonLink to="/book" size="lg" className="sm:whitespace-nowrap">
             Book a joining assessment
           </ButtonLink>
           <ButtonLink to="/family" size="lg" variant="secondary" className="sm:whitespace-nowrap">
@@ -238,7 +238,7 @@ function Plans() {
                 </div>
               ))}
             </dl>
-            <ButtonLink to={`/join?plan=${shown.id}`} className="mt-3 w-full" size="lg">
+            <ButtonLink to={`/book?plan=${shown.id}&cycle=${cycle}`} className="mt-3 w-full" size="lg">
               Start with {shown.name}
             </ButtonLink>
           </Panel>
@@ -281,7 +281,7 @@ function Plans() {
                 <td className="p-4" />
                 {PLANS.map((p) => (
                   <td key={p.id} className={cx("p-4", p.id === "pashe" && "bg-plum-tint")}>
-                    <ButtonLink to={`/join?plan=${p.id}`} variant={p.id === "pashe" ? "primary" : "secondary"} className="w-full">
+                    <ButtonLink to={`/book?plan=${p.id}&cycle=${cycle}`} variant={p.id === "pashe" ? "primary" : "secondary"} className="w-full">
                       Start with {p.name}
                     </ButtonLink>
                   </td>
@@ -417,7 +417,7 @@ function Close() {
         <p className="mt-2 max-w-[58ch]">
           The joining assessment is US$49: a conversation, their consent, a home safety check, a medical file and an emergency sheet. If they would rather not go on, that is their call.
         </p>
-        <ButtonLink to="/join" size="lg" className="mt-5">
+        <ButtonLink to="/book" size="lg" className="mt-5">
           Book a joining assessment
         </ButtonLink>
       </div>

@@ -1,6 +1,6 @@
 /* Every screen and its address. The router uses the URL hash so the built file works without a server. */
 import { useEffect, useRef, useState } from "react";
-import { HashRouter, Route, Routes, useLocation } from "react-router";
+import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router";
 import { MarbleBackground } from "./components/MarbleBackground";
 import { SignInGate } from "./components/SignInGate";
 import { FAMILY_ROLES } from "./data/rules";
@@ -21,7 +21,7 @@ import { Settings } from "./pages/family/Settings";
 import { Today } from "./pages/family/Today";
 import { VisitList, VisitReport } from "./pages/family/Visits";
 import { EmergencyPage } from "./pages/public/EmergencyPage";
-import { Join } from "./pages/public/Join";
+import { Book } from "./pages/public/Book";
 import { Apply } from "./pages/public/Apply";
 import { Landing } from "./pages/public/Landing";
 import { SignIn, SignInLink } from "./pages/public/SignIn";
@@ -34,7 +34,7 @@ import { StoreProvider } from "./state/store";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "Care for your parents in Dhaka"],
-  [/^\/join/, "Book a joining assessment"],
+  [/^\/(join|book)/, "Book care for your parents"],
   [/^\/apply/, "Become a companion"],
   [/^\/signin/, "Sign in"],
   [/^\/(family\/)?account/, "Your account"],
@@ -68,6 +68,11 @@ function OnNavigate({ lang }: { lang: Lang }) {
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [pathname, lang]);
   return null;
+}
+
+function ToBook() {
+  const { search } = useLocation();
+  return <Navigate to={`/book${search}`} replace />;
 }
 
 function NotFound() {
@@ -114,7 +119,9 @@ export function App() {
           <Routes>
             <Route element={<PublicLayout />}>
               <Route index element={<Landing />} />
-              <Route path="join" element={<Join />} />
+              <Route path="book" element={<Book />} />
+            {/* The old address of the booking form. */}
+            <Route path="join" element={<ToBook />} />
               <Route path="apply" element={<Apply />} />
               <Route path="signin" element={<SignIn />} />
               <Route path="signin/link/:token" element={<SignInLink />} />

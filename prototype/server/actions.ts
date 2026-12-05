@@ -8,6 +8,7 @@ import type { CareItem, CheckState, Draft, ElderId, FamilyProfile, ItemState, Le
 import { dayMonth, taka } from "../src/lib/format.ts";
 import type { Store } from "./db.ts";
 import { amount, date, Failure, oneOf, rows, text } from "./http.ts";
+import { checkCapacity } from "./booking.ts";
 import { itemById } from "./state.ts";
 
 export interface User {
@@ -718,6 +719,11 @@ export const OFFICE_ACTIONS: Record<string, OfficeAction> = {
       const family = await familyOf(store, input.family);
       const carer = await carerOf(store, input.user);
       const main = input.main === true;
+      // A main care manager looks after at most 10 parents, and specialised ones where a booking asked.
+      if (main) {
+        const booked = await store.one<{ specialised: boolean }>("SELECT specialised FROM bookings WHERE family_id = ?", family.id);
+        await checkCapacity(store, carer.id, { family: family.id, specialised: booked?.specialised });
+      }
       await store.assignCarer(family.id, carer.id, main, today(now));
       await store.audit(now, user.name, `Made ${carer.name} ${main ? "the care manager" : "a backup care manager"} for the ${family.name}`, family.id);
     },

@@ -46,8 +46,8 @@ export function PublicLayout() {
             <ButtonLink to="/signin" variant="quiet" className="px-2 whitespace-nowrap">
               Sign in
             </ButtonLink>
-            {pathname !== "/join" && (
-              <ButtonLink to="/join" size="sm" className="whitespace-nowrap max-sm:hidden">
+            {pathname !== "/book" && (
+              <ButtonLink to="/book" size="sm" className="whitespace-nowrap max-sm:hidden">
                 Book a visit
               </ButtonLink>
             )}
@@ -67,8 +67,8 @@ export function PublicLayout() {
             {SECTIONS.map((s) => (
               <SectionLink key={s.id} {...s} onClick={() => setOpen(false)} className="flex min-h-11 items-center text-base font-semibold" />
             ))}
-            <Link to="/join" onClick={() => setOpen(false)} className="flex min-h-11 items-center text-base font-semibold text-plum">
-              Book a joining assessment
+            <Link to="/book" onClick={() => setOpen(false)} className="flex min-h-11 items-center text-base font-semibold text-plum">
+              Book care for your parents
             </Link>
           </nav>
         )}

@@ -13,6 +13,7 @@
   GET  /api/card/<token>              public emergency page, logged
   POST /api/leads                     public joining request
   GET  /api/apply/times, POST /apply  public: free interview times, and applying to be a companion
+  POST /api/book                      public: book care, making the family's account (then signed in)
   GET  /api/documents/<id>/file       an uploaded file
   GET  /api/export                    the family's data
   POST /api/read-document             read a prescription or receipt (documents.ts)
@@ -30,7 +31,8 @@ import { sha, USERS, type Store } from "./db.ts";
 import { readDocument, type ReaderConfig } from "./documents.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
 import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
-import { addApplication, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
+import { addApplication, freeUsername, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
+import { addBooking, BOOKING_ACTIONS, readBooking } from "./booking.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
 
@@ -47,7 +49,7 @@ export interface ApiOptions {
 
 const COOKIE = "sh_session";
 /** Changes to the service as a whole, made from the office. */
-const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS };
+const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS, ...BOOKING_ACTIONS };
 const MINUTE = 60_000;
 /** NFR-15: staff are signed out after 30 minutes idle. Families stay for a week. */
 const idleLimit = (role: Role) => (FAMILY_ROLES.includes(role) ? 7 * 24 * 60 * MINUTE : 30 * MINUTE);
@@ -385,6 +387,41 @@ Your interview: ${interview.replace("T", " at ")} (Dhaka time), at our office. B
 Your reference: ${ref}. To change the time, reply to this email or call the desk.`,
       );
       return send(res, 200, { ref, interview });
+    }
+
+    if (path === "/book") {
+      limit(`book:${from}`, 10);
+      const now = await nowOf(null);
+      const data = readBooking(input, now);
+      const password = typeof input.password === "string" ? input.password : "";
+      const weak = weakPassword(password, data.owner.email);
+      if (weak) throw new Failure(400, weak);
+      const hash = await hashPassword(password);
+      const { userId, ref } = await store.transaction(async () => {
+        if (await store.one("SELECT 1 FROM users WHERE contact = ?", data.owner.email))
+          throw new Failure(409, "This email already has an account. Sign in first, or use another email.");
+        const id = `u-${crypto.randomUUID().slice(0, 8)}`;
+        await store.run(
+          "INSERT INTO users (id, name, contact, role, title, username, password_hash) VALUES (?,?,?,'owner',?,?,?)",
+          id,
+          data.owner.name,
+          data.owner.email,
+          `${data.owner.relation}, family owner`,
+          await freeUsername(store, data.owner.name),
+          hash,
+        );
+        return { userId: id, ref: await addBooking(store, now, id, data) };
+      });
+      void sendMail(
+        mail,
+        data.owner.email,
+        `Your Shongeachi booking ${ref}`,
+        `Thank you, ${data.owner.name}. We have your booking ${ref} for ${data.amma.name} and ${data.abba.name}.
+
+The office will choose a care manager and confirm the first visit within a working day. You can follow it when you sign in: ${siteOf(req)}/#/signin`,
+      );
+      // The new account is signed in, to follow the booking.
+      return signIn(req, res, userId);
     }
 
     if (path === "/leads") {

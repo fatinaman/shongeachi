@@ -21,6 +21,7 @@ import { Logo } from "../components/Logo";
 import { Button, cx, Dialog } from "../components/ui";
 import { FAMILY, PEOPLE } from "../data/seed";
 import { FamilySwitcher } from "../components/FamilySwitcher";
+import { BookingStatus } from "../pages/family/BookingStatus";
 import { cityById } from "../lib/format";
 import { familyPlace, needsApproval, overdueItems, useStore } from "../state/store";
 
@@ -87,6 +88,9 @@ export function FamilyLayout() {
         <span className="sr-only"> need attention</span>
       </span>
     ) : null;
+
+  // Booked but not yet confirmed, or not added to a family yet.
+  if (!state.familyId) return <BookingStatus />;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">

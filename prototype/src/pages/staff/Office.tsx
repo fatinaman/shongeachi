@@ -4,6 +4,7 @@
 */
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { Bookings } from "../../components/BookingAdmin";
 import { Applications, CompanionList } from "../../components/CompanionAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
 import { FamilyAccounts } from "../../components/FamilyAccounts";
@@ -14,8 +15,8 @@ import { StaffShell } from "../../layouts/StaffShell";
 import { stamp } from "../../lib/format";
 import { useStore } from "../../state/store";
 
-type Tab = "accounts" | "companions" | "plans" | "drafts" | "invoices" | "audit";
-const TABS: Tab[] = ["accounts", "companions", "plans", "drafts", "invoices", "audit"];
+type Tab = "accounts" | "bookings" | "companions" | "plans" | "drafts" | "invoices" | "audit";
+const TABS: Tab[] = ["accounts", "bookings", "companions", "plans", "drafts", "invoices", "audit"];
 
 /** A table on wide screens, label and value pairs on phones. */
 function Rows({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -83,6 +84,7 @@ export function Office() {
   const lead = user?.role === "lead";
   const asked = params.get("tab") as Tab | null;
   const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : "accounts");
+  const booked = state.bookings.filter((b) => b.status === "requested").length;
   const waiting = state.applications.filter((a) => a.status === "interview" || a.status === "interviewed").length;
 
   return (
@@ -97,6 +99,7 @@ export function Office() {
         onChange={setTab}
         options={[
           { value: "accounts", label: "Accounts" },
+          { value: "bookings", label: booked ? `Bookings (${booked} waiting)` : "Bookings" },
           { value: "companions", label: waiting ? `Companions (${waiting} applying)` : "Companions" },
           { value: "plans", label: "Plans" },
           { value: "drafts", label: state.drafts.length ? `Medicine drafts (${state.drafts.length})` : "Medicine drafts" },
@@ -114,6 +117,15 @@ export function Office() {
             </>
           ) : (
             <FamilyAccounts />
+          ))}
+        {tab === "bookings" &&
+          (lead ? (
+            <>
+              <PanelHeader title="Bookings" />
+              <Only role="admin" />
+            </>
+          ) : (
+            <Bookings />
           ))}
         {tab === "companions" &&
           (lead ? (

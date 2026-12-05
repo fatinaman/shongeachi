@@ -212,6 +212,7 @@ const DATA_TABLES = [
   "desk_closed",
   "leads",
   "applications",
+  "bookings",
   "audit",
   "settings",
 ];

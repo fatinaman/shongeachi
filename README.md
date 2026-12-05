@@ -142,6 +142,11 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - *Care items*: mark items booked or done. *Expense*: record a cost.
 - The companion cannot see family-only things: for example, http://localhost:4173/api/export answers "not allowed".
 
+**As a son or daughter booking care** (no account needed)
+
+- Open http://localhost:4173/#/book (or **Book a visit** at the top), choose a plan, then fill in you, your parents and the service. Choose a password; you are signed in when you send it.
+- Your family page shows the booking while it waits. As the administrator, open *Office* → *Bookings*, open it, choose the care manager and the first visit, and **Confirm the booking**. Sign in again as the family: the page now shows the first visit.
+
 **As someone applying to be a companion** (no account needed)
 
 - Open http://localhost:4173/#/apply (also in the footer, *Become a companion*), fill in the form and choose an interview time.

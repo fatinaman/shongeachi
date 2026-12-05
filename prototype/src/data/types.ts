@@ -1,3 +1,4 @@
+import type { Booking } from "./booking.ts";
 import type { Application, CompanionProfile } from "./companions.ts";
 
 export type ElderId = "amma" | "abba";
@@ -24,6 +25,11 @@ export interface Elder {
   medicines: Medicine[];
   instructions: string[];
   nextCompanionCall: string;
+  /** From the booking form, for families who booked on the site. */
+  phone?: string;
+  mobility?: string;
+  memory?: string;
+  assistance?: string[];
 }
 
 export type ItemState = "proposed" | "approved" | "paid" | "arranged" | "done" | "verified" | "overdue" | "refused" | "cancelled";
@@ -249,6 +255,10 @@ export interface FamilyProfile {
   visits: Visit[];
   checkExceptions: Record<string, { state: "missed" | "skipped" | "unknown"; note: string }>;
   checkTimes: string[];
+  /** A landmark near the home, to find it. */
+  landmark?: string;
+  /** What the family asked for when they booked. */
+  service?: { visitLength: string; extraHours: number; timeOfDay: string; companionGender: string; notes: string };
 }
 
 /** A family this person can open. Companions see whether they are its main or backup companion. */
@@ -298,6 +308,8 @@ export interface ServerState {
   carers: CarerAdmin[];
   /** Office only: people applying to be companions. */
   applications: Application[];
+  /** Bookings: the office sees all, a family account its own. */
+  bookings: Booking[];
   check: CheckState;
   items: CareItem[];
   ledger: LedgerLine[];
