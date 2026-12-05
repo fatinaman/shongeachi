@@ -75,6 +75,8 @@ const empty: ServerState = {
   media: [],
   allMedia: [],
   allLedger: [],
+  positions: [],
+  sharingSince: "",
 };
 
 function loadLocal(): Local {
@@ -130,8 +132,8 @@ interface Store {
    * once signed in, or `second` when a code was emailed and is needed next. Throws the reason if refused.
    */
   signInWith: (path: string, body: object) => Promise<{ user?: User; second?: boolean; demoCode?: string }>;
-  /** Changes your own account (/account/update, /account/password). False, with the reason shown, if refused. */
-  account: (path: "/account/update" | "/account/password", body: object) => Promise<boolean>;
+  /** Changes your own account (/account/update, /account/password) or shares where you are (/location). False, with the reason shown, if refused. */
+  account: (path: "/account/update" | "/account/password" | "/location" | "/location/stop", body: object) => Promise<boolean>;
   signOut: () => Promise<void>;
   setCheck: (check: CheckState) => Promise<void>;
   /** Opens another family this person works with or belongs to. */

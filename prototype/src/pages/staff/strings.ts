@@ -100,6 +100,12 @@ export const STRINGS = {
     micMissing: "This phone or browser can't record here.",
     voiceTooBig: "The voice note is too long. Record a shorter one.",
     photoKept: "The photo is kept with the expense, for the family and the office.",
+    shareLocation: "On duty: share my location with the office",
+    shareHint:
+      "While this app is open, your phone sends where you are every 3 minutes. Only the office sees it, to plan visits and send help. Turn it off when you finish.",
+    sharedAt: "Last sent at {time}.",
+    locBlocked: "Location is blocked or not available. Allow it for this site in the browser, then try again.",
+    locMissing: "This phone or browser can't share a location.",
   },
   bn: {
     today: "আজ",
@@ -199,6 +205,11 @@ export const STRINGS = {
     micMissing: "এই ফোন বা ব্রাউজারে এখানে রেকর্ড করা যায় না।",
     voiceTooBig: "ভয়েস নোটটি খুব লম্বা। ছোট করে আবার রেকর্ড করুন।",
     photoKept: "ছবিটি খরচের সাথে রাখা হয়, পরিবার আর অফিসের জন্য।",
+    shareLocation: "ডিউটিতে আছি: অফিসকে আমার অবস্থান জানান",
+    shareHint: "অ্যাপটি খোলা থাকলে আপনার ফোন প্রতি ৩ মিনিটে আপনি কোথায় আছেন তা পাঠায়। শুধু অফিস দেখে, ভিজিট পরিকল্পনা আর সাহায্য পাঠানোর জন্য। কাজ শেষে বন্ধ করুন।",
+    sharedAt: "শেষ পাঠানো হয়েছে {time}-এ।",
+    locBlocked: "অবস্থান বন্ধ করা আছে বা পাওয়া যাচ্ছে না। ব্রাউজারে এই সাইটের জন্য চালু করে আবার চেষ্টা করুন।",
+    locMissing: "এই ফোন বা ব্রাউজার থেকে অবস্থান পাঠানো যায় না।",
   },
 } satisfies Record<Lang, Record<string, string>>;
 

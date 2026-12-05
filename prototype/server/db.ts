@@ -207,6 +207,7 @@ const DATA_TABLES = [
   "invites",
   "visit_records",
   "media",
+  "locations",
   "received",
   "card_views",
   "desk_steps",
@@ -662,6 +663,12 @@ export class Store {
     }
 
     await this.seedApplications();
+    // Two companions on duty, near their families, for the office's map.
+    for (const [userId, lat, lng, at] of [
+      ["rumana", 23.7651, 90.3548, "2026-12-04T09:08"],
+      ["shahana", 23.7429, 90.3781, "2026-12-04T08:51"],
+    ] as const)
+      await this.run("INSERT INTO locations (user_id, lat, lng, accuracy, at) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING", userId, lat, lng, 25, at);
 
     // The rest of the sample history belongs to the Rahman family.
     const r = "rahman";

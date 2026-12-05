@@ -3,7 +3,7 @@
   Large targets and few words so a routine visit takes under 5 minutes (NFR-23).
 */
 import { Camera, ClipboardList, Mic, Phone, Receipt, RefreshCw, Square, Sun, Wifi, WifiOff } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import { ItemStatus } from "../../components/care";
 import { DemoPanel } from "../../components/DemoPanel";
@@ -23,13 +23,63 @@ import { STRINGS, type Strings } from "./strings";
 /** An ID made on the phone, so the server can tell a retry from a second record. */
 const newId = () => crypto.randomUUID?.().slice(0, 13) ?? Date.now().toString(36);
 
-type Ctx = { t: Strings; lang: Lang };
+type Duty = { sharing: boolean; busy: boolean; error: string; toggle: (on: boolean) => void };
+type Ctx = { t: Strings; lang: Lang; duty: Duty };
+
+/** How often the phone sends where it is while sharing. */
+const SHARE_EVERY = 3 * 60_000;
+
+/**
+ * Sharing where the companion is, while on duty. It keeps going on every care page while the
+ * app is open; the office sees the latest position only.
+ */
+function useDuty(t: Strings): Duty {
+  const { state, account } = useStore();
+  const sharing = state.sharingSince !== "";
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const locate = (then: (p: GeolocationPosition) => void, failed: () => void) => {
+    if (!navigator.geolocation) {
+      setError(t.locMissing);
+      return failed();
+    }
+    navigator.geolocation.getCurrentPosition(then, () => (setError(t.locBlocked), failed()), { enableHighAccuracy: true, maximumAge: 60_000, timeout: 20_000 });
+  };
+  const send = (p: GeolocationPosition) => account("/location", { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy });
+
+  useEffect(() => {
+    if (!sharing || !state.online) return;
+    const timer = window.setInterval(
+      () =>
+        locate(
+          (p) => void send(p),
+          () => void account("/location/stop", {}),
+        ),
+      SHARE_EVERY,
+    );
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharing, state.online]);
+
+  const toggle = (on: boolean) => {
+    setError("");
+    if (!on) return void account("/location/stop", {});
+    setBusy(true);
+    locate(
+      (p) => void send(p).then(() => setBusy(false)),
+      () => setBusy(false),
+    );
+  };
+  return { sharing, busy, error, toggle };
+}
 const useCare = () => useOutletContext<Ctx>();
 
 export function CareLayout() {
   const { lang } = useLang();
   const { state, set, user } = useStore();
   const t = STRINGS[lang];
+  const duty = useDuty(t);
   // The signed-in care manager. The demo shortcut and sample data are built around Rumana.
   const who = (user?.name ?? PEOPLE.manager.name).split(" ");
   const queued = state.queue.filter((q) => !q.sent).length;
@@ -74,7 +124,7 @@ export function CareLayout() {
       {!state.online && <p className="bg-amber-tint px-4 py-2 text-sm font-semibold">{t.offlineNote}</p>}
 
       <main className="px-4 pt-4 pb-40">
-        <Outlet context={{ t, lang } satisfies Ctx} />
+        <Outlet context={{ t, lang, duty } satisfies Ctx} />
       </main>
 
       <nav aria-label="Care manager" className="fixed inset-x-0 bottom-0 z-30 mx-auto grid max-w-xl grid-cols-4 border-t border-line bg-cream">
@@ -113,6 +163,24 @@ function Heading({ children }: { children: string }) {
   );
 }
 
+function OnDuty() {
+  const { t, duty } = useCare();
+  const { state } = useStore();
+  return (
+    <Panel as="div" className={cx("mb-4 p-3", duty.sharing && "border-2 !border-leaf")}>
+      <Switch label={t.shareLocation} hint={t.shareHint} checked={duty.sharing} onChange={(on) => !duty.busy && duty.toggle(on)} />
+      {duty.sharing && state.sharingSince && (
+        <p className="tnum text-xs text-mauve">{t.sharedAt.replace("{time}", time(atDhaka(state.sharingSince.slice(0, 10), state.sharingSince.slice(11))))}</p>
+      )}
+      {duty.error && (
+        <p role="alert" className="mt-1 text-sm font-semibold text-rose">
+          {duty.error}
+        </p>
+      )}
+    </Panel>
+  );
+}
+
 export function CareToday() {
   const { t } = useCare();
   const { state, selectFamily } = useStore();
@@ -123,6 +191,7 @@ export function CareToday() {
     <>
       <Heading>{t.visitsToday}</Heading>
       <p className="-mt-2 mb-3 text-sm text-mauve">{dayLong(TODAY)}</p>
+      <OnDuty />
 
       {!state.families.length && <Note>{t.noFamilies}</Note>}
 

@@ -199,6 +199,18 @@ export interface VisitRecord {
   serious: boolean;
 }
 
+/** A companion's latest shared position, for the office's map. */
+export interface CompanionPosition {
+  userId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  /** Metres. */
+  accuracy: number;
+  /** Dhaka time, "2026-12-04T09:18". */
+  at: string;
+}
+
 export type MediaKind = "voice" | "receipt";
 
 /** A voice note from a visit or a photo of a receipt, without the file. GET /api/media/<id> has it. */
@@ -333,6 +345,10 @@ export interface ServerState {
   media: MediaItem[];
   /** Office only: every family's voice notes and receipt photos. */
   allMedia: MediaItem[];
+  /** Office only: where companions on duty are. */
+  positions: CompanionPosition[];
+  /** A companion: when they last shared their position, or "" when they aren't sharing. */
+  sharingSince: string;
   /** Office only: every family's spending, with receipts. */
   allLedger: (LedgerLine & { familyId: string; family: string })[];
   /** The open family's accounts, for its own members. */

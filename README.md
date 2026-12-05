@@ -151,6 +151,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 
 - *Office* opens on *Overview*: bookings and applications waiting, families without a main care manager, how full each companion is, and this month's voice notes and spending. Each box opens its section.
 - *Accounts*: open **Parents, home and emergency plan** under a family to see everything about them.
+- *Companions*: the map of companions on duty, with families' areas. (As the companion, *Today* → **On duty: share my location**; the browser asks for your location.)
 - *Voice notes and receipts*: play voice notes from visits and view or download receipt photos for any family, or download the receipts as a spreadsheet. (Record one as the companion first: **Start visit**, tick *They agreed to be recorded*, **Record**. The browser asks for the microphone.)
 
 **As someone applying to be a companion** (no account needed)

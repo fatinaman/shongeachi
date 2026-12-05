@@ -284,11 +284,11 @@ prototype/
 
 | Route | Contents |
 |---|---|
-| `#/care` | Today's visits and how each family likes things done |
+| `#/care` | On duty: share my location with the office. Today's visits and how each family likes things done |
 | `#/care/visit` | Seven-area checklist, private flag, serious concern, photo consent, a voice note of up to 2 minutes after consent |
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
 
 ## 9. Backend and behaviour
 
@@ -380,6 +380,12 @@ The care manager records a voice note at the end of a visit, after the parents a
 `GET /api/media/<id>` gives the file to someone who may open that family and that kind: voice notes to the family, its care managers, the desk, care lead and office; receipts to the family's owner and members, its care managers, the desk and the office. Anyone else gets "not found". Every opening goes in the audit log. `?download` sends it as a file.
 
 The family plays voice notes on *Visits* and sees the receipt photo on *Money*. The office's **Voice notes and receipts** tab ([`RecordsAdmin.tsx`](prototype/src/components/RecordsAdmin.tsx)) lists every family's, filtered by family, to play, view or download, and downloads the receipts as a spreadsheet.
+
+### Where companions are
+
+A companion turns on **On duty: share my location with the office** in their app ([`CareApp.tsx`](prototype/src/pages/staff/CareApp.tsx)). While the app is open the phone sends its position every 3 minutes (`POST /api/location`), rounded to about 10 metres; only the latest is kept, in `locations` (migration 7). Turning it off deletes it. If the browser refuses location, sharing stops and the app says why.
+
+Only the administrator sees the map, at the top of *Office* → *Companions* ([`CompanionMap.tsx`](prototype/src/components/CompanionMap.tsx)): OpenStreetMap tiles through Leaflet, each companion as a named dot (grey when nothing has come for 15 minutes) with their tag, load and when they were last seen, and each family's area as an amber dot. The list under the map says the same in words. With the capacity bars in the companion list, it is how the office places a new family with someone nearby who has room.
 
 ## 9b. Bangla
 
@@ -560,5 +566,7 @@ Noticed and left as it is:
 
 - On a phone, "Confirm it was done" sits below the price and progress, so it takes some scrolling.
 - Phone call buttons only show a message; nothing is dialled.
+- The map uses OpenStreetMap's own tile servers, which are for light use. A live service with many office users should use a paid tile provider.
+- A phone sends its position only while the app is open; browsers stop it in the background. A native app would be needed for sharing with the screen off.
 - A booking is for two parents in the same home. A family caring for one parent, or parents in two homes, books through the desk for now.
 

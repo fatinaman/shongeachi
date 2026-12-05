@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Bookings } from "../../components/BookingAdmin";
 import { Applications, CompanionList } from "../../components/CompanionAdmin";
+import { CompanionMap } from "../../components/CompanionMap";
 import { Records } from "../../components/RecordsAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
 import { FamilyAccounts } from "../../components/FamilyAccounts";
@@ -232,6 +233,7 @@ export function Office() {
             </>
           ) : (
             <>
+              <CompanionMap />
               <Applications />
               <CompanionList />
             </>

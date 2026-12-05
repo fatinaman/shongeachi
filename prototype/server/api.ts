@@ -9,6 +9,7 @@
   POST /api/auth/verify               the 6-digit code
   POST /api/auth/link, link/verify    passwordless: a one-time sign-in link by email
   POST /api/account/password, update  your own password, name and username
+  POST /api/location, location/stop   a companion on duty shares where they are, or stops
   POST /api/auth/logout               sign out
   GET  /api/card/<token>              public emergency page, logged
   POST /api/leads                     public joining request
@@ -31,6 +32,7 @@ import { ACTIONS, documentFile, OFFICE_ACTIONS, setDemoCheck, type User } from "
 import { sha, USERS, type Store } from "./db.ts";
 import { readDocument, type ReaderConfig } from "./documents.ts";
 import { mediaFile } from "./media.ts";
+import { shareLocation, stopSharing } from "./locations.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
 import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
 import { addApplication, freeUsername, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
@@ -352,6 +354,19 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       return fresh();
     }
 
+    // A companion on duty shares where they are; turning it off deletes it.
+    if (path === "/location") {
+      const who = need("carer");
+      limit(`location:${who.id}`, 10);
+      await shareLocation(store, who.id, input, await nowOf(family));
+      return fresh();
+    }
+    if (path === "/location/stop") {
+      const who = need("carer");
+      await stopSharing(store, who.id);
+      await store.audit(await nowOf(family), who.name, "Stopped sharing their location");
+      return fresh();
+    }
     if (path === "/account/update") {
       const who = need();
       const name = text(input.name, 80, "Enter your full name.");

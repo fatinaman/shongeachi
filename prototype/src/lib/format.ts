@@ -30,6 +30,9 @@ export function dhakaStamp(stamp: string): Date {
   return atDhaka(d, t ?? "00:00");
 }
 
+/** Whole minutes from one Dhaka stamp to a later one; 0 if it isn't later. */
+export const minutesBetween = (from: string, to: string) => Math.max(0, Math.floor((dhakaStamp(to).getTime() - dhakaStamp(from).getTime()) / 60_000));
+
 export function time(d: Date, tz: string = DHAKA): string {
   if (bn()) {
     const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
@@ -48,7 +51,9 @@ export function weekday(d: Date, tz: string = DHAKA, long = false): string {
 
 /** "4 Dec" */
 export function dayMonth(date: string): string {
-  return new Intl.DateTimeFormat(bn() ? "bn-BD" : "en-GB", { timeZone: DHAKA, day: "numeric", month: bn() ? "long" : "short" }).format(atDhaka(date.slice(0, 10), "12:00"));
+  return new Intl.DateTimeFormat(bn() ? "bn-BD" : "en-GB", { timeZone: DHAKA, day: "numeric", month: bn() ? "long" : "short" }).format(
+    atDhaka(date.slice(0, 10), "12:00"),
+  );
 }
 
 /** "Wed 9 Dec" */

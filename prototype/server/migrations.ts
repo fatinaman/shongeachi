@@ -166,4 +166,12 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX media_family ON media (family_id, at)`,
   ],
+
+  // 7: where companions are while on duty: the latest position only.
+  [
+    `CREATE TABLE locations (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, lat DOUBLE PRECISION NOT NULL, lng DOUBLE PRECISION NOT NULL,
+      accuracy INTEGER NOT NULL, at TEXT NOT NULL
+    )`,
+  ],
 ];

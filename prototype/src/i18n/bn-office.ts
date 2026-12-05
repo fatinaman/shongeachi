@@ -88,5 +88,18 @@ Photo | ছবি
 Download | নামান
 Download the receipt photo: {a} | রসিদের ছবি নামান: {a}
 The receipt photo for {a} | {a}-এর রসিদের ছবি
+Companions on duty | ডিউটিতে থাকা সঙ্গীরা
+Shared from their phones while the app is open | অ্যাপ খোলা থাকলে তাঁদের ফোন থেকে পাঠানো
+Map of Dhaka with companions on duty and families' homes | ডিউটিতে থাকা সঙ্গী আর পরিবারগুলোর বাসাসহ ঢাকার মানচিত্র
+Sharing now | এখন পাঠাচ্ছেন
+Nothing for over {a} minutes | {a} মিনিটের বেশি কিছু আসেনি
+A family's area | একটি পরিবারের এলাকা
+Near {a} | {a}-এর কাছে
+Just now | এইমাত্র
+{a} min ago | {a} মিনিট আগে
+{a} h {b} min ago | {a} ঘণ্টা {b} মিনিট আগে
+Within about {a} m | প্রায় {a} মিটারের মধ্যে
+{a} of 10 parents | ১০ জনের মধ্যে {a} জন বাবা-মা
+Not sharing now: | এখন পাঠাচ্ছেন না:
 The photo your care manager took. Tap it to open it full size. | আপনার কেয়ার ম্যানেজারের তোলা ছবি। পুরো আকারে দেখতে ছবিতে চাপুন।
 `;

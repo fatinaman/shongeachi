@@ -628,3 +628,22 @@ test("the office sees every family's parents, contacts and plan", async () => {
   assert.ok(rahman.members.every((m) => m.contact));
   assert.equal((await state("nadia")).allFamilies.length, 0);
 });
+
+/* ---------- Where companions are ---------- */
+
+test("a companion shares their position while on duty; only the office sees it, and stopping deletes it", async () => {
+  assert.equal((await call("/location", "rumana", { lat: 23.75123456, lng: 90.36789, accuracy: 18 })).status, 200);
+  const office = await state("admin");
+  const rumana = office.positions.find((p) => p.name === "Rumana Akter")!;
+  // Kept to about 10 metres.
+  assert.equal(rumana.lat, 23.7512);
+  assert.equal((await state("rumana")).sharingSince !== "", true);
+  assert.equal((await state("nadia")).positions.length, 0);
+  assert.equal((await state("imran")).positions.length, 0);
+  // Only companions share, with a real position.
+  assert.equal((await call("/location", "nadia", { lat: 23.7, lng: 90.3 })).status, 403);
+  assert.equal((await call("/location", "rumana", { lat: "north", lng: 90.3 })).status, 400);
+  assert.equal((await call("/location/stop", "rumana", {})).status, 200);
+  assert.ok(!(await state("admin")).positions.some((p) => p.name === "Rumana Akter"));
+  assert.equal((await state("rumana")).sharingSince, "");
+});
