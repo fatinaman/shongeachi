@@ -372,7 +372,7 @@ export class Store {
       "SELECT a.family_id, u.id, u.name, a.main, a.since FROM carer_assignments a JOIN users u ON u.id = a.user_id ORDER BY a.main DESC, u.name",
     );
     const settings = await this.all<{ family_id: string; key: string; value: string }>(
-      "SELECT family_id, key, value FROM settings WHERE key IN ('plan', 'cycle')",
+      "SELECT family_id, key, value FROM settings WHERE key IN ('plan', 'cycle', 'medicinesChanged')",
     );
     const setting = <T>(family: string, key: string, fallback: T) => {
       const row = settings.find((s) => s.family_id === family && s.key === key);
@@ -387,6 +387,7 @@ export class Store {
       city: (JSON.parse(f.profile) as FamilyProfile).family.city,
       plan: setting(f.id, "plan", DEFAULT_SETTINGS.plan),
       cycle: setting<Cycle>(f.id, "cycle", "monthly"),
+      medicinesChanged: setting(f.id, "medicinesChanged", ""),
       profile: JSON.parse(f.profile) as FamilyProfile,
       visits: visits.find((v) => v.family_id === f.id)?.n ?? 0,
       lastVisit: visits.find((v) => v.family_id === f.id)?.last ?? "",

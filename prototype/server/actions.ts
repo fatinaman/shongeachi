@@ -280,13 +280,14 @@ export const ACTIONS: Record<string, Action> = {
       const serious = input.serious === true;
       const voice = fileOf(input.voice, "voice");
       await store.run(
-        "INSERT INTO visit_records (family_id, id, saved_at, minutes, serious, answers) VALUES (?,?,?,?,?,?)",
+        "INSERT INTO visit_records (family_id, id, saved_at, minutes, serious, answers, carer) VALUES (?,?,?,?,?,?,?)",
         family,
         `${family}:${clientId}`,
         text(input.savedAt, 16) || now,
         amount(input.minutes || 0),
         serious,
         JSON.stringify(input.answers ?? {}).slice(0, 4000),
+        user.name,
       );
       if (voice)
         await addMedia(store, {
@@ -446,6 +447,8 @@ export const ACTIONS: Record<string, Action> = {
       }
 
       await store.run("DELETE FROM drafts WHERE family_id = ? AND id = ?", family, draft.id);
+      // FR-35: a medicine change means the emergency facts are checked again.
+      if (medicines.length) await store.set(family, "medicinesChanged", today(now));
       await store.audit(now, user.name, `Confirmed ${medicines.length} medicines and ${instructions.length} instructions from a prescription`, family);
       // TC-11: keep a record of what the person changed from what software read.
       for (const m of medicines) {
@@ -632,7 +635,13 @@ export const ACTIONS: Record<string, Action> = {
         return { ...was, name, phone: number, where: text(p.where, 80) };
       };
       if (input.son) next.people.son = person(input.son, next.people.son, "the family contact's phone");
-      if (input.neighbour) next.people.neighbour = person(input.neighbour, next.people.neighbour, "the neighbour's phone");
+      if (input.neighbour) {
+        const was = next.people.neighbour;
+        const neighbour = person(input.neighbour, was, "the neighbour's phone");
+        // FR-29: someone new has not agreed yet; the date is kept while it is the same person.
+        const agreed = (input.neighbour as Input).agreed === true && neighbour.name !== "";
+        next.people.neighbour = { ...neighbour, agreed: agreed ? (was.agreed && was.name === neighbour.name ? was.agreed : today(now)) : "" };
+      }
       if (input.ownerPhone !== undefined) next.people.daughter.phone = phone(input.ownerPhone, next.people.daughter.phone, "your phone");
       if (input.landmark !== undefined) next.landmark = text(input.landmark, 120);
 
@@ -764,6 +773,19 @@ async function familyOf(store: Store, id: unknown) {
 }
 
 export const OFFICE_ACTIONS: Record<string, OfficeAction> = {
+  /** FR-35: the emergency facts were checked with the family; the next check is in 90 days. */
+  "emergency.confirm": {
+    roles: ["lead", "admin"],
+    async run({ store, user, now }, input) {
+      const family = await familyOf(store, input.family);
+      const row = (await store.one<{ profile: string }>("SELECT profile FROM families WHERE id = ?", family.id))!;
+      const profile = JSON.parse(row.profile) as FamilyProfile;
+      const review = new Date(Date.parse(`${today(now)}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10);
+      profile.emergency = { ...profile.emergency, confirmed: today(now), reviewBy: review };
+      await store.run("UPDATE families SET profile = ? WHERE id = ?", JSON.stringify(profile), family.id);
+      await store.audit(now, user.name, `Confirmed the emergency facts of the ${family.name}; next check by ${review}`, family.id);
+    },
+  },
   /** A new family, with its owner's account. An existing family account is linked instead. */
   "family.create": {
     roles: ["admin"],

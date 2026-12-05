@@ -20,7 +20,8 @@ export function VisitList() {
   const { state } = useStore();
   const visitSent = state.records.length > 0;
   const upcoming = VISITS.filter((v) => v.status === "scheduled").sort((a, b) => a.date.localeCompare(b.date));
-  const past = VISITS.filter((v) => v.status !== "scheduled");
+  // Reports the care lead approved come first, then the earlier sample ones.
+  const past = [...state.reports, ...VISITS.filter((v) => v.status !== "scheduled")];
   const voices = state.media.filter((m) => m.kind === "voice");
 
   return (
@@ -71,7 +72,11 @@ export function VisitList() {
                   <p className="text-sm text-mauve">
                     {v.carer}. Backup: {PEOPLE.backup.name}.
                   </p>
-                  {visitSent && v.date === TODAY && <p className="text-sm font-semibold">Visit done. The report is being checked.</p>}
+                  {visitSent && v.date === TODAY && (
+                    <p className="text-sm font-semibold">
+                      {state.reports.some((r) => r.date === TODAY) ? "Visit done. The report is under Reports." : "Visit done. The report is being checked."}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>
@@ -98,12 +103,14 @@ export function VisitList() {
 export function VisitReport() {
   const { id } = useParams();
   const { state, toast } = useStore();
-  const visit = VISITS.find((v) => v.id === id && v.status === "done");
+  const visit = [...state.reports, ...VISITS].find((v) => v.id === id && v.status === "done");
 
   if (!visit) {
     return <PageHeader title="We can't find that report" back={{ to: "/family/visits", label: "All visits" }} />;
   }
   const linked = state.items.filter((i) => visit.linked?.includes(i.id));
+  // A report the care lead approved in this app (the others are the sample's).
+  const approved = /^r\d+$/.test(visit.id);
 
   return (
     <>
@@ -128,7 +135,7 @@ export function VisitReport() {
             </Panel>
           )}
 
-          {visit.summary && !visit.checklist && (
+          {visit.summary && (!visit.checklist || approved) && (
             <Panel className="p-4 sm:p-6">
               <p>{visit.summary}</p>
             </Panel>
@@ -141,7 +148,13 @@ export function VisitReport() {
                 {visit.checklist.map((row) => (
                   <div key={row.area} className="grid grid-cols-1 gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-start sm:px-6">
                     <dt className="font-semibold">{row.area}</dt>
-                    <dd className="text-sm sm:pt-0.5">{row.rating === "private" ? "Amma asked us not to share this. The care lead can see it." : row.note}</dd>
+                    <dd className="text-sm sm:pt-0.5">
+                      {row.rating === "private"
+                        ? approved
+                          ? "They asked us to keep this private."
+                          : "Amma asked us not to share this. The care lead can see it."
+                        : row.note}
+                    </dd>
                     <dd>
                       <Status tone={RATING[row.rating].tone}>{RATING[row.rating].label}</Status>
                     </dd>
@@ -164,6 +177,12 @@ export function VisitReport() {
         </div>
 
         <div className="space-y-4">
+          {visit.audio && (
+            <Panel className="p-4 sm:p-5">
+              <h2 className="display mb-3 text-lg">Voice note</h2>
+              <audio controls preload="none" src={`/api/media/${visit.audio}`} className="w-full" aria-label={`Voice note: ${visit.carer}`} />
+            </Panel>
+          )}
           {visit.voice && (
             <Panel className="p-4 sm:p-5">
               <h2 className="display mb-3 text-lg">Voice note</h2>

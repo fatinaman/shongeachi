@@ -183,4 +183,10 @@ export const MIGRATIONS: string[][] = [
       decided_at TEXT NOT NULL DEFAULT '', decided_by TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT ''
     )`,
   ],
+
+  // 9: visit reports. Who made the visit, and the care lead's approval with a line for the family.
+  [
+    `ALTER TABLE visit_records ADD COLUMN carer TEXT NOT NULL DEFAULT '', ADD COLUMN approved_by TEXT NOT NULL DEFAULT '',
+      ADD COLUMN approved_at TEXT NOT NULL DEFAULT '', ADD COLUMN summary TEXT NOT NULL DEFAULT ''`,
+  ],
 ];

@@ -5,19 +5,26 @@
 import type { CareItem, FamilyProfile, LedgerLine } from "./types.ts";
 
 export const CHOWDHURY: FamilyProfile = {
-  family: {
-    name: "Chowdhury family",
-    owner: "Farhan Chowdhury",
-    city: "London",
-    home: "Flat 5A, Road 27, Dhanmondi, Dhaka (sample address)",
-  },
+  family: { name: "Chowdhury family", owner: "Farhan Chowdhury", city: "London", home: "Flat 5A, Road 27, Dhanmondi, Dhaka (sample address)" },
   people: {
-    manager: { name: "Rumana Akter", role: "Care manager", since: "With your family since September", checks: "ID and two references checked. Police verification received.", phone: "+880 1X00 000 101" },
-    backup: { name: "Shahana Parvin", role: "Backup care manager", since: "Covers when Rumana is away", checks: "ID and two references checked.", phone: "+880 1X00 000 102" },
+    manager: {
+      name: "Rumana Akter",
+      role: "Care manager",
+      since: "With your family since September",
+      checks: "ID and two references checked. Police verification received.",
+      phone: "+880 1X00 000 101",
+    },
+    backup: {
+      name: "Shahana Parvin",
+      role: "Backup care manager",
+      since: "Covers when Rumana is away",
+      checks: "ID and two references checked.",
+      phone: "+880 1X00 000 102",
+    },
     caller: { name: "Farida Yasmin", role: "Companion caller", since: "Calls every Monday", checks: "ID and references checked.", phone: "+880 1X00 000 103" },
     lead: { name: "Nasrin Sultana", role: "Care lead (nurse)", since: "Reviews concerns and medicine lists", checks: "", phone: "+880 1X00 000 104" },
     desk: { name: "Shongeachi desk", phone: "+880 1X00 000 100" },
-    neighbour: { name: "Kamal Hossain", where: "Flat 5B, same building", phone: "+880 1X00 000 305" },
+    neighbour: { name: "Kamal Hossain", where: "Flat 5B, same building", phone: "+880 1X00 000 305", agreed: "2026-11-10" },
     daughter: { name: "Farhan Chowdhury", where: "Son, London", phone: "+44 20 7946 0321" },
     son: { name: "Mitu Chowdhury", where: "Daughter, Chattogram", phone: "+880 1X00 000 410" },
   },
@@ -49,7 +56,13 @@ export const CHOWDHURY: FamilyProfile = {
       allergies: [],
       medicines: [
         { name: "Losartan 50 mg", dose: "1 tablet", timing: "Morning", source: "Prescription, 2 Nov", confirmedBy: "Nasrin Sultana" },
-        { name: "Levodopa with carbidopa 100/25 mg", dose: "1 tablet", timing: "Three times a day", source: "Prescription, 2 Nov", confirmedBy: "Nasrin Sultana" },
+        {
+          name: "Levodopa with carbidopa 100/25 mg",
+          dose: "1 tablet",
+          timing: "Three times a day",
+          source: "Prescription, 2 Nov",
+          confirmedBy: "Nasrin Sultana",
+        },
       ],
       instructions: ["Walk beside him on the stairs", "He likes to talk about cricket"],
       nextCompanionCall: "Monday 7 Dec",
@@ -67,12 +80,28 @@ export const CHOWDHURY: FamilyProfile = {
   },
   visits: [
     { id: "c-dec11", date: "2026-12-11", time: "16:30", carer: "Rumana Akter", status: "scheduled" },
-    { id: "c-dec04", date: "2026-12-04", time: "08:30", carer: "Rumana Akter", status: "done", minutes: 50, sentAt: "2026-12-04T09:40", summary: "Both well. Amma's eye appointment is booked for next week." },
-    { id: "c-nov27", date: "2026-11-27", time: "16:30", carer: "Rumana Akter", status: "done", minutes: 60, sentAt: "2026-11-27T18:00", summary: "A quiet week. Abba walked to the mosque and back with help." },
+    {
+      id: "c-dec04",
+      date: "2026-12-04",
+      time: "08:30",
+      carer: "Rumana Akter",
+      status: "done",
+      minutes: 50,
+      sentAt: "2026-12-04T09:40",
+      summary: "Both well. Amma's eye appointment is booked for next week.",
+    },
+    {
+      id: "c-nov27",
+      date: "2026-11-27",
+      time: "16:30",
+      carer: "Rumana Akter",
+      status: "done",
+      minutes: 60,
+      sentAt: "2026-11-27T18:00",
+      summary: "A quiet week. Abba walked to the mosque and back with help.",
+    },
   ],
-  checkExceptions: {
-    "2026-11-15": { state: "missed", note: "She was at her daughter's. Mitu confirmed by phone at 9:40." },
-  },
+  checkExceptions: { "2026-11-15": { state: "missed", note: "She was at her daughter's. Mitu confirmed by phone at 9:40." } },
   checkTimes: ["8:10", "8:02", "8:15", "7:58", "8:20", "8:05", "8:12"],
 };
 
@@ -120,5 +149,14 @@ export const CHOWDHURY_ITEMS: CareItem[] = [
 ];
 
 export const CHOWDHURY_LEDGER: LedgerLine[] = [
-  { id: "c-l1", date: "2026-11-20", what: "November medicines", elder: "amma", vendorCost: 1640, fee: 0, approvedBy: "Within limit", noReceipt: "Receipt photo attached." },
+  {
+    id: "c-l1",
+    date: "2026-11-20",
+    what: "November medicines",
+    elder: "amma",
+    vendorCost: 1640,
+    fee: 0,
+    approvedBy: "Within limit",
+    noReceipt: "Receipt photo attached.",
+  },
 ];

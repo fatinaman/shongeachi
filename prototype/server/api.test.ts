@@ -13,6 +13,7 @@ import type { ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
 import { postgres, SAMPLE_PASSWORD, Store, type Driver } from "./db.ts";
 import { MIGRATIONS } from "./migrations.ts";
+import { markOverdue } from "./overdue.ts";
 
 /** PGlite in the shape the store expects. */
 function pglite(): Driver {
@@ -732,4 +733,81 @@ test("the administrator keeps the rest of a companion's record", async () => {
   assert.deepEqual(changed.profile.skills, ["First aid"]);
   assert.equal((await act("admin", "carer.update", { ...input, level: "master" })).status, 400);
   assert.ok((await state("admin")).audit.some((a) => a.what.startsWith(`Changed ${shahana.name}'s record`)));
+});
+
+/* ---------- Visit reports ---------- */
+
+test("a visit reaches the family only after the care lead approves it, without private notes", async () => {
+  const answers = {
+    food: { answer: "fine", note: "", private: false },
+    mood: { answer: "watch", note: "Quieter than usual", private: false },
+    money: { answer: "concern", note: "", private: true },
+  };
+  assert.equal((await act("rumana", "visit.save", { clientId: "r-test-1", savedAt: "2026-12-04T11:40", minutes: 70, answers })).status, 200);
+  assert.equal((await state("nadia")).reports.length, 0);
+  const waiting = (await state("nasrin")).reportsToCheck.find((r) => r.id === "rahman:r-test-1")!;
+  assert.equal(waiting.carer, "Rumana Akter");
+  assert.equal(waiting.checklist.find((c) => c.area === "Money worries")!.rating, "private");
+  // Only the care lead approves, and with a line for the family.
+  assert.equal((await act("nadia", "report.approve", { id: waiting.id, summary: "x" })).status, 403);
+  assert.equal((await act("admin", "report.approve", { id: waiting.id, summary: "x" })).status, 403);
+  assert.equal((await act("nasrin", "report.approve", { id: waiting.id })).status, 400);
+  assert.equal((await act("nasrin", "report.approve", { id: waiting.id, summary: "A good visit. Amma was a little quiet." })).status, 200);
+  assert.equal((await act("nasrin", "report.approve", { id: waiting.id, summary: "again" })).status, 409);
+  const [report] = (await state("nadia")).reports;
+  assert.equal(report.summary, "A good visit. Amma was a little quiet.");
+  assert.equal(report.minutes, 70);
+  assert.equal(report.checklist!.find((c) => c.area === "Mood")!.note, "Quieter than usual");
+  assert.equal(report.checklist!.find((c) => c.area === "Money worries")!.note, "");
+  // Another family does not see it, nor does the care manager's state carry family reports.
+  assert.equal((await state("farhan")).reports.length, 0);
+  assert.equal(
+    (await state("nasrin")).reportsToCheck.some((r) => r.id === waiting.id),
+    false,
+  );
+});
+
+/* ---------- Overdue ---------- */
+
+test("a late care item is marked overdue on its own, and the family is told", async () => {
+  const sent: string[] = [];
+  // The Chowdhurys' stair rail is due on 8 December, the Rahmans' eye check-up on 10 December.
+  assert.equal(await markOverdue(store, "2026-12-08T09:00", (to) => sent.push(to)), 0);
+  assert.equal(await markOverdue(store, "2026-12-11T09:00", (to) => sent.push(to)), 2);
+  const eye = await item("eye");
+  assert.equal(eye.state, "overdue");
+  assert.ok(eye.history.at(-1)!.what.startsWith("Marked overdue"));
+  assert.ok(sent.includes("nadia@example.com") && sent.includes("tanvir@example.com") && sent.includes("farhan@example.com"));
+  assert.ok(!sent.includes("shirin@example.com"));
+  // Once only.
+  assert.equal(await markOverdue(store, "2026-12-12T09:00"), 0);
+});
+
+test("the emergency facts are checked again after a medicine changes, and every 90 days", async () => {
+  const rahman = async () => (await state("admin")).allFamilies.find((f) => f.id === "rahman")!;
+  assert.equal((await rahman()).medicinesChanged, "");
+  const medicine = { name: "Omeprazole 20 mg", dose: "1 capsule", timing: "Morning", duration: "14 days", written: "1+0+0" };
+  await act("nadia", "draft.create", { elder: "abba", date: "2026-12-03", medicines: [medicine], instructions: [] });
+  const draft = (await state("nasrin")).drafts.at(-1)!;
+  assert.equal((await act("nasrin", "draft.confirm", { id: draft.id, medicines: [medicine], instructions: [], checked: true })).status, 200);
+  const changed = await rahman();
+  assert.ok(changed.medicinesChanged > changed.profile.emergency.confirmed);
+  assert.equal((await act("nadia", "emergency.confirm", { family: "rahman" })).status, 403);
+  assert.equal((await act("admin", "emergency.confirm", { family: "rahman" })).status, 200);
+  const { confirmed, reviewBy } = (await rahman()).profile.emergency;
+  assert.equal(confirmed, changed.medicinesChanged);
+  assert.equal(Date.parse(reviewBy) - Date.parse(confirmed), 90 * 86_400_000);
+});
+
+test("a neighbour is in the morning-call plan only once they agreed, and a new neighbour must agree again", async () => {
+  const neighbour = async () => (await state("nadia")).profile!.people.neighbour;
+  assert.equal((await neighbour()).agreed, "2026-10-02");
+  // The same person, still agreed: the date stays.
+  await act("nadia", "profile.update", { neighbour: { name: "Selina Haque", phone: "+880 1X00 000 205", where: "Flat 3B", agreed: true } });
+  assert.equal((await neighbour()).agreed, "2026-10-02");
+  // Someone new: agreed today, or not at all.
+  await act("nadia", "profile.update", { neighbour: { name: "Rafiq Ahmed", phone: "01711-000111", where: "Flat 2A" } });
+  assert.equal((await neighbour()).agreed, "");
+  await act("nadia", "profile.update", { neighbour: { name: "Rafiq Ahmed", phone: "01711-000111", where: "Flat 2A", agreed: true } });
+  assert.equal((await neighbour()).agreed, "2026-12-04");
 });

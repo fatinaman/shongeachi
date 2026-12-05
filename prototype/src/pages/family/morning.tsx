@@ -13,11 +13,21 @@ export function useAmmaCheck(): { tone: Tone; title: string; detail: string; lab
     case "received":
       return { tone: "ok", label: "Received", title: `Amma called at ${at("07:52")}`, detail: "Her missed call came in before the 9:00 deadline." };
     case "waiting":
-      return { tone: "wait", label: "Not yet", title: "Amma has not called yet", detail: "That is normal at this hour. Deadline 9:00, then 30 minutes of grace." };
+      return {
+        tone: "wait",
+        label: "Not yet",
+        title: "Amma has not called yet",
+        detail: "That is normal at this hour. Deadline 9:00, then 30 minutes of grace.",
+      };
     case "missed":
       return closed
         ? { tone: "ok", label: "Resolved", title: "Missed call, followed up", detail: closed }
-        : { tone: "late", label: "No call", title: "No call from Amma this morning", detail: "We are following up now. This does not yet mean something is wrong." };
+        : {
+            tone: "late",
+            label: "No call",
+            title: "No call from Amma this morning",
+            detail: "We are following up now. This does not yet mean something is wrong.",
+          };
     case "unknown":
       return {
         tone: "unknown",
@@ -33,8 +43,15 @@ const first = (name: string) => name.split(" ")[0];
 /** The steps after a missed call, with the open family's own people. */
 export const followUp = () => [
   { key: "reminder", time: "09:31", who: "Reminder call to Amma", result: "No answer" },
-  { key: "neighbour", time: "09:36", who: `Asked ${PEOPLE.neighbour.name} to look in`, result: "Waiting for her" },
-  { key: "family", time: "09:40", who: `Told you and ${first(PEOPLE.son.name)}`, staffWho: `Told ${first(PEOPLE.daughter.name)} and ${first(PEOPLE.son.name)}`, result: "Sent on WhatsApp and SMS" },
+  // FR-29: only a neighbour who agreed is asked.
+  ...(PEOPLE.neighbour.agreed ? [{ key: "neighbour", time: "09:36", who: `Asked ${PEOPLE.neighbour.name} to look in`, result: "Waiting for them" }] : []),
+  {
+    key: "family",
+    time: "09:40",
+    who: `Told you and ${first(PEOPLE.son.name)}`,
+    staffWho: `Told ${first(PEOPLE.daughter.name)} and ${first(PEOPLE.son.name)}`,
+    result: "Sent on WhatsApp and SMS",
+  },
   { key: "desk", time: "09:45", who: "Desk (Imran) took over", result: "Staying on it until closed" },
 ];
 
@@ -52,9 +69,11 @@ export function MissedAlert() {
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button onClick={() => toast(`In the live service this calls ${PEOPLE.neighbour.name} on ${PEOPLE.neighbour.phone}.`)}>
-          <Phone aria-hidden className="size-4" /> {`Call ${first(PEOPLE.neighbour.name)} next door`}
-        </Button>
+        {PEOPLE.neighbour.phone && (
+          <Button onClick={() => toast(`In the live service this calls ${PEOPLE.neighbour.name} on ${PEOPLE.neighbour.phone}.`)}>
+            <Phone aria-hidden className="size-4" /> {`Call ${first(PEOPLE.neighbour.name)} next door`}
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => toast("In the live service this calls Amma's phone.")}>
           Call Amma
         </Button>
@@ -79,7 +98,9 @@ export function MissedAlert() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 border-t border-line pt-3 text-sm text-mauve">Abba has no morning call by his own choice, so we are not reading anything into his silence.</p>
+      <p className="mt-3 border-t border-line pt-3 text-sm text-mauve">
+        Abba has no morning call by his own choice, so we are not reading anything into his silence.
+      </p>
       <NotEmergency className="mt-2" />
     </Panel>
   );

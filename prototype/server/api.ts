@@ -37,6 +37,8 @@ import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, t
 import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
 import { addApplication, freeUsername, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
 import { REQUEST_ACTIONS } from "./requests.ts";
+import { REPORT_ACTIONS } from "./reports.ts";
+import { markOverdue } from "./overdue.ts";
 import { addBooking, BOOKING_ACTIONS, readBooking } from "./booking.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
@@ -54,7 +56,7 @@ export interface ApiOptions {
 
 const COOKIE = "sh_session";
 /** Changes to the service as a whole, made from the office. */
-const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS, ...BOOKING_ACTIONS, ...REQUEST_ACTIONS };
+const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS, ...BOOKING_ACTIONS, ...REQUEST_ACTIONS, ...REPORT_ACTIONS };
 const MINUTE = 60_000;
 /** NFR-15: staff are signed out after 30 minutes idle. Families stay for a week. */
 const idleLimit = (role: Role) => (FAMILY_ROLES.includes(role) ? 7 * 24 * 60 * MINUTE : 30 * MINUTE);
@@ -178,8 +180,19 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     return first ? (await store.profile(first.id)).people.desk.phone : "";
   }
 
+  /** FR-14: late care items are marked overdue, checked at most every 10 minutes. */
+  let overdueChecked = 0;
+  async function checkOverdue() {
+    if (Date.now() - overdueChecked < 10 * MINUTE) return;
+    overdueChecked = Date.now();
+    await markOverdue(store, await nowOf(null), (to, subject, body) => void sendMail(mail, to, subject, body)).catch((error: Error) =>
+      console.error("[overdue]", error.message),
+    );
+  }
+
   async function route(req: IncomingMessage, res: ServerResponse, path: string) {
     checkSource(req, publicUrl);
+    await checkOverdue();
     const from = clientIp(req, trustProxy);
     const session = await sessionUser(req);
     let user: User | null = session && { id: session.id, name: session.name, role: session.role, title: session.title };

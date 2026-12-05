@@ -177,7 +177,10 @@ export function CheckInPage() {
             <ol className="mt-3 space-y-3">
               {[
                 ["A reminder call to Amma", "Automated, in Bangla"],
-                [PEOPLE.neighbour.name, "Flat 3B. She agreed on 2 October to look in."],
+                // FR-29: a neighbour only if they agreed.
+                ...(PEOPLE.neighbour.agreed
+                  ? [[PEOPLE.neighbour.name, `${PEOPLE.neighbour.where}. Agreed on ${dayMonth(PEOPLE.neighbour.agreed)} to look in.`]]
+                  : []),
                 [`You and ${PEOPLE.son.name.split(" ")[0]}`, "WhatsApp and SMS"],
                 ["Our desk", "A person stays on it until it is closed"],
               ].map(([who, how], i) => (

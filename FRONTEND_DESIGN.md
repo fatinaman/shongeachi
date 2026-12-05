@@ -271,7 +271,7 @@ prototype/
 |---|---|
 | `#/family` | Before the office confirms a booking: the booking and what happens next. Before the first visit: the first visit and what starts after it. Then: morning status or alert, "Needs you", day line, last visit, next visit, people, hours used |
 | `#/family/care`, `#/family/care/:id` | Needs you, Under way, Closed; ask for help; approve or decline; progress, proof, history |
-| `#/family/visits`, `#/family/visits/:id` | Upcoming, reports, missed visit; the care manager's words, checklist, voice note, photo |
+| `#/family/visits`, `#/family/visits/:id` | Upcoming, reports (the care lead's line, the checklist and the voice note, once approved), missed visit |
 | `#/family/money` | Waiting and approved amounts, monthly statement, receipts, a spending limit for each parent |
 | `#/family/health`, `#/family/health/summary/:elder` | Allergies, conditions, medicines, questions, documents; printable one-page summary |
 | `#/family/checkin` | Month calendar, follow-up order, deadline and days, pauses |
@@ -290,7 +290,7 @@ prototype/
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
 | `#/care/profile` | Their tags and load, their families, everything the office keeps about them (personal and work), a request to change their phone number, and their name, username and password |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, phone numbers they asked to change, applications, checks, approval, tags, load, and each one's record to edit), plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, phone numbers they asked to change, applications, checks, approval, tags, load, and each one's record to edit), plans, medicine drafts to confirm, visit reports to approve (care lead), invoices, audit log. The overview also flags emergency facts to re-check |
 
 ## 9. Backend and behaviour
 
@@ -488,38 +488,54 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 | UI-04 emergency page, bilingual, call buttons | `#/e/…` | Shown |
 | UI-05 card type at least 14pt, pictures | Emergency card | Shown on screen (small version label excepted); not test-printed |
 | UI-06 never colour alone | `Status` | Shown |
+| FR-01 family account | Book a visit | **Working**: booking makes the owner's account with a password. The email is proven by the emailed code at each later password sign-in, or by a sign-in link; it is not checked at the moment of booking |
 | FR-02 invite members with roles | Settings | Shown |
 | FR-04 to 07 consent and privacy | Settings, visit report, visit form | Shown |
 | FR-09 second sign-in factor | Sign in | **Yes** for password sign in: owners and staff type a code emailed to them. A one-time email link counts as one factor (the email account) |
 | FR-10 to 13 care items, states, one owner, limit | Care, store | Shown |
-| FR-14 automatic overdue | Care | Sample item only, not automatic |
+| FR-14 automatic overdue | Care, [`overdue.ts`](prototype/server/overdue.ts) | **Working**: an approved, paid or arranged item past its date is marked overdue (checked at most every 10 minutes), with a history line, and the owner and members are emailed |
 | FR-15, 16 evidence and verification | Care items, care detail | Shown |
 | FR-18 refusal shown | Care items | Shown |
 | FR-19, 25 deadline, days, pauses | Morning call | Shown |
 | FR-22 to 24 escalation, record, close | Today, Desk | Shown, simulated timing |
 | FR-26 telephony down means unknown | Demo: Phone service down | Shown |
 | FR-28 level 1 silence not monitored | Today, Morning call | Shown |
-| FR-30 to 35 emergency profile, card, QR, view log, revoke, re-confirm date | Card, emergency page | Shown; no reminders sent |
+| FR-29 neighbour only if they agreed | Family profile, Morning call, Desk | **Working**: the day the neighbour agreed is kept; without it the neighbour step is left out of the follow-up. A new neighbour has to agree again |
+| FR-30 to 34 emergency profile, card, QR, view log, revoke | Card, emergency page | Shown |
+| FR-35 re-confirm every 90 days and after a medicine change | Office overview and accounts | **Working**: families are flagged two weeks before the date, when never confirmed, or when a confirmed medicine changed since; **Checked with the family today** sets the next date. Shown to the office, not sent as a message |
 | FR-37 limit per parent | Money | Shown |
 | FR-38 to 42 quote, approval record, receipts, advances, ledger | Care, Money, Expense | Shown |
 | FR-44 upload documents | Health | Working: filed documents are stored and opened with sign-in |
 | FR-45 to 49 medicines, drafts, confirmation, summary, questions | Health, Office | Working in the demo with real reading; no stop date on short courses |
 | FR-50 visits with primary and backup | Visits | Sample schedule, no scheduling screen |
 | FR-51 to 53 visit form, offline, serious concern | Care manager app, Desk | Shown |
-| FR-54 approved report to family | Visit report | Sample reports; a new visit does not create one |
+| FR-54 approved report to family | Care manager app, Office → Visit reports, family Visits | **Working**: a saved visit waits for the care lead, who adds a line for the family and approves it; the family then sees it with the checklist and voice note. Notes the parents kept private are never sent |
 | FR-55 to 57 requests, hours, missed visit | Care, Today, Visits | Shown |
 | FR-58 to 60 plans, invoices, changes | Plan and billing, Office | Shown; bereavement is described in text |
 | FR-61, 62 grace period, manual payment | Office | Sample rows only |
 | FR-63, 65 channels, complaints | Settings | Shown |
+| FR-64 retry failed notifications | [`mail.ts`](prototype/server/mail.ts) | **Partly**: an email that fails is tried three times. There is no second channel (SMS, WhatsApp) to fall back to yet |
 | FR-66 audit record | Office | Working: append-only, shown to the administrator |
 | FR-67, 68 export, deletion request | Settings | Sample export file; request button |
 | BR-01, 03 to 05, 08 to 10 billing and money rules | Plan, Money, Expense | Shown |
 | BR-02, 06, 07, 11, 12 hours, bereavement, failed payment, no PINs or cards, dementia | Today, Plan, Office, Care manager app, website | Described in text only |
 | NFR-21 not emergency monitoring | `NotEmergency` | Shown |
 
-**Now built:** FR-03 elder registration and the owner's account (office, Add a family), FR-08 access limited to assigned families.
+**Now built:** FR-03 elder registration and the owner's account (office, Add a family, or booking), FR-08 access limited to assigned families.
 
-**Not in the prototype:** FR-01 self sign-up and inviting members by email, FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-29 beyond a line saying the neighbour agreed, FR-36 drills, FR-43 split invoices, FR-64 retrying notifications.
+**Not in the prototype:** inviting members by email (FR-02 records the invitation only), FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-36 drills, FR-43 split invoices, a second channel for failed notifications (FR-64), and a scheduling screen for visits after the first (FR-50: the office sets the first visit when it confirms a booking).
+
+### How the parts connect (Fixes.md, section 10)
+
+Each link below is exercised by a server test in [`api.test.ts`](prototype/server/api.test.ts) and was walked in the browser:
+
+- **Sign-in and profiles.** One account table for every role; the family's profile page and the companion's profile read the same records the office edits. A companion's phone number changes only through the office, and families see the new number at once.
+- **Booking, family and parents.** A booking makes the owner's account, then on confirmation the family with both parents, the plan and billing cycle chosen, the main and backup care managers and the first visit.
+- **Recruitment, assignment and capacity.** An approved applicant becomes a companion with a level tag; the office assigns them only within 10 parents and, for specialised needs, only if trained; the map and the load bars use the same links.
+- **Plans and service.** The plan chosen when booking is the family's plan; *Plan and billing* and the family profile show it; changes follow the plan rules.
+- **Visits to reports.** The companion's visit (offline-safe) goes to the care lead, then to the family as a report; a serious concern reaches the desk.
+- **Prescriptions.** Software reads a page (warning about handwriting); only the care lead's confirmation makes medicines active, and that confirmation flags the emergency facts for re-checking.
+- **Monitoring.** The office overview counts what is waiting: bookings, applications, phone changes, emergency facts, overdue items on each family's page, and the audit log records every change.
 
 ## 14. Before this could be real
 

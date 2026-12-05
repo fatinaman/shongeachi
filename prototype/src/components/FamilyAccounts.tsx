@@ -14,6 +14,53 @@ import { Button, cx, Field, inputClass, PanelHeader } from "./ui";
 
 const LINK = "inline-flex min-h-8 items-center text-xs font-semibold text-plum underline underline-offset-4 hover:text-ink";
 
+/**
+  FR-35: why a family's emergency facts need checking with them now, or "" when they don't:
+  never confirmed, the 90-day date is within two weeks, or a medicine changed since.
+*/
+export function emergencyDue(f: Pick<FamilyAdmin, "profile" | "medicinesChanged">, today: string) {
+  const { confirmed, reviewBy } = f.profile.emergency;
+  if (!confirmed) return "Not confirmed with the family yet";
+  if (f.medicinesChanged > confirmed) return `A medicine changed on ${dayMonth(f.medicinesChanged)}`;
+  const soon = new Date(Date.parse(`${today}T00:00:00Z`) + 14 * 86_400_000).toISOString().slice(0, 10);
+  if (reviewBy && reviewBy <= soon) return reviewBy < today ? `Check was due on ${dayMonth(reviewBy)}` : `Check by ${dayMonth(reviewBy)}`;
+  return "";
+}
+
+function EmergencyCheck({ family }: { family: FamilyAdmin }) {
+  const { act, toast, nowStamp } = useStore();
+  const [busy, setBusy] = useState(false);
+  const due = emergencyDue(family, nowStamp.slice(0, 10));
+  const { confirmed, reviewBy } = family.profile.emergency;
+  return (
+    <div className={cx("flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:col-span-3", due && "font-semibold text-amber-ink")}>
+      <span>
+        <span>Emergency facts:</span>{" "}
+        {confirmed ? <span>{`confirmed ${dayMonth(confirmed)}, next check by ${dayMonth(reviewBy)}`}</span> : <span>not confirmed yet</span>}
+        {due && (
+          <>
+            . <span>{due}</span>
+          </>
+        )}
+      </span>
+      {due && (
+        <button
+          type="button"
+          className={LINK}
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            if (await act("emergency.confirm", { family: family.id })) toast("Recorded. The next check is in 90 days.");
+            setBusy(false);
+          }}
+        >
+          Checked with the family today
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Companions({ family }: { family: FamilyAdmin }) {
   const { state, act } = useStore();
   const [adding, setAdding] = useState("");
@@ -189,6 +236,7 @@ export function FamilyAccounts() {
               </ul>
             </div>
             <Companions family={f} />
+            <EmergencyCheck family={f} />
             <details className="md:col-span-3">
               <summary className="inline-flex min-h-9 cursor-pointer items-center text-sm font-semibold text-plum underline underline-offset-4">
                 Parents, home and emergency plan

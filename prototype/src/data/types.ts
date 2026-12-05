@@ -132,6 +132,21 @@ export interface Visit {
   photo?: string;
   linked?: string[];
   note?: string;
+  /** A recorded voice note, opened at /api/media/<id>. */
+  audio?: string;
+}
+
+/** A visit record waiting for the care lead before the family sees it (FR-54). */
+export interface ReportToCheck {
+  id: string;
+  familyId: string;
+  family: string;
+  carer: string;
+  savedAt: string;
+  minutes: number;
+  serious: boolean;
+  checklist: ChecklistRow[];
+  audio?: string;
 }
 
 export type CheckState = "received" | "waiting" | "missed" | "unknown";
@@ -290,7 +305,8 @@ export interface FamilyProfile {
     caller: Staff;
     lead: Staff;
     desk: Contact;
-    neighbour: Contact & { where: string };
+    /** FR-29: called after a missed morning call only if they agreed; `agreed` is the day they did, or "". */
+    neighbour: Contact & { where: string; agreed?: string };
     daughter: Contact & { where: string };
     son: Contact & { where: string };
   };
@@ -338,6 +354,8 @@ export interface FamilyAdmin {
   /** Visits recorded by care managers, and the last one. */
   visits: number;
   lastVisit: string;
+  /** The day a medicine last changed, or "". The emergency facts are checked again after it (FR-35). */
+  medicinesChanged: string;
 }
 
 /** For the office: a companion with their record and the families they serve. */
@@ -377,6 +395,10 @@ export interface ServerState {
   carers: CarerAdmin[];
   /** A companion: their own record. */
   me: CarerAdmin | null;
+  /** Approved visit reports of the open family, for its own people. */
+  reports: Visit[];
+  /** Care lead: visit records waiting to be approved for the family. */
+  reportsToCheck: ReportToCheck[];
   /** Phone number requests: the office sees all, a companion their own. */
   requests: StaffRequest[];
   /** Office only: people applying to be companions. */

@@ -201,7 +201,7 @@ export async function profileFromBooking(store: Store, d: BookingData): Promise<
       caller: service?.caller ?? staff("Companion caller"),
       lead: service?.lead ?? staff("Care lead (nurse)"),
       desk: service?.desk ?? { name: "Shongeachi desk", phone: "" },
-      neighbour: { name: "", phone: "", where: "" },
+      neighbour: { name: "", phone: "", where: "", agreed: "" },
       daughter: { name: d.owner.name, where: `${d.owner.relation}, in ${d.owner.city}`, phone: d.owner.phone },
       son: { name: "", phone: "", where: "" },
     },

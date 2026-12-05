@@ -8,9 +8,10 @@ import { Bookings } from "../../components/BookingAdmin";
 import { Applications, CompanionList } from "../../components/CompanionAdmin";
 import { CompanionMap } from "../../components/CompanionMap";
 import { PhoneRequests } from "../../components/CompanionRecord";
+import { ReportsToCheck } from "../../components/ReportCheck";
 import { Records } from "../../components/RecordsAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
-import { FamilyAccounts } from "../../components/FamilyAccounts";
+import { emergencyDue, FamilyAccounts } from "../../components/FamilyAccounts";
 import { DEMO_PEOPLE } from "../../components/SignInGate";
 import { Button, Panel, PanelHeader, Segmented } from "../../components/ui";
 import { IDEAL_ELDERS, MAX_ELDERS } from "../../data/companions";
@@ -19,8 +20,8 @@ import { StaffShell } from "../../layouts/StaffShell";
 import { dayLong, dhakaStamp, stamp, taka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
 
-type Tab = "overview" | "accounts" | "bookings" | "companions" | "records" | "plans" | "drafts" | "invoices" | "audit";
-const TABS: Tab[] = ["overview", "accounts", "bookings", "companions", "records", "plans", "drafts", "invoices", "audit"];
+type Tab = "overview" | "accounts" | "bookings" | "companions" | "records" | "plans" | "drafts" | "reports" | "invoices" | "audit";
+const TABS: Tab[] = ["overview", "accounts", "bookings", "companions", "records", "plans", "drafts", "reports", "invoices", "audit"];
 
 /** A table on wide screens, label and value pairs on phones. */
 function Rows({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -97,6 +98,7 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
   const spent = state.allLedger.filter((l) => l.date.startsWith(month)).reduce((sum, l) => sum + l.vendorCost + l.fee, 0);
   const served = state.carers.filter((c) => c.elders > 0);
   const asked = state.requests.filter((r) => r.status === "open");
+  const recheck = state.allFamilies.filter((f) => emergencyDue(f, nowStamp.slice(0, 10)));
 
   const cards: { title: string; value: string; detail: string; tab: Tab; alert?: boolean }[] = [
     {
@@ -130,6 +132,17 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
     },
     ...(asked.length
       ? [{ title: "Phone numbers to change", value: String(asked.length), detail: "Companions asked for a new number.", tab: "companions" as Tab, alert: true }]
+      : []),
+    ...(recheck.length
+      ? [
+          {
+            title: "Emergency facts to check",
+            value: String(recheck.length),
+            detail: "Every 90 days and after a medicine changes, with the family.",
+            tab: "accounts" as Tab,
+            alert: true,
+          },
+        ]
       : []),
     { title: "Voice notes this month", value: String(voices.length), detail: "From visits, with the parents' consent.", tab: "records" },
     { title: "Spent for families this month", value: taka(spent), detail: "With receipts, approved by the families.", tab: "records" },
@@ -188,6 +201,7 @@ export function Office() {
           { value: "records", label: "Voice notes and receipts" },
           { value: "plans", label: "Plans" },
           { value: "drafts", label: state.drafts.length ? `Medicine drafts (${state.drafts.length})` : "Medicine drafts" },
+          { value: "reports", label: state.reportsToCheck.length ? `Visit reports (${state.reportsToCheck.length})` : "Visit reports" },
           { value: "invoices", label: "Invoices" },
           { value: "audit", label: "Audit log" },
         ]}
@@ -262,6 +276,15 @@ export function Office() {
             />
           </>
         )}
+        {tab === "reports" &&
+          (lead ? (
+            <ReportsToCheck />
+          ) : (
+            <>
+              <PanelHeader title="Visit reports to approve" />
+              <Only role="lead" />
+            </>
+          ))}
         {tab === "drafts" && (
           <>
             <PanelHeader title="Confirm against the prescription" aside={<span className="text-xs text-mauve">For the care lead</span>} />

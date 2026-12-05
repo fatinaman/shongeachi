@@ -1,4 +1,4 @@
-/* Bangla for the profiles (the family's, the companion's own, the office keeping companions' records) and the prescription reader's handwriting notes. */
+/* Bangla for the profiles, the prescription reader's handwriting notes, visit reports, the emergency-facts reminder and neighbour consent. */
 export const PROFILE_TEXT = String.raw`
 Family profile | পরিবারের প্রোফাইল
 {a}. Everything the care team knows about your parents and the home. | {a}। আপনার বাবা-মা আর বাসা সম্পর্কে কেয়ার টিম যা জানে, সব।
@@ -109,4 +109,37 @@ This prescription is handwritten | এই প্রেসক্রিপশন �
 Software often misreads handwriting. Compare every medicine and dose below with the paper, and untick anything you are not sure of. | সফটওয়্যার প্রায়ই হাতের লেখা ভুল পড়ে। নিচের প্রতিটি ওষুধ আর ডোজ কাগজের সাথে মিলিয়ে দেখুন, আর যেটিতে নিশ্চিত নন তার টিক তুলে দিন।
 Handwritten prescription. | হাতে লেখা প্রেসক্রিপশন।
 Software misreads handwriting more often than print. Read each medicine and dose from the page, not from the draft. | সফটওয়্যার ছাপার চেয়ে হাতের লেখা বেশি ভুল পড়ে। প্রতিটি ওষুধ আর ডোজ খসড়া থেকে নয়, পাতা থেকে পড়ুন।
+
+Visit reports | ভিজিট রিপোর্ট
+Visit reports ({a}) | ভিজিট রিপোর্ট ({a})
+Visit reports to approve | অনুমোদনের অপেক্ষায় ভিজিট রিপোর্ট
+The family sees a report only after you approve it | আপনি অনুমোদন দিলে তবেই পরিবার রিপোর্ট দেখে
+Nothing waiting. Reports appear here when a care manager sends a visit. | অপেক্ষায় কিছু নেই। কেয়ার ম্যানেজার ভিজিট পাঠালে রিপোর্ট এখানে আসে।
+The parents asked to keep this private. It was not sent. | বাবা-মা এটি গোপন রাখতে বলেছেন। এটি পাঠানো হয়নি।
+A line for the family | পরিবারের জন্য এক লাইন
+How the visit went, in plain words. The family reads this first. | ভিজিট কেমন হলো, সহজ কথায়। পরিবার এটি আগে পড়ে।
+Approve and send to the family | অনুমোদন দিয়ে পরিবারকে পাঠান
+Sent to the {a}. | {a}-কে পাঠানো হয়েছে।
+They asked us to keep this private. | তাঁরা এটি গোপন রাখতে বলেছেন।
+Emergency facts: | জরুরি তথ্য:
+confirmed {a}, next check by {b} | নিশ্চিত হয়েছে {a}, পরের যাচাই {b}-এর মধ্যে
+not confirmed yet | এখনো নিশ্চিত হয়নি
+Not confirmed with the family yet | পরিবারের সাথে এখনো নিশ্চিত হয়নি
+A medicine changed on {a} | {a} তারিখে একটি ওষুধ বদলেছে
+Check was due on {a} | যাচাই {a} তারিখে হওয়ার কথা ছিল
+Check by {a} | {a}-এর মধ্যে যাচাই করুন
+Checked with the family today | আজ পরিবারের সাথে যাচাই হয়েছে
+Recorded. The next check is in 90 days. | লেখা হয়েছে। পরের যাচাই ৯০ দিন পরে।
+Emergency facts to check | যাচাই করার জরুরি তথ্য
+Every 90 days and after a medicine changes, with the family. | প্রতি ৯০ দিনে আর কোনো ওষুধ বদলালে, পরিবারের সাথে।
+They agreed to be called if a morning call is missed | সকালের কল না এলে তাঁকে ফোন করায় তিনি রাজি হয়েছেন
+We call a neighbour only if they said yes. Without it, we go straight to you. | প্রতিবেশী রাজি থাকলেই আমরা তাঁকে ফোন করি। নইলে সরাসরি আপনাকে জানাই।
+{a}. Agreed on {b} to look in. | {a}। {b} তারিখে দেখে আসতে রাজি হয়েছেন।
+Waiting for them | তাঁর অপেক্ষায়
+That visit record could not be found. | সেই ভিজিটের রেকর্ড পাওয়া যায়নি।
+This report has already been sent to the family. | এই রিপোর্ট আগেই পরিবারকে পাঠানো হয়েছে।
+Write a line for the family: how the visit went, in plain words. | পরিবারের জন্য এক লাইন লিখুন: ভিজিট কেমন হলো, সহজ কথায়।
+Marked overdue and told {a} and the family. | সময় পেরিয়েছে বলে চিহ্নিত করা হয়েছে, আর {a} ও পরিবারকে জানানো হয়েছে।
+{a}: marked overdue | {a}: সময় পেরিয়েছে বলে চিহ্নিত
+Visit done. The report is under Reports. | ভিজিট হয়েছে। রিপোর্ট "প্রতিবেদন"-এ আছে।
 `;

@@ -31,20 +31,29 @@ export async function sendMail(mail: MailConfig, to: string, subject: string, bo
     console.log(`[mail, not sent] to ${to}: ${subject}\n${body}`);
     return false;
   }
-  try {
-    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "api-key": mail.brevoKey, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ sender: sender(mail.from), to: [{ email: to }], subject, textContent: body + SIGNATURE }),
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) console.error("[mail] the mail service refused the message:", res.status);
-    return res.ok;
-  } catch (error) {
-    console.error("[mail]", (error as Error).message);
-    return false;
+  // FR-64: a failed message is tried again, three times in all, waiting longer each time.
+  // A refusal (a bad address or key) fails the same way every time, so it is not retried.
+  for (let attempt = 1; attempt <= RETRIES.length + 1; attempt++) {
+    try {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": mail.brevoKey, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ sender: sender(mail.from), to: [{ email: to }], subject, textContent: body + SIGNATURE }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.ok) return true;
+      console.error(`[mail] the mail service answered ${res.status} (try ${attempt})`);
+      if (res.status < 500 && res.status !== 429) return false;
+    } catch (error) {
+      console.error(`[mail] ${(error as Error).message} (try ${attempt})`);
+    }
+    if (attempt <= RETRIES.length) await new Promise((r) => setTimeout(r, RETRIES[attempt - 1]));
   }
+  return false;
 }
+
+/** Waits before the second and third tries. */
+const RETRIES = [2_000, 10_000];
 
 export const sendSignInCode = (mail: MailConfig, to: string, code: string) =>
   sendMail(

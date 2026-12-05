@@ -13,12 +13,7 @@ export const setToday = (date: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) TODAY = date;
 };
 
-const rahmanFamily = {
-  name: "Rahman family",
-  owner: "Nadia Rahman",
-  city: "Toronto",
-  home: "House 12, Road 3, Mohammadpur, Dhaka (sample address)",
-};
+const rahmanFamily = { name: "Rahman family", owner: "Nadia Rahman", city: "Toronto", home: "House 12, Road 3, Mohammadpur, Dhaka (sample address)" };
 
 const rahmanPeople = {
   manager: {
@@ -35,22 +30,10 @@ const rahmanPeople = {
     checks: "ID and two references checked. Has visited your parents twice.",
     phone: "+880 1X00 000 102",
   },
-  caller: {
-    name: "Farida Yasmin",
-    role: "Companion caller",
-    since: "Calls every Thursday",
-    checks: "ID and references checked.",
-    phone: "+880 1X00 000 103",
-  },
-  lead: {
-    name: "Nasrin Sultana",
-    role: "Care lead (nurse)",
-    since: "Reviews concerns and medicine lists",
-    checks: "",
-    phone: "+880 1X00 000 104",
-  },
+  caller: { name: "Farida Yasmin", role: "Companion caller", since: "Calls every Thursday", checks: "ID and references checked.", phone: "+880 1X00 000 103" },
+  lead: { name: "Nasrin Sultana", role: "Care lead (nurse)", since: "Reviews concerns and medicine lists", checks: "", phone: "+880 1X00 000 104" },
   desk: { name: "Shongeachi desk", phone: "+880 1X00 000 100" },
-  neighbour: { name: "Selina Haque", where: "Flat 3B, same building", phone: "+880 1X00 000 205" },
+  neighbour: { name: "Selina Haque", where: "Flat 3B, same building", phone: "+880 1X00 000 205", agreed: "2026-10-02" },
   daughter: { name: "Nadia Rahman", where: "Daughter, Toronto", phone: "+1 416 555 0142" },
   son: { name: "Tanvir Rahman", where: "Son, Dubai", phone: "+971 5X 000 0310" },
 };
@@ -278,9 +261,36 @@ export const ITEMS: CareItem[] = [
 
 export const LEDGER: LedgerLine[] = [
   { id: "l1", date: "2026-12-01", what: "Geyser repair", elder: "amma", vendorCost: 1850, fee: 0, approvedBy: "Within limit", receipt: receipts.geyser },
-  { id: "l2", date: "2026-11-24", what: "Hearing aid batteries", elder: "abba", vendorCost: 900, fee: 0, approvedBy: "Within limit", receipt: receipts.hearing },
-  { id: "l3", date: "2026-11-18", what: "CNG fare, pension office", elder: "abba", vendorCost: 260, fee: 0, approvedBy: "Within limit", noReceipt: "Drivers do not give receipts. Fare noted at the time." },
-  { id: "l4", date: "2026-11-06", what: "November medicines", elder: "amma", vendorCost: 2590, fee: 0, approvedBy: "Nadia Rahman", receipt: receipts.medicinesNov },
+  {
+    id: "l2",
+    date: "2026-11-24",
+    what: "Hearing aid batteries",
+    elder: "abba",
+    vendorCost: 900,
+    fee: 0,
+    approvedBy: "Within limit",
+    receipt: receipts.hearing,
+  },
+  {
+    id: "l3",
+    date: "2026-11-18",
+    what: "CNG fare, pension office",
+    elder: "abba",
+    vendorCost: 260,
+    fee: 0,
+    approvedBy: "Within limit",
+    noReceipt: "Drivers do not give receipts. Fare noted at the time.",
+  },
+  {
+    id: "l4",
+    date: "2026-11-06",
+    what: "November medicines",
+    elder: "amma",
+    vendorCost: 2590,
+    fee: 0,
+    approvedBy: "Nadia Rahman",
+    receipt: receipts.medicinesNov,
+  },
 ];
 
 const rahmanVisits: Visit[] = [

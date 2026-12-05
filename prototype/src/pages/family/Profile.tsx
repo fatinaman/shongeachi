@@ -9,7 +9,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { CompanionTags } from "../../components/CompanionAdmin";
 import { List, Pairs, ParentDetails } from "../../components/FamilyDetails";
-import { Choice, FormError, LongText, Section, Text, Ticks } from "../../components/forms";
+import { Choice, FormError, LongText, Section, Text, Tick, Ticks } from "../../components/forms";
 import { Avatar, Button, Note, PageHeader, Panel, PanelHeader, Status } from "../../components/ui";
 import { ASSISTANCE, MEMORY, MOBILITY } from "../../data/booking";
 import { DISCOUNT, PLAN_ROWS, PLANS, SECOND_PARENT } from "../../data/plans";
@@ -71,6 +71,7 @@ function EditForm({ profile, onDone }: { profile: FamilyProfile; onDone: () => v
   const pick = (p: Person): Person => ({ name: p.name, phone: p.phone, where: p.where });
   const [son, setSon] = useState(pick(profile.people.son));
   const [neighbour, setNeighbour] = useState(pick(profile.people.neighbour));
+  const [agreed, setAgreed] = useState(Boolean(profile.people.neighbour.agreed));
   const [ownerPhone, setOwnerPhone] = useState(profile.people.daughter.phone);
   const [landmark, setLandmark] = useState(profile.landmark ?? "");
   const [error, setError] = useState("");
@@ -82,7 +83,7 @@ function EditForm({ profile, onDone }: { profile: FamilyProfile; onDone: () => v
     e.preventDefault();
     setError("");
     setSaving(true);
-    const ok = await act("profile.update", { elders, son, neighbour, ownerPhone, landmark });
+    const ok = await act("profile.update", { elders, son, neighbour: { ...neighbour, agreed }, ownerPhone, landmark });
     setSaving(false);
     if (!ok) return setError("Not saved. Check the details and try again.");
     toast("Saved. Your care manager sees the changes now.");
@@ -125,6 +126,12 @@ function EditForm({ profile, onDone }: { profile: FamilyProfile; onDone: () => v
       </Section>
       {contact("Another family contact", son, setSon, "Called when you can't be reached.")}
       {contact("Neighbour", neighbour, setNeighbour, "Someone close by, for when minutes matter.")}
+      <Tick
+        label="They agreed to be called if a morning call is missed"
+        hint="We call a neighbour only if they said yes. Without it, we go straight to you."
+        checked={agreed}
+        onChange={setAgreed}
+      />
       <FormError text={error} />
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={saving}>

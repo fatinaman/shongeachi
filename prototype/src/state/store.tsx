@@ -79,6 +79,8 @@ const empty: ServerState = {
   sharingSince: "",
   me: null,
   requests: [],
+  reports: [],
+  reportsToCheck: [],
 };
 
 function loadLocal(): Local {

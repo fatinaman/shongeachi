@@ -149,6 +149,11 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - Open http://localhost:4173/#/book (or **Book a visit** at the top), choose a plan, then fill in you, your parents and the service. Choose a password; you are signed in when you send it.
 - Your family page shows the booking while it waits. As the administrator, open *Office* → *Bookings*, open it, choose the care manager and the first visit, and **Confirm the booking**. Sign in again as the family: the page now shows the first visit.
 
+**As the care lead (Nasrin)**
+
+- *Office* → *Visit reports*: a visit the companion saved waits here. Read the checklist, write a line for the family and **Approve and send to the family**. The family then sees it under *Visits*.
+- *Medicine drafts*: check prescriptions read by software against the page. A handwritten one is marked.
+
 **As the administrator (`admin`)**
 
 - *Office* opens on *Overview*: bookings and applications waiting, families without a main care manager, how full each companion is, and this month's voice notes and spending. Each box opens its section.
