@@ -2,21 +2,23 @@
   Office: accounts, plan configuration, care lead confirmations, invoices and the audit log.
   The care lead checks medicines; only the administrator sees the audit log and new requests.
 */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Bookings } from "../../components/BookingAdmin";
 import { Applications, CompanionList } from "../../components/CompanionAdmin";
+import { Records } from "../../components/RecordsAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
 import { FamilyAccounts } from "../../components/FamilyAccounts";
 import { DEMO_PEOPLE } from "../../components/SignInGate";
 import { Button, Panel, PanelHeader, Segmented } from "../../components/ui";
+import { IDEAL_ELDERS, MAX_ELDERS } from "../../data/companions";
 import { PLANS } from "../../data/plans";
 import { StaffShell } from "../../layouts/StaffShell";
-import { stamp } from "../../lib/format";
+import { dayLong, dhakaStamp, stamp, taka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
 
-type Tab = "accounts" | "bookings" | "companions" | "plans" | "drafts" | "invoices" | "audit";
-const TABS: Tab[] = ["accounts", "bookings", "companions", "plans", "drafts", "invoices", "audit"];
+type Tab = "overview" | "accounts" | "bookings" | "companions" | "records" | "plans" | "drafts" | "invoices" | "audit";
+const TABS: Tab[] = ["overview", "accounts", "bookings", "companions", "records", "plans", "drafts", "invoices", "audit"];
 
 /** A table on wide screens, label and value pairs on phones. */
 function Rows({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -78,12 +80,87 @@ function Only({ role }: { role: "lead" | "admin" }) {
   );
 }
 
+/** The office at a glance: what is waiting, and how full the companions are. */
+function Overview({ go }: { go: (tab: Tab) => void }) {
+  const { state, nowStamp } = useStore();
+  const month = nowStamp.slice(0, 7);
+  const parents = state.allFamilies.length * 2;
+  const noMain = state.allFamilies.filter((f) => !f.companions.some((c) => c.main));
+  const busy = state.carers.filter((c) => c.elders > IDEAL_ELDERS);
+  const full = state.carers.filter((c) => c.elders >= MAX_ELDERS);
+  const booked = state.bookings.filter((b) => b.status === "requested");
+  const applying = state.applications.filter((a) => a.status === "interview" || a.status === "interviewed");
+  const next = state.applications.filter((a) => a.status === "interview" && a.interview >= nowStamp).sort((a, b) => a.interview.localeCompare(b.interview))[0];
+  const voices = state.allMedia.filter((m) => m.kind === "voice" && m.at.startsWith(month));
+  const spent = state.allLedger.filter((l) => l.date.startsWith(month)).reduce((sum, l) => sum + l.vendorCost + l.fee, 0);
+  const served = state.carers.filter((c) => c.elders > 0);
+
+  const cards: { title: string; value: string; detail: string; tab: Tab; alert?: boolean }[] = [
+    {
+      title: "Bookings waiting",
+      value: String(booked.length),
+      detail: booked.length ? "Choose a care manager and confirm the first visit." : "Nothing to confirm.",
+      tab: "bookings",
+      alert: booked.length > 0,
+    },
+    {
+      title: "People applying",
+      value: String(applying.length),
+      detail: next ? `Next interview: ${next.data.name}, ${dayLong(next.interview)} at ${time(dhakaStamp(next.interview))}` : "No interviews booked.",
+      tab: "companions",
+    },
+    {
+      title: "Families",
+      value: String(state.allFamilies.length),
+      detail: noMain.length ? `${noMain.length} without a main care manager` : `${parents} parents, every family with a care manager`,
+      tab: "accounts",
+      alert: noMain.length > 0,
+    },
+    {
+      title: "Companions",
+      value: String(state.carers.length),
+      detail: served.length
+        ? `${(served.reduce((s, c) => s + c.elders, 0) / served.length).toFixed(1)} parents each on average. ${busy.length} above 6, ${full.length} full.`
+        : "None serving families yet.",
+      tab: "companions",
+      alert: full.length > 0,
+    },
+    { title: "Voice notes this month", value: String(voices.length), detail: "From visits, with the parents' consent.", tab: "records" },
+    { title: "Spent for families this month", value: taka(spent), detail: "With receipts, approved by the families.", tab: "records" },
+  ];
+
+  return (
+    <>
+      <PanelHeader title="At a glance" />
+      <ul className="grid gap-3 px-4 pb-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
+        {cards.map((c) => (
+          <li key={c.title}>
+            <button
+              type="button"
+              onClick={() => go(c.tab)}
+              className={`flex h-full w-full flex-col rounded-control border bg-white p-4 text-left hover:border-line-strong ${c.alert ? "border-amber" : "border-line"}`}
+            >
+              <span className="text-sm font-semibold text-mauve">{c.title}</span>
+              <span className="tnum display text-3xl">{c.value}</span>
+              <span className="mt-1 text-sm">{c.detail}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function Office() {
   const { state, user } = useStore();
   const [params] = useSearchParams();
   const lead = user?.role === "lead";
   const asked = params.get("tab") as Tab | null;
-  const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : "accounts");
+  const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : lead ? "drafts" : "overview");
+  // A link to another section while the office is open, such as from the family's booking page.
+  useEffect(() => {
+    if (asked && TABS.includes(asked)) setTab(asked);
+  }, [asked]);
   const booked = state.bookings.filter((b) => b.status === "requested").length;
   const waiting = state.applications.filter((a) => a.status === "interview" || a.status === "interviewed").length;
 
@@ -98,9 +175,11 @@ export function Office() {
         value={tab}
         onChange={setTab}
         options={[
+          { value: "overview", label: "Overview" },
           { value: "accounts", label: "Accounts" },
           { value: "bookings", label: booked ? `Bookings (${booked} waiting)` : "Bookings" },
           { value: "companions", label: waiting ? `Companions (${waiting} applying)` : "Companions" },
+          { value: "records", label: "Voice notes and receipts" },
           { value: "plans", label: "Plans" },
           { value: "drafts", label: state.drafts.length ? `Medicine drafts (${state.drafts.length})` : "Medicine drafts" },
           { value: "invoices", label: "Invoices" },
@@ -109,6 +188,24 @@ export function Office() {
       />
 
       <Panel>
+        {tab === "overview" &&
+          (lead ? (
+            <>
+              <PanelHeader title="At a glance" />
+              <Only role="admin" />
+            </>
+          ) : (
+            <Overview go={setTab} />
+          ))}
+        {tab === "records" &&
+          (lead ? (
+            <>
+              <PanelHeader title="Voice notes and receipts" />
+              <Only role="admin" />
+            </>
+          ) : (
+            <Records />
+          ))}
         {tab === "accounts" &&
           (lead ? (
             <>

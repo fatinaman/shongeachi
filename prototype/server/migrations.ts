@@ -156,4 +156,14 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX bookings_user ON bookings (user_id)`,
   ],
+
+  // 6: voice notes from visits and photos of receipts.
+  [
+    `CREATE TABLE media (
+      id TEXT PRIMARY KEY, family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE, kind TEXT NOT NULL, ref TEXT NOT NULL,
+      elder TEXT NOT NULL DEFAULT '', about TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, body BYTEA NOT NULL,
+      by_name TEXT NOT NULL, at TEXT NOT NULL
+    )`,
+    `CREATE INDEX media_family ON media (family_id, at)`,
+  ],
 ];

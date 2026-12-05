@@ -285,10 +285,10 @@ prototype/
 | Route | Contents |
 |---|---|
 | `#/care` | Today's visits and how each family likes things done |
-| `#/care/visit` | Seven-area checklist, private flag, serious concern, photo and voice consent |
+| `#/care/visit` | Seven-area checklist, private flag, serious concern, photo consent, a voice note of up to 2 minutes after consent |
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Accounts, bookings (confirm with a care manager and first visit, or decline), companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
 
 ## 9. Backend and behaviour
 
@@ -372,6 +372,14 @@ A parent needs a **specialised companion** after a stroke, with Parkinson's, in 
 In the office, **Bookings** ([`BookingAdmin.tsx`](prototype/src/components/BookingAdmin.tsx)) shows everything the family wrote. The administrator chooses the care manager (sorted by who can take it, then the same area, then the lightest load), an optional backup, the first visit and a note, and confirms. That makes the family from the booking, links the owner, assigns the care managers, books the first visit and emails the family. Or they decline with a reason, which is emailed.
 
 **Capacity.** A main care manager looks after about 5 to 6 parents and never more than 10 (`checkCapacity`); the server refuses a confirmation or an assignment past 10, or a non-specialised companion for a booking that needs one. The load bar in the office shows where each stands.
+
+### Voice notes and receipts
+
+The care manager records a voice note at the end of a visit, after the parents agree (up to 2 minutes, [`recorder.ts`](prototype/src/lib/recorder.ts)), and the receipt photo is kept with an expense. Both travel inside the record they belong to (`visit.save`, `expense.add`), so they wait in the offline queue with it and are stored once even if sent twice ([`media.ts`](prototype/server/media.ts), table `media`, migration 6). Only audio and image or PDF types are kept, up to 3 MB for a voice note and 6 MB for a photo.
+
+`GET /api/media/<id>` gives the file to someone who may open that family and that kind: voice notes to the family, its care managers, the desk, care lead and office; receipts to the family's owner and members, its care managers, the desk and the office. Anyone else gets "not found". Every opening goes in the audit log. `?download` sends it as a file.
+
+The family plays voice notes on *Visits* and sees the receipt photo on *Money*. The office's **Voice notes and receipts** tab ([`RecordsAdmin.tsx`](prototype/src/components/RecordsAdmin.tsx)) lists every family's, filtered by family, to play, view or download, and downloads the receipts as a spreadsheet.
 
 ## 9b. Bangla
 

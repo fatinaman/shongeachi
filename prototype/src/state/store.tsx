@@ -72,6 +72,9 @@ const empty: ServerState = {
   carers: [],
   applications: [],
   bookings: [],
+  media: [],
+  allMedia: [],
+  allLedger: [],
 };
 
 function loadLocal(): Local {

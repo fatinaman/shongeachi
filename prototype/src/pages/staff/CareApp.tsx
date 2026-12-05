@@ -3,7 +3,7 @@
   Large targets and few words so a routine visit takes under 5 minutes (NFR-23).
 */
 import { Camera, ClipboardList, Mic, Phone, Receipt, RefreshCw, Square, Sun, Wifi, WifiOff } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from "react-router";
 import { ItemStatus } from "../../components/care";
 import { DemoPanel } from "../../components/DemoPanel";
@@ -12,6 +12,7 @@ import { Button, ButtonLink, cx, Field, inputClass, Note, Panel, Segmented, Stat
 import { URGENT_ADVANCE_LIMIT } from "../../data/plans";
 import { ELDERS, FAMILY, PEOPLE, TODAY } from "../../data/seed";
 import { prepareFile, readReceipt, type ScannedReceipt } from "../../lib/readDocument";
+import { asUpload, clock, MAX_SECONDS, useRecorder } from "../../lib/recorder";
 import type { CareItem } from "../../data/types";
 import { atDhaka, dayLong, dayMonth, taka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
@@ -209,18 +210,11 @@ export function CareVisit() {
   const [photoOk, setPhotoOk] = useState(false);
   const [photo, setPhoto] = useState("");
   const [voiceOk, setVoiceOk] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [seconds, setSeconds] = useState(0);
+  const voice = useRecorder();
   const [minutes, setMinutes] = useState("60");
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const count = Object.keys(answers).length;
-
-  useEffect(() => {
-    if (!recording) return;
-    const timer = window.setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [recording]);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -234,7 +228,11 @@ export function CareVisit() {
     const label = `${t.visitLabel}, ${FAMILY.name}${Number(minutes) > 0 ? `, ${minutes} ${t.minShort}` : ""}${serious ? `, ${t.serious}` : ""}`;
     // A note marked private stays out of what is sent.
     const noted = AREAS.map((area) => [area, { answer: answers[area], note: secret[area] ? "" : (notes[area] ?? ""), private: secret[area] ?? false }]);
-    const input = { clientId: id, savedAt: nowStamp, minutes: Number(minutes) || 0, serious, answers: Object.fromEntries(noted) };
+    voice.stop();
+    const recorded = voiceOk && voice.result ? await asUpload(voice.result.blob) : undefined;
+    // Base64 is a third larger than the file; the server keeps up to 3 MB.
+    if (recorded && recorded.data.length > 4_000_000) return toast(t.voiceTooBig);
+    const input = { clientId: id, savedAt: nowStamp, minutes: Number(minutes) || 0, serious, answers: Object.fromEntries(noted), voice: recorded };
     const online = state.online;
     setBusy(true);
     const sent = online && (await act("visit.save", input));
@@ -340,17 +338,39 @@ export function CareVisit() {
             checked={voiceOk}
             onChange={(v) => {
               setVoiceOk(v);
-              if (!v) {
-                setRecording(false);
-                setSeconds(0);
-              }
+              if (!v) voice.clear();
             }}
           />
-          <Button variant={recording ? "danger" : "secondary"} className="w-full" disabled={!voiceOk} onClick={() => setRecording(!recording)}>
-            {recording ? <Square aria-hidden className="size-4" fill="currentColor" /> : <Mic aria-hidden className="size-4" />}
-            {recording ? t.stop : t.record}
-            {seconds > 0 && <span className="tnum">0:{String(seconds % 60).padStart(2, "0")}</span>}
-          </Button>
+          <p className="text-xs text-mauve">{t.voiceHint}</p>
+          {voice.result && !voice.recording ? (
+            <div className="space-y-2">
+              <audio controls src={voice.result.url} className="w-full" aria-label={t.voice} />
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="secondary" disabled={!voiceOk} onClick={() => void voice.start()}>
+                  <Mic aria-hidden className="size-4" /> {t.voiceAgain}
+                </Button>
+                <Button variant="quiet" onClick={voice.clear}>
+                  {t.voiceRemove}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              variant={voice.recording ? "danger" : "secondary"}
+              className="w-full"
+              disabled={!voiceOk}
+              onClick={() => (voice.recording ? voice.stop() : void voice.start())}
+            >
+              {voice.recording ? <Square aria-hidden className="size-4" fill="currentColor" /> : <Mic aria-hidden className="size-4" />}
+              {voice.recording ? t.stop : t.record}
+              {voice.recording && <span className="tnum">{`${clock(voice.seconds)} / ${clock(MAX_SECONDS)}`}</span>}
+            </Button>
+          )}
+          {voice.error && (
+            <p role="alert" className="text-sm font-semibold text-rose">
+              {voice.error === "blocked" ? t.micBlocked : t.micMissing}
+            </p>
+          )}
         </Panel>
 
         <Field label={t.minutes}>
@@ -496,6 +516,8 @@ export function CareExpense() {
   const [itemId, setItemId] = useState(open[0]?.id ?? "");
   const [amount, setAmount] = useState("");
   const [receipt, setReceipt] = useState("");
+  // The photo itself, kept with the expense.
+  const [photo, setPhoto] = useState<{ mimeType: string; data: string } | null>(null);
   const [why, setWhy] = useState("");
   const [advance, setAdvance] = useState(false);
   const [error, setError] = useState("");
@@ -518,10 +540,19 @@ export function CareExpense() {
     clearScan();
     const mine = attempt.current;
     setReceipt(file.name);
+    setPhoto(null);
+    let prepared;
+    try {
+      prepared = await prepareFile(file);
+    } catch (failure) {
+      return setReadError((failure as Error).message);
+    }
+    if (mine !== attempt.current) return;
+    setPhoto({ mimeType: prepared.mimeType, data: prepared.data });
     if (!state.online) return setReadError(t.readOffline);
     setReading(true);
     try {
-      const answer = await readReceipt(await prepareFile(file));
+      const answer = await readReceipt(prepared);
       if (mine !== attempt.current) return;
       const { data } = answer;
       if (data.documentType !== "receipt" || (!data.total && !data.lines.length)) {
@@ -557,7 +588,16 @@ export function CareExpense() {
     if (advance && n > URGENT_ADVANCE_LIMIT) return setError(t.errAdvance.replace("{amount}", taka(URGENT_ADVANCE_LIMIT)));
 
     const id = newId();
-    const input = { clientId: id, itemId: item.id, amount: n, hasReceipt: Boolean(receipt), why: why.trim(), advance, receipt: slip() };
+    const input = {
+      clientId: id,
+      itemId: item.id,
+      amount: n,
+      hasReceipt: Boolean(receipt),
+      why: why.trim(),
+      advance,
+      receipt: slip(),
+      photo: photo ?? undefined,
+    };
     const online = state.online;
     if (online) {
       setBusy(true);
@@ -581,6 +621,7 @@ export function CareExpense() {
     }
     setAmount("");
     setReceipt("");
+    setPhoto(null);
     clearScan();
     setWhy("");
     setAdvance(false);
@@ -622,7 +663,7 @@ export function CareExpense() {
               }}
             />
           </label>
-          <p className="!mt-1 text-xs text-mauve">{t.sampleOnly}</p>
+          <p className="!mt-1 text-xs text-mauve">{photo ? t.photoKept : t.sampleOnly}</p>
           <div aria-live="polite" className="empty:hidden">
             {reading && <p className="animate-pulse text-sm font-semibold">{t.reading}</p>}
             {readError && <Note tone="action">{readError}</Note>}

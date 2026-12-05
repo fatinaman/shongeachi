@@ -10,7 +10,7 @@ import type { Role } from "../src/data/rules.ts";
 import { CHOWDHURY, CHOWDHURY_ITEMS, CHOWDHURY_LEDGER } from "../src/data/chowdhury.ts";
 import { ITEMS, LEDGER, RAHMAN } from "../src/data/seed.ts";
 import { ELDERS_PER_FAMILY, type ApplicationData, type CompanionProfile } from "../src/data/companions.ts";
-import type { CareItem, CarerAdmin, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
+import type { CareItem, CarerAdmin, Cycle, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import { hashPassword } from "./passwords.ts";
 
@@ -206,6 +206,7 @@ const DATA_TABLES = [
   "complaints",
   "invites",
   "visit_records",
+  "media",
   "received",
   "card_views",
   "desk_steps",
@@ -359,12 +360,25 @@ export class Store {
     const companions = await this.all<{ family_id: string; id: string; name: string; main: boolean; since: string }>(
       "SELECT a.family_id, u.id, u.name, a.main, a.since FROM carer_assignments a JOIN users u ON u.id = a.user_id ORDER BY a.main DESC, u.name",
     );
-    const plans = await this.all<{ family_id: string; value: string }>("SELECT family_id, value FROM settings WHERE key = 'plan'");
+    const settings = await this.all<{ family_id: string; key: string; value: string }>(
+      "SELECT family_id, key, value FROM settings WHERE key IN ('plan', 'cycle')",
+    );
+    const setting = <T>(family: string, key: string, fallback: T) => {
+      const row = settings.find((s) => s.family_id === family && s.key === key);
+      return row ? (JSON.parse(row.value) as T) : fallback;
+    };
+    const visits = await this.all<{ family_id: string; n: number; last: string }>(
+      "SELECT family_id, count(*)::int AS n, max(saved_at) AS last FROM visit_records GROUP BY family_id",
+    );
     return families.map((f) => ({
       id: f.id,
       name: f.name,
       city: (JSON.parse(f.profile) as FamilyProfile).family.city,
-      plan: JSON.parse(plans.find((p) => p.family_id === f.id)?.value ?? '"pashe"') as string,
+      plan: setting(f.id, "plan", DEFAULT_SETTINGS.plan),
+      cycle: setting<Cycle>(f.id, "cycle", "monthly"),
+      profile: JSON.parse(f.profile) as FamilyProfile,
+      visits: visits.find((v) => v.family_id === f.id)?.n ?? 0,
+      lastVisit: visits.find((v) => v.family_id === f.id)?.last ?? "",
       members: members.filter((m) => m.family_id === f.id).map((m) => ({ id: m.id, name: m.name, contact: m.contact, role: m.role })),
       companions: companions.filter((c) => c.family_id === f.id).map((c) => ({ id: c.id, name: c.name, main: c.main, since: c.since })),
     }));

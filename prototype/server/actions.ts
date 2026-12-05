@@ -9,6 +9,7 @@ import { dayMonth, taka } from "../src/lib/format.ts";
 import type { Store } from "./db.ts";
 import { amount, date, Failure, oneOf, rows, text } from "./http.ts";
 import { checkCapacity } from "./booking.ts";
+import { addMedia, fileOf } from "./media.ts";
 import { itemById } from "./state.ts";
 
 export interface User {
@@ -235,6 +236,7 @@ export const ACTIONS: Record<string, Action> = {
       const why = text(input.why, 200);
       if (!hasReceipt && !why) throw new Failure(400, "Add a receipt photo, or say why there is none.");
       const advance = input.advance === true;
+      const photo = fileOf(input.photo, "receipt");
       const limit = (await store.setting<Record<ElderId, number>>(family, "limits"))[item.elder];
       const approved = item.state === "proposed" ? 0 : total(item);
       // TC-10: above the limit, only the approved amount or a permitted urgent advance gets through.
@@ -254,6 +256,17 @@ export const ACTIONS: Record<string, Action> = {
       };
       await store.run("DELETE FROM ledger WHERE family_id = ? AND id = ?", family, `l-${item.id}`);
       await store.addLedger(family, line);
+      if (photo)
+        await addMedia(store, {
+          family,
+          kind: "receipt",
+          ref: line.id,
+          elder: item.elder,
+          about: `${line.what}, ${taka(paid)}`,
+          by: user.name,
+          at: now,
+          file: photo,
+        });
       await store.run("INSERT INTO received (client_id) VALUES (?)", clientId);
       await store.audit(now, user.name, `Recorded spending of ${taka(paid)}: ${item.title}`, family);
     },
@@ -264,6 +277,7 @@ export const ACTIONS: Record<string, Action> = {
       const clientId = text(input.clientId, 60, "The request could not be understood.");
       if (await store.one("SELECT 1 FROM visit_records WHERE id = ?", `${family}:${clientId}`)) return;
       const serious = input.serious === true;
+      const voice = fileOf(input.voice, "voice");
       await store.run(
         "INSERT INTO visit_records (family_id, id, saved_at, minutes, serious, answers) VALUES (?,?,?,?,?,?)",
         family,
@@ -273,6 +287,17 @@ export const ACTIONS: Record<string, Action> = {
         serious,
         JSON.stringify(input.answers ?? {}).slice(0, 4000),
       );
+      if (voice)
+        await addMedia(store, {
+          family,
+          kind: "voice",
+          ref: `${family}:${clientId}`,
+          elder: "",
+          about: `Visit on ${dayMonth((text(input.savedAt, 16) || now).slice(0, 10))}, ${user.name}`,
+          by: user.name,
+          at: now,
+          file: voice,
+        });
       await store.audit(now, user.name, serious ? "Sent a visit record with a serious concern" : "Sent a visit record", family);
     },
   },

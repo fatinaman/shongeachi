@@ -49,8 +49,12 @@ export function Money() {
   };
 
   const receiptButton = (l: LedgerLine) =>
-    l.receipt ? (
-      <button type="button" onClick={() => setOpen(l)} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-plum underline underline-offset-4">
+    l.receipt || l.photo ? (
+      <button
+        type="button"
+        onClick={() => setOpen(l)}
+        className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-plum underline underline-offset-4"
+      >
         <ReceiptText aria-hidden className="size-4" /> Receipt
         <span className="sr-only"> for {l.what}</span>
       </button>
@@ -168,7 +172,8 @@ export function Money() {
           </ul>
           {lines.length === 0 && <p className="px-6 py-6 text-sm text-mauve">Nothing spent this month.</p>}
           <p className="border-t border-line px-4 py-3 text-xs text-mauve sm:px-6">
-            Vendor bills are added to your next monthly invoice at cost, {aboutUsd(vendor)} so far. Your plan fee of {usd(planFee)} is billed separately, in advance.
+            Vendor bills are added to your next monthly invoice at cost, {aboutUsd(vendor)} so far. Your plan fee of {usd(planFee)} is billed separately, in
+            advance.
           </p>
         </Panel>
 
@@ -177,7 +182,9 @@ export function Money() {
             <div className="max-w-[55ch]">
               <h2 className="display text-lg">Your spending limits</h2>
               <p className="mt-1 text-sm">
-                Anything above <strong className="tnum">{taka(state.limits.amma)}</strong> for Amma, or <strong className="tnum">{taka(state.limits.abba)}</strong> for Abba, waits for your approval. For something urgent when we can't reach you, we may advance up to {taka(URGENT_ADVANCE_LIMIT)}, flag it, and add it to the invoice.
+                Anything above <strong className="tnum">{taka(state.limits.amma)}</strong> for Amma, or{" "}
+                <strong className="tnum">{taka(state.limits.abba)}</strong> for Abba, waits for your approval. For something urgent when we can't reach you, we
+                may advance up to {taka(URGENT_ADVANCE_LIMIT)}, flag it, and add it to the invoice.
               </p>
             </div>
             {!editing && (
@@ -190,7 +197,17 @@ export function Money() {
             <form onSubmit={saveLimits} noValidate className="mt-4 flex flex-wrap items-end gap-3">
               {(["amma", "abba"] as const).map((who) => (
                 <Field key={who} label={`${ELDERS[who].call}, in taka`} className="w-40">
-                  {(id) => <input id={id} type="number" inputMode="numeric" min="0" className={inputClass} value={draft[who]} onChange={(e) => setDraft({ ...draft, [who]: e.target.value })} />}
+                  {(id) => (
+                    <input
+                      id={id}
+                      type="number"
+                      inputMode="numeric"
+                      min="0"
+                      className={inputClass}
+                      value={draft[who]}
+                      onChange={(e) => setDraft({ ...draft, [who]: e.target.value })}
+                    />
+                  )}
                 </Field>
               ))}
               <Button type="submit">Save limits</Button>
@@ -216,10 +233,17 @@ export function Money() {
 
       <Dialog open={Boolean(open)} onClose={() => setOpen(null)} title={open?.what ?? ""}>
         {open?.receipt && <ReceiptSlip receipt={open.receipt} />}
+        {open?.photo && (
+          <a href={`/api/media/${open.photo}`} target="_blank" rel="noreferrer" className="mt-3 block">
+            <img src={`/api/media/${open.photo}`} alt={`The receipt photo for ${open.what}`} className="max-h-96 rounded-control border border-line" />
+          </a>
+        )}
         <p className="mt-3 text-xs text-mauve">
-          {open?.receipt?.readBy
-            ? "Read by software from the photo your care manager took, and checked by them before saving."
-            : "Sample receipt. In the live service this is the photo taken by your care manager."}
+          {open?.photo
+            ? "The photo your care manager took. Tap it to open it full size."
+            : open?.receipt?.readBy
+              ? "Read by software from the photo your care manager took, and checked by them before saving."
+              : "Sample receipt. In the live service this is the photo taken by your care manager."}
         </p>
       </Dialog>
     </>

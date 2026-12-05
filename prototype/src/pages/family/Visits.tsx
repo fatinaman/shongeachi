@@ -21,6 +21,7 @@ export function VisitList() {
   const visitSent = state.records.length > 0;
   const upcoming = VISITS.filter((v) => v.status === "scheduled").sort((a, b) => a.date.localeCompare(b.date));
   const past = VISITS.filter((v) => v.status !== "scheduled");
+  const voices = state.media.filter((m) => m.kind === "voice");
 
   return (
     <>
@@ -58,22 +59,37 @@ export function VisitList() {
           </ul>
         </Panel>
 
-        <Panel className="max-lg:-order-1">
-          <PanelHeader title="Coming up" />
-          <ul className="divide-y divide-line border-t border-line">
-            {upcoming.map((v) => (
-              <li key={v.id} className="px-4 py-3 sm:px-6 lg:px-4">
-                <p className="font-semibold">
-                  {dayLong(v.date)}, {clock(v)}
-                </p>
-                <p className="text-sm text-mauve">
-                  {v.carer}. Backup: {PEOPLE.backup.name}.
-                </p>
-                {visitSent && v.date === TODAY && <p className="text-sm font-semibold">Visit done. The report is being checked.</p>}
-              </li>
-            ))}
-          </ul>
-        </Panel>
+        <div className="space-y-4 max-lg:-order-1 lg:space-y-6">
+          <Panel>
+            <PanelHeader title="Coming up" />
+            <ul className="divide-y divide-line border-t border-line">
+              {upcoming.map((v) => (
+                <li key={v.id} className="px-4 py-3 sm:px-6 lg:px-4">
+                  <p className="font-semibold">
+                    {dayLong(v.date)}, {clock(v)}
+                  </p>
+                  <p className="text-sm text-mauve">
+                    {v.carer}. Backup: {PEOPLE.backup.name}.
+                  </p>
+                  {visitSent && v.date === TODAY && <p className="text-sm font-semibold">Visit done. The report is being checked.</p>}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          {voices.length > 0 && (
+            <Panel>
+              <PanelHeader title="Voice notes" />
+              <ul className="divide-y divide-line border-t border-line">
+                {voices.map((m) => (
+                  <li key={m.id} className="space-y-1 px-4 py-3 sm:px-6 lg:px-4">
+                    <p className="text-sm font-semibold">{m.about}</p>
+                    <audio controls preload="none" src={`/api/media/${m.id}`} className="w-full" aria-label={`Voice note: ${m.about}`} />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
       </div>
     </>
   );

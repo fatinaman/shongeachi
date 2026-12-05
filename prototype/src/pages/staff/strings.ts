@@ -93,6 +93,13 @@ export const STRINGS = {
     amountDiffers: "The amount you entered differs from the total on the receipt.",
     stillReading: "Wait for the receipt to be read.",
     sampleOnly: "Prototype: sample receipts only. The photo is sent to Google's free Gemini service.",
+    voiceHint: "Up to 2 minutes, for the family. It is sent with the visit.",
+    voiceAgain: "Record again",
+    voiceRemove: "Remove",
+    micBlocked: "The microphone is blocked. Allow it for this site in the browser, then try again.",
+    micMissing: "This phone or browser can't record here.",
+    voiceTooBig: "The voice note is too long. Record a shorter one.",
+    photoKept: "The photo is kept with the expense, for the family and the office.",
   },
   bn: {
     today: "আজ",
@@ -185,6 +192,13 @@ export const STRINGS = {
     amountDiffers: "আপনার লেখা পরিমাণ রসিদের মোটের সাথে মিলছে না।",
     stillReading: "রসিদ পড়া শেষ হওয়া পর্যন্ত অপেক্ষা করুন।",
     sampleOnly: "প্রোটোটাইপ: শুধু নমুনা রসিদ। ছবিটি Google-এর বিনামূল্যের Gemini সেবায় পাঠানো হয়।",
+    voiceHint: "২ মিনিট পর্যন্ত, পরিবারের জন্য। ভিজিটের সাথে পাঠানো হয়।",
+    voiceAgain: "আবার রেকর্ড করুন",
+    voiceRemove: "মুছে ফেলুন",
+    micBlocked: "মাইক্রোফোন বন্ধ করা আছে। ব্রাউজারে এই সাইটের জন্য চালু করে আবার চেষ্টা করুন।",
+    micMissing: "এই ফোন বা ব্রাউজারে এখানে রেকর্ড করা যায় না।",
+    voiceTooBig: "ভয়েস নোটটি খুব লম্বা। ছোট করে আবার রেকর্ড করুন।",
+    photoKept: "ছবিটি খরচের সাথে রাখা হয়, পরিবার আর অফিসের জন্য।",
   },
 } satisfies Record<Lang, Record<string, string>>;
 

@@ -147,6 +147,12 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - Open http://localhost:4173/#/book (or **Book a visit** at the top), choose a plan, then fill in you, your parents and the service. Choose a password; you are signed in when you send it.
 - Your family page shows the booking while it waits. As the administrator, open *Office* → *Bookings*, open it, choose the care manager and the first visit, and **Confirm the booking**. Sign in again as the family: the page now shows the first visit.
 
+**As the administrator (`admin`)**
+
+- *Office* opens on *Overview*: bookings and applications waiting, families without a main care manager, how full each companion is, and this month's voice notes and spending. Each box opens its section.
+- *Accounts*: open **Parents, home and emergency plan** under a family to see everything about them.
+- *Voice notes and receipts*: play voice notes from visits and view or download receipt photos for any family, or download the receipts as a spreadsheet. (Record one as the companion first: **Start visit**, tick *They agreed to be recorded*, **Record**. The browser asks for the microphone.)
+
 **As someone applying to be a companion** (no account needed)
 
 - Open http://localhost:4173/#/apply (also in the footer, *Become a companion*), fill in the form and choose an interview time.

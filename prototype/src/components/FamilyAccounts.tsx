@@ -4,10 +4,12 @@
   number of backups. Every change is checked and recorded by the server.
 */
 import { useState, type FormEvent } from "react";
+import { monthlyFee } from "../data/booking";
 import { PLANS } from "../data/plans";
-import type { FamilyAdmin } from "../data/types";
-import { dayMonth } from "../lib/format";
+import type { FamilyAdmin, PlanId } from "../data/types";
+import { dayLong, dayMonth, usd } from "../lib/format";
 import { useStore } from "../state/store";
+import { FamilyDetails } from "./FamilyDetails";
 import { Button, cx, Field, inputClass, PanelHeader } from "./ui";
 
 const LINK = "inline-flex min-h-8 items-center text-xs font-semibold text-plum underline underline-offset-4 hover:text-ink";
@@ -165,7 +167,15 @@ export function FamilyAccounts() {
           <li key={f.id} className="grid grid-cols-1 gap-3 px-4 py-4 sm:px-6 md:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1.3fr)]">
             <div>
               <h3 className="font-bold">{f.name}</h3>
-              <p className="text-sm text-mauve">{[f.city && `Owner in ${f.city}`, `${plan(f.plan)} plan`].filter(Boolean).join(". ")}</p>
+              <p className="text-sm text-mauve">
+                {f.city && <span>{`Owner in ${f.city}`}</span>}
+                {f.city && ". "}
+                <span>{`${plan(f.plan)} plan`}</span>
+              </p>
+              <p className="tnum text-sm text-mauve">{`${usd(monthlyFee(f.plan as PlanId, f.cycle))} a month, paid ${f.cycle}`}</p>
+              <p className="text-sm text-mauve">
+                {f.visits ? `${f.visits} visits recorded, the last on ${dayLong(f.lastVisit.slice(0, 10))}` : "No visits recorded yet"}
+              </p>
             </div>
             <div>
               <h4 className="text-xs font-semibold text-mauve">Family accounts</h4>
@@ -173,11 +183,20 @@ export function FamilyAccounts() {
                 {f.members.map((m) => (
                   <li key={m.id}>
                     {m.name} <span className="text-mauve">({m.role})</span>
+                    <span className="block text-xs break-all text-mauve">{m.contact}</span>
                   </li>
                 ))}
               </ul>
             </div>
             <Companions family={f} />
+            <details className="md:col-span-3">
+              <summary className="inline-flex min-h-9 cursor-pointer items-center text-sm font-semibold text-plum underline underline-offset-4">
+                Parents, home and emergency plan
+              </summary>
+              <div className="mt-3 rounded-control border border-line bg-white p-4">
+                <FamilyDetails profile={f.profile} />
+              </div>
+            </details>
           </li>
         ))}
       </ul>

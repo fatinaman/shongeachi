@@ -6,6 +6,7 @@ import type { Role } from "../src/data/rules.ts";
 import type { CareItem, Draft, ElderId, LedgerLine, Medicine, ServerState } from "../src/data/types.ts";
 import { DEFAULT_SETTINGS, type Store } from "./db.ts";
 import { listBookings } from "./booking.ts";
+import { allMedia, familyMedia } from "./media.ts";
 import { listApplications } from "./recruitment.ts";
 
 interface ItemRow {
@@ -48,29 +49,50 @@ export async function listItems(store: Store, family: string) {
   return rows.map((row) => toItem(row, byItem.get(row.id) ?? []));
 }
 
+type LedgerRow = {
+  id: string;
+  family_id: string;
+  family_name: string;
+  date: string;
+  what: string;
+  elder: ElderId;
+  vendor_paisa: number;
+  fee_paisa: number;
+  approved_by: string;
+  receipt: string | null;
+  no_receipt: string | null;
+  photo: string | null;
+};
+// The receipt photo kept for a line, if any.
+const LEDGER_COLUMNS = `l.*, f.name AS family_name,
+  (SELECT m.id FROM media m WHERE m.family_id = l.family_id AND m.kind = 'receipt' AND m.ref = l.id ORDER BY m.at LIMIT 1) AS photo`;
+const ledgerLine = (l: LedgerRow): LedgerLine => ({
+  id: l.id,
+  date: l.date,
+  what: l.what,
+  elder: l.elder,
+  vendorCost: l.vendor_paisa / 100,
+  fee: l.fee_paisa / 100,
+  approvedBy: l.approved_by,
+  receipt: l.receipt ? JSON.parse(l.receipt) : undefined,
+  noReceipt: l.no_receipt ?? undefined,
+  photo: l.photo ?? undefined,
+});
+
 async function listLedger(store: Store, family: string): Promise<LedgerLine[]> {
-  const rows = await store.all<{
-    id: string;
-    date: string;
-    what: string;
-    elder: ElderId;
-    vendor_paisa: number;
-    fee_paisa: number;
-    approved_by: string;
-    receipt: string | null;
-    no_receipt: string | null;
-  }>("SELECT * FROM ledger WHERE family_id = ? ORDER BY position", family);
-  return rows.map((l) => ({
-    id: l.id,
-    date: l.date,
-    what: l.what,
-    elder: l.elder,
-    vendorCost: l.vendor_paisa / 100,
-    fee: l.fee_paisa / 100,
-    approvedBy: l.approved_by,
-    receipt: l.receipt ? JSON.parse(l.receipt) : undefined,
-    noReceipt: l.no_receipt ?? undefined,
-  }));
+  const rows = await store.all<LedgerRow>(
+    `SELECT ${LEDGER_COLUMNS} FROM ledger l JOIN families f ON f.id = l.family_id WHERE l.family_id = ? ORDER BY l.position`,
+    family,
+  );
+  return rows.map(ledgerLine);
+}
+
+/** Every family's spending, newest first, for the office. */
+async function allLedger(store: Store) {
+  const rows = await store.all<LedgerRow>(
+    `SELECT ${LEDGER_COLUMNS} FROM ledger l JOIN families f ON f.id = l.family_id ORDER BY l.date DESC, f.n, l.position LIMIT 500`,
+  );
+  return rows.map((l) => ({ ...ledgerLine(l), familyId: l.family_id, family: l.family_name }));
 }
 
 export async function medicinesFor(store: Store, family: string, elder: ElderId): Promise<Medicine[]> {
@@ -135,6 +157,9 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     account,
     applications,
     bookings,
+    media,
+    everyMedia,
+    everyLedger,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -206,6 +231,9 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
       : none(null),
     office ? listApplications(store) : none([]),
     user && (office || role === "owner") ? listBookings(store, user) : none([]),
+    family && role ? familyMedia(store, family, role) : none([]),
+    office ? allMedia(store) : none([]),
+    office ? allLedger(store) : none([]),
   ]);
 
   return {
@@ -217,6 +245,9 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     carers,
     applications,
     bookings,
+    media,
+    allMedia: everyMedia,
+    allLedger: everyLedger,
     check: s.check as ServerState["check"],
     items,
     ledger,

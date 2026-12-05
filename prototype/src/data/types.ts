@@ -144,6 +144,8 @@ export interface LedgerLine {
   approvedBy: string;
   receipt?: Receipt;
   noReceipt?: string;
+  /** The receipt photo, if one was kept. */
+  photo?: string;
 }
 
 export type PlanId = "khobor" | "pashe" | "ashroy";
@@ -195,6 +197,24 @@ export interface VisitRecord {
   savedAt: string;
   minutes: number;
   serious: boolean;
+}
+
+export type MediaKind = "voice" | "receipt";
+
+/** A voice note from a visit or a photo of a receipt, without the file. GET /api/media/<id> has it. */
+export interface MediaItem {
+  id: string;
+  familyId: string;
+  family: string;
+  kind: MediaKind;
+  /** The visit record or ledger line it belongs to. */
+  ref: string;
+  elder: string;
+  about: string;
+  mime: string;
+  size: number;
+  by: string;
+  at: string;
 }
 
 export interface Lead {
@@ -279,6 +299,12 @@ export interface FamilyAdmin {
   plan: string;
   members: { id: string; name: string; contact: string; role: string }[];
   companions: { id: string; name: string; main: boolean; since: string }[];
+  /** The parents, home, contacts and emergency plan, for the office. */
+  profile: FamilyProfile;
+  cycle: Cycle;
+  /** Visits recorded by care managers, and the last one. */
+  visits: number;
+  lastVisit: string;
 }
 
 /** For the office: a companion with their record and the families they serve. */
@@ -303,6 +329,12 @@ export interface ServerState {
   profile: FamilyProfile | null;
   /** Office only: every family, and the care manager accounts that can be linked. */
   allFamilies: FamilyAdmin[];
+  /** The open family's voice notes and receipt photos this person may see. */
+  media: MediaItem[];
+  /** Office only: every family's voice notes and receipt photos. */
+  allMedia: MediaItem[];
+  /** Office only: every family's spending, with receipts. */
+  allLedger: (LedgerLine & { familyId: string; family: string })[];
   /** The open family's accounts, for its own members. */
   members: { name: string; role: string }[];
   carers: CarerAdmin[];

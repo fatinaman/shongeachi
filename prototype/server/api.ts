@@ -15,6 +15,7 @@
   GET  /api/apply/times, POST /apply  public: free interview times, and applying to be a companion
   POST /api/book                      public: book care, making the family's account (then signed in)
   GET  /api/documents/<id>/file       an uploaded file
+  GET  /api/media/<id>                a voice note or receipt photo (?download for a file)
   GET  /api/export                    the family's data
   POST /api/read-document             read a prescription or receipt (documents.ts)
   Demo mode only:
@@ -29,6 +30,7 @@ import type { CheckState, ElderId } from "../src/data/types.ts";
 import { ACTIONS, documentFile, OFFICE_ACTIONS, setDemoCheck, type User } from "./actions.ts";
 import { sha, USERS, type Store } from "./db.ts";
 import { readDocument, type ReaderConfig } from "./documents.ts";
+import { mediaFile } from "./media.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
 import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
 import { addApplication, freeUsername, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
@@ -210,6 +212,20 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
         res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline" });
         return res.end(body);
       }
+      const media = /^\/media\/(m-[a-f0-9-]{1,20})$/.exec(path);
+      if (media) {
+        const who = need();
+        const file = await mediaFile(store, who, media[1], await nowOf(family));
+        const download = new URL(req.url ?? "/", "http://localhost").searchParams.has("download");
+        res.writeHead(200, {
+          "Content-Type": file.mime,
+          "Content-Length": file.body.length,
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+          "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${file.name}"`,
+        });
+        return res.end(file.body);
+      }
       if (path === "/export") {
         const who = need("owner");
         const open = needFamily();
@@ -234,7 +250,9 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       return send(res, 200, await readDocument(reader, input));
     }
 
-    const input = await readJson(req, path === "/actions/document.add" ? 9 * 1024 * 1024 : 1024 * 1024);
+    // Documents, receipt photos and voice notes come as base64 inside the JSON.
+    const big = ["/actions/document.add", "/actions/expense.add", "/actions/visit.save"].includes(path);
+    const input = await readJson(req, big ? 9 * 1024 * 1024 : 1024 * 1024);
 
     if (path === "/auth/password") {
       limit(`password:${from}`, 20);

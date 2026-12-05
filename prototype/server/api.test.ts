@@ -533,7 +533,10 @@ test("the office confirms a booking with a companion who has room and the right 
   assert.equal(novice.status, 409);
   assert.match(novice.body.error!, /specialised/);
   assert.equal((await act("admin", "booking.confirm", { id, carer: "shahana", backup: "shahana", visit: "2026-12-10T10:00" })).status, 400);
-  assert.equal((await act("admin", "booking.confirm", { id, carer: "shahana", backup: "rumana", visit: "2026-12-10T10:00", note: "Shahana will call you." })).status, 200);
+  assert.equal(
+    (await act("admin", "booking.confirm", { id, carer: "shahana", backup: "rumana", visit: "2026-12-10T10:00", note: "Shahana will call you." })).status,
+    200,
+  );
   assert.equal((await act("admin", "booking.decline", { id, reason: "x" })).status, 409);
 
   const res = await fetch(`${base}/state`, { headers: { Cookie: selina } });
@@ -567,4 +570,61 @@ test("a main care manager looks after at most 10 parents", async () => {
   await book(booking("selina3@example.com"));
   const id = (await state("admin")).bookings[0].id;
   assert.equal((await act("admin", "booking.confirm", { id, carer: "rumana", visit: "2026-12-10T10:00" })).status, 409);
+});
+
+/* ---------- Voice notes and receipt photos ---------- */
+
+test("a visit's voice note and a receipt photo are kept once, for the family and the office only", async () => {
+  const voice = { mimeType: "audio/webm;codecs=opus", data: Buffer.from("OggS sample voice").toString("base64") };
+  const visit = { clientId: "v-voice", savedAt: "2026-12-04T11:00", minutes: 60, serious: false, answers: {}, voice };
+  assert.equal((await act("rumana", "visit.save", visit)).status, 200);
+  // Sent twice from the offline queue: kept once.
+  assert.equal((await act("rumana", "visit.save", visit)).status, 200);
+  const notes = (await state("nadia")).media.filter((m) => m.kind === "voice");
+  assert.equal(notes.length, 1);
+  assert.equal(notes[0].mime, "audio/webm");
+
+  const photo = { mimeType: "image/jpeg", data: Buffer.from("JPEG receipt").toString("base64") };
+  assert.equal(
+    (await act("rumana", "expense.add", { clientId: "e-photo", itemId: "grab-bar", amount: 3200, hasReceipt: true, advance: true, photo })).status,
+    200,
+  );
+  const line = (await state("nadia")).ledger.find((l) => l.id === "x-e-photo")!;
+  assert.ok(line.photo);
+  // Only some files are kept, and not too large.
+  const wrong = { ...photo, mimeType: "text/html" };
+  assert.equal((await act("rumana", "expense.add", { clientId: "e-bad", itemId: "grab-bar", amount: 10, hasReceipt: true, photo: wrong })).status, 400);
+
+  // The office finds both, for every family.
+  const office = await state("admin");
+  assert.ok(office.allMedia.some((m) => m.id === notes[0].id && m.family === "Rahman family"));
+  assert.ok(office.allLedger.some((l) => l.id === "x-e-photo" && l.photo === line.photo && l.familyId === "rahman"));
+  assert.ok(office.allLedger.some((l) => l.familyId === "chowdhury"));
+
+  const open = (as: string | undefined, id: string, query = "") => fetch(`${base}/media/${id}${query}`, { headers: as ? { Cookie: cookies[as] } : {} });
+  const played = await open("nadia", notes[0].id);
+  assert.equal(played.status, 200);
+  assert.equal(played.headers.get("content-type"), "audio/webm");
+  assert.equal(Buffer.from(await played.arrayBuffer()).toString(), "OggS sample voice");
+  assert.match(
+    (await open("admin", line.photo!, "?download")).headers.get("content-disposition") ?? "",
+    /^attachment; filename="Rahman-receipt-2026-12-04\.jpg"$/,
+  );
+  assert.equal((await open("imran", line.photo!)).status, 200);
+  // Another family, the care lead for receipts, and nobody signed in: not found or not allowed.
+  assert.equal((await open("farhan", notes[0].id)).status, 404);
+  assert.equal((await open("nasrin", line.photo!)).status, 404);
+  assert.equal((await open(undefined, notes[0].id)).status, 401);
+  assert.ok((await state("admin")).audit.some((a) => a.what.startsWith("Played a voice note") && a.who === "Nadia Rahman"));
+  // Another family's state never lists them.
+  assert.equal((await state("farhan")).media.length, 0);
+});
+
+test("the office sees every family's parents, contacts and plan", async () => {
+  const families = (await state("admin")).allFamilies;
+  const rahman = families.find((f) => f.id === "rahman")!;
+  assert.ok(rahman.profile.elders.amma.name && rahman.profile.family.home);
+  assert.ok(["monthly", "quarterly", "yearly"].includes(rahman.cycle));
+  assert.ok(rahman.members.every((m) => m.contact));
+  assert.equal((await state("nadia")).allFamilies.length, 0);
 });

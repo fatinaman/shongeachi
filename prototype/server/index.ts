@@ -35,7 +35,8 @@ const headers: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "no-referrer",
-  "Permissions-Policy": "geolocation=(), microphone=(), payment=()",
+  // The site itself may use the microphone (visit voice notes) and location (companions on duty).
+  "Permissions-Policy": "geolocation=(self), microphone=(self), payment=()",
   ...(config.publicUrl?.startsWith("https://") ? { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } : {}),
 };
 
