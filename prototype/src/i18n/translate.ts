@@ -9,14 +9,14 @@ import { COMMON } from "./bn-common";
 import { FAMILY_TEXT } from "./bn-family";
 import { PUBLIC_TEXT } from "./bn-public";
 import { STAFF_TEXT } from "./bn-staff";
-import { ACCOUNTS_TEXT } from "./bn-accounts";
+import { ACCOUNTS_TEXT, COMPANIONS_TEXT } from "./bn-accounts";
 import { bnClock, bnDigits, getLang } from "./lang";
 
 const exact = new Map<string, string>();
 const anyCase = new Map<string, string>();
 const patterns: { match: RegExp; names: string[]; out: string; weight: number }[] = [];
 
-for (const row of [COMMON, CARE_TEXT, FAMILY_TEXT, PUBLIC_TEXT, STAFF_TEXT, DATA_TEXT, ACCOUNTS_TEXT].join("\n").split("\n")) {
+for (const row of [COMMON, CARE_TEXT, FAMILY_TEXT, PUBLIC_TEXT, STAFF_TEXT, DATA_TEXT, ACCOUNTS_TEXT, COMPANIONS_TEXT].join("\n").split("\n")) {
   const at = row.indexOf(" | ");
   if (at < 0) continue;
   const en = row.slice(0, at);

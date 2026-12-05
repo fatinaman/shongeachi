@@ -142,6 +142,11 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - *Care items*: mark items booked or done. *Expense*: record a cost.
 - The companion cannot see family-only things: for example, http://localhost:4173/api/export answers "not allowed".
 
+**As someone applying to be a companion** (no account needed)
+
+- Open http://localhost:4173/#/apply (also in the footer, *Become a companion*), fill in the form and choose an interview time.
+- Then, as the administrator, open *Office* → *Companions*: open the application, tick the four checks, **Save checks and notes**, choose the tag and **Approve**. The new companion can sign in with *Email me a link*.
+
 To put the sample data back after trying things, use **Demo** → **Reset demo**.
 
 ### Known limitations

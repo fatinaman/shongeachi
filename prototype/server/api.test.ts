@@ -360,3 +360,99 @@ test("each family's emergency cards open only that family's page", async () => {
   assert.equal((await state("farhan")).cardViews.abba.length, 1);
   assert.equal((await state("nadia")).cardViews.abba.length, 1);
 });
+
+/* ---------- Becoming a companion ---------- */
+
+const applicant = (interview: string, email = "rehana.applicant@example.com") => ({
+  name: "Rehana Akter",
+  nid: "1990 1234 56789",
+  dob: "1990-02-11",
+  gender: "Woman",
+  phone: "+880 1700 000000",
+  email,
+  address: "House 2, Road 5, Mirpur 10, Dhaka",
+  area: "Mirpur",
+  languages: ["Bangla", "English"],
+  education: "Diploma in nursing or health",
+  background: "Four years at a clinic in Mirpur.",
+  priorYears: 4,
+  skills: ["First aid", "Dementia care", "Made up skill"],
+  availability: "Full time",
+  references: [
+    { name: "Dr. A", relation: "Former employer", phone: "+880 1700 000001" },
+    { name: "Ms. B", relation: "Course teacher", phone: "+880 1700 000002" },
+  ],
+  emergencyContact: { name: "Rafiq", phone: "+880 1700 000003" },
+  why: "I want to help.",
+  interview,
+});
+
+test("anyone can apply to be a companion and choose a free interview time on a working day", async () => {
+  const times = ((await call("/apply/times")).body as unknown as { times: string[] }).times;
+  // Ten working days, three times a day, less the one a sample applicant holds.
+  assert.equal(times.length, 29);
+  // The demo day is Friday 4 December: the weekend (Friday, Saturday) has no interviews.
+  assert.equal(times[0], "2026-12-06T10:00");
+  assert.ok(times.every((t) => ![5, 6].includes(new Date(`${t.slice(0, 10)}T00:00:00Z`).getUTCDay())));
+  // The sample applicant already has 8 December at 12:00.
+  assert.ok(!times.includes("2026-12-08T12:00"));
+
+  assert.equal((await call("/apply", undefined, { ...applicant(times[0]), nid: "123" })).status, 400);
+  assert.equal((await call("/apply", undefined, { ...applicant(times[0]), references: [] })).status, 400);
+  const ok = await call("/apply", undefined, applicant(times[0]));
+  assert.equal(ok.status, 200);
+  assert.match((ok.body as unknown as { ref: string }).ref, /^AP-\d+$/);
+  // That time is now taken, and the same person cannot apply twice.
+  assert.equal((await call("/apply", undefined, applicant(times[0], "other@example.com"))).status, 409);
+  assert.equal((await call("/apply", undefined, applicant(times[1]))).status, 409);
+
+  const saved = (await state("admin")).applications.find((a) => a.data.name === "Rehana Akter")!;
+  assert.equal(saved.status, "interview");
+  assert.equal(saved.data.nid, "1990123456789");
+  assert.deepEqual(saved.data.skills, ["First aid", "Dementia care"]);
+  assert.equal((await state("nasrin")).applications.length, 0);
+});
+
+test("only the office approves a companion, and only after every check", async () => {
+  const times = ((await call("/apply/times")).body as unknown as { times: string[] }).times;
+  await call("/apply", undefined, applicant(times[2]));
+  const id = (await state("admin")).applications.find((a) => a.data.name === "Rehana Akter")!.id;
+
+  assert.equal((await act("nasrin", "application.approve", { id })).status, 403);
+  const early = await act("admin", "application.approve", { id });
+  assert.equal(early.status, 409);
+  assert.match(early.body.error!, /police clearance/);
+
+  await act("admin", "application.check", { id, checks: { id: true, references: true, police: true, interview: true }, notes: "Good." });
+  assert.equal((await state("admin")).applications.find((a) => a.id === id)!.status, "interviewed");
+  assert.equal((await act("admin", "application.approve", { id, level: "experienced" })).status, 200);
+  // Decided once.
+  assert.equal((await act("admin", "application.reject", { id, reason: "x" })).status, 409);
+
+  const carer = (await state("admin")).carers.find((c) => c.name === "Rehana Akter")!;
+  assert.equal(carer.profile.level, "experienced");
+  assert.equal(carer.profile.joined, "2026-12-04");
+  assert.equal(carer.profile.area, "Mirpur");
+  assert.equal(carer.username, "rehana");
+  assert.deepEqual(carer.families, []);
+
+  // The new companion signs in with an email link and sees no family until the office assigns one.
+  const link = (await call("/auth/link", undefined, { contact: "rehana.applicant@example.com" })).body.demoLink!;
+  const signed = await call("/auth/link/verify", undefined, { token: link.split("/").at(-1) });
+  assert.equal(signed.body.user?.name, "Rehana Akter");
+  assert.equal(signed.body.state.familyId, null);
+  assert.equal(signed.body.state.items.length, 0);
+});
+
+test("the office can move an interview or decline an applicant, with a reason kept", async () => {
+  const sample = (await state("admin")).applications.find((a) => a.ref === "AP-1002")!;
+  const times = ((await call("/apply/times")).body as unknown as { times: string[] }).times;
+  assert.equal((await act("admin", "application.reschedule", { id: sample.id, interview: "2026-12-05T10:00" })).status, 409);
+  assert.equal((await act("admin", "application.reschedule", { id: sample.id, interview: times[5] })).status, 200);
+  assert.equal((await act("admin", "application.reject", { id: sample.id })).status, 400);
+  assert.equal((await act("admin", "application.reject", { id: sample.id, reason: "Did not come to the interview." })).status, 200);
+  const after = (await state("admin")).applications.find((a) => a.ref === "AP-1002")!;
+  assert.equal(after.status, "rejected");
+  assert.match(after.notes, /Did not come/);
+  assert.equal(after.decidedBy, "Administrator");
+});

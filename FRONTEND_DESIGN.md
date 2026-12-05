@@ -259,6 +259,7 @@ prototype/
 |---|---|
 | `#/` | Headline with the day line (choose your city), what you pay for, what parents do and the card, plans (table on tablet and up, one plan at a time on phones), limits, questions, closing call to book |
 | `#/join` | Joining request with validation and "what happens next" |
+| `#/apply` | Apply to be a companion: ID, personal and work details, two references, an interview time |
 | `#/signin` | Sign in for every role: password (then an emailed code for owners and staff) or a one-time email link |
 | `#/signin/link/<token>` | Where an emailed sign-in link opens |
 | `#/family/account`, `#/account` | Your name, username and password (care managers: `#/care/profile`) |
@@ -287,7 +288,7 @@ prototype/
 | `#/care/visit` | Seven-area checklist, private flag, serious concern, photo and voice consent |
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Accounts, plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Accounts, companions (applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
 
 ## 9. Backend and behaviour
 
@@ -353,6 +354,14 @@ Every record belongs to one family (`family_id` on each table, migration 2). Who
 The session remembers the open family (`sessions.family_id`); `POST /api/family/select` opens another, if the person may. Every action works on the open family only, so an id from another family is simply not found. The family's names, parents, contacts and emergency plan come from `families.profile`; its main and backup care managers come from the links, so changing them in the office changes what the family sees. Emergency card codes include the family and are looked up by their hash in `cards`.
 
 The care manager's Today lists their families; the others open one with **Open this family**. Desk, office and a family member of several families get a **Family** picker in the header (`FamilySwitcher`). Records saved offline remember their family and are sent to it, whichever family is open when the phone is back online.
+
+### Companions: applying, checks and tags
+
+Anyone can apply at `#/apply` ([`Apply.tsx`](prototype/src/pages/public/Apply.tsx)). They give their national ID number, date of birth, contact details, address and area, languages, education, years of care work, skills, two references and an emergency contact, and choose an interview time: three a day over the next ten working days (Sunday to Thursday), one applicant to a time. They get a reference (`AP-1003`) and an email.
+
+In the office, **Companions** ([`CompanionAdmin.tsx`](prototype/src/components/CompanionAdmin.tsx)) lists applications. The administrator can move an interview, tick the four checks (ID seen, both references called, police clearance received, interview passed) with notes, and approve or decline with a reason. The server refuses approval until all four checks are saved ([`recruitment.ts`](prototype/server/recruitment.ts)). Approval makes a care manager account with the applicant's record and a tag, and emails them how to sign in.
+
+Tags ([`companions.ts`](prototype/src/data/companions.ts)): **Novice** (under a year of care work), **Experienced** (one to five years), **Senior Companion** (five or more), suggested from the years given and set by the office; **Specialised care** for seniors and those trained in nursing, dementia or bedridden care; and the years with Shongeachi, counted from the day they joined. They show in the office's companion list, on the companion's own profile and to the families they serve.
 
 ## 9b. Bangla
 

@@ -12,6 +12,7 @@
   POST /api/auth/logout               sign out
   GET  /api/card/<token>              public emergency page, logged
   POST /api/leads                     public joining request
+  GET  /api/apply/times, POST /apply  public: free interview times, and applying to be a companion
   GET  /api/documents/<id>/file       an uploaded file
   GET  /api/export                    the family's data
   POST /api/read-document             read a prescription or receipt (documents.ts)
@@ -28,7 +29,8 @@ import { ACTIONS, documentFile, OFFICE_ACTIONS, setDemoCheck, type User } from "
 import { sha, USERS, type Store } from "./db.ts";
 import { readDocument, type ReaderConfig } from "./documents.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
-import { canMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
+import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
+import { addApplication, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
 
@@ -44,6 +46,8 @@ export interface ApiOptions {
 }
 
 const COOKIE = "sh_session";
+/** Changes to the service as a whole, made from the office. */
+const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS };
 const MINUTE = 60_000;
 /** NFR-15: staff are signed out after 30 minutes idle. Families stay for a week. */
 const idleLimit = (role: Role) => (FAMILY_ROLES.includes(role) ? 7 * 24 * 60 * MINUTE : 30 * MINUTE);
@@ -186,6 +190,10 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
 
     if (req.method === "GET") {
       if (path === "/state") return fresh();
+      if (path === "/apply/times") {
+        limit(`times:${from}`, 30);
+        return send(res, 200, { times: await openTimes(store, await nowOf(null)) });
+      }
       if (path.startsWith("/card/")) {
         limit(`card:${from}`, 30);
         res.setHeader("X-Robots-Tag", "noindex");
@@ -360,6 +368,25 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       return send(res, 200, { user: null, state: await stateFor(store, null, null), now: await nowOf(null), demo }, { "Set-Cookie": sessionCookie("", 0) });
     }
 
+    if (path === "/apply") {
+      limit(`apply:${from}`, 10);
+      const now = await nowOf(null);
+      const data = readApplication(input, now);
+      const interview = text(input.interview, 16, "Choose a time for your interview.");
+      const ref = await store.transaction(() => addApplication(store, now, data, interview));
+      void sendMail(
+        mail,
+        data.email,
+        `Your Shongeachi application ${ref}`,
+        `Thank you for applying to be a Shongeachi companion, ${data.name}.
+
+Your interview: ${interview.replace("T", " at ")} (Dhaka time), at our office. Bring your national ID card and any certificates.
+
+Your reference: ${ref}. To change the time, reply to this email or call the desk.`,
+      );
+      return send(res, 200, { ref, interview });
+    }
+
     if (path === "/leads") {
       limit(`lead:${from}`, 5);
       const email = text(input.email, 120, "Enter an email address like name@example.com.");
@@ -400,11 +427,15 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     }
 
     // Office changes are to the service as a whole, not to the family open.
-    if (path.startsWith("/actions/") && Object.hasOwn(OFFICE_ACTIONS, path.slice(9))) {
-      const action = OFFICE_ACTIONS[path.slice(9)];
+    if (path.startsWith("/actions/") && Object.hasOwn(OFFICE, path.slice(9))) {
+      const action = OFFICE[path.slice(9)];
       const who = need(...action.roles);
       const now = await nowOf(family);
-      await store.transaction(() => action.run({ store, user: who, now }, input));
+      const outbox: [string, string, string][] = [];
+      const notify = (to: string, subject: string, body: string) => void outbox.push([to, subject, body]);
+      await store.transaction(() => action.run({ store, user: who, now, notify, site: siteOf(req) }, input));
+      // Emails go only once the change is saved.
+      for (const [to, subject, body] of outbox) void sendMail(mail, to, subject, body);
       family = await openFamily(user, family);
       return fresh();
     }

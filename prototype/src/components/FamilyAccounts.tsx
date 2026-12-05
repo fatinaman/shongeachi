@@ -146,7 +146,6 @@ export function FamilyAccounts() {
   const { state } = useStore();
   const [adding, setAdding] = useState(false);
   const plan = (id: string) => PLANS.find((p) => p.id === id)?.name ?? id;
-  const load = state.carers.map((c) => ({ ...c, families: state.allFamilies.filter((f) => f.companions.some((x) => x.id === c.id)).length }));
 
   return (
     <>
@@ -179,16 +178,6 @@ export function FamilyAccounts() {
               </ul>
             </div>
             <Companions family={f} />
-          </li>
-        ))}
-      </ul>
-
-      <PanelHeader title="Care managers" />
-      <ul className="divide-y divide-line border-t border-line">
-        {load.map((c) => (
-          <li key={c.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5 text-sm sm:px-6">
-            <span className="font-semibold">{c.name}</span>
-            <span className="text-mauve">{c.families === 1 ? "1 family" : `${c.families} families`}</span>
           </li>
         ))}
       </ul>

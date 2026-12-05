@@ -133,4 +133,16 @@ export const MIGRATIONS: string[][] = [
     // A session opened by a link may set a new password without the old one, for a while.
     `ALTER TABLE sessions ADD COLUMN reset_until BIGINT`,
   ],
+
+  // 4: people applying to be companions, with their interview and the office's checks.
+  [
+    `CREATE TABLE applications (
+      id TEXT PRIMARY KEY, n INTEGER GENERATED ALWAYS AS IDENTITY, ref TEXT NOT NULL UNIQUE, status TEXT NOT NULL,
+      email TEXT NOT NULL, interview TEXT NOT NULL, data TEXT NOT NULL, checks TEXT NOT NULL DEFAULT '{}', notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, decided_at TEXT NOT NULL DEFAULT '', decided_by TEXT NOT NULL DEFAULT '',
+      user_id TEXT REFERENCES users(id) ON DELETE SET NULL
+    )`,
+    // One applicant to an interview slot.
+    `CREATE UNIQUE INDEX applications_slot ON applications (interview) WHERE status = 'interview'`,
+  ],
 ];

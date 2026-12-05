@@ -1,3 +1,5 @@
+import type { Application, CompanionProfile } from "./companions.ts";
+
 export type ElderId = "amma" | "abba";
 
 export interface Medicine {
@@ -269,6 +271,18 @@ export interface FamilyAdmin {
   companions: { id: string; name: string; main: boolean; since: string }[];
 }
 
+/** For the office: a companion with their record and the families they serve. */
+export interface CarerAdmin {
+  id: string;
+  name: string;
+  contact: string;
+  username: string;
+  profile: CompanionProfile;
+  families: { id: string; name: string; main: boolean }[];
+  /** Parents they serve as main companion (two for each family). */
+  elders: number;
+}
+
 /** What the server sends. Sections a role may not see arrive empty (SRS appendix A). */
 export interface ServerState {
   /** The signed-in person's own account, or null when signed out. */
@@ -281,7 +295,9 @@ export interface ServerState {
   allFamilies: FamilyAdmin[];
   /** The open family's accounts, for its own members. */
   members: { name: string; role: string }[];
-  carers: { id: string; name: string; contact: string }[];
+  carers: CarerAdmin[];
+  /** Office only: people applying to be companions. */
+  applications: Application[];
   check: CheckState;
   items: CareItem[];
   ledger: LedgerLine[];

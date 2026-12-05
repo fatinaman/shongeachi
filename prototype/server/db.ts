@@ -9,7 +9,8 @@ import pg from "pg";
 import type { Role } from "../src/data/rules.ts";
 import { CHOWDHURY, CHOWDHURY_ITEMS, CHOWDHURY_LEDGER } from "../src/data/chowdhury.ts";
 import { ITEMS, LEDGER, RAHMAN } from "../src/data/seed.ts";
-import type { CareItem, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
+import { ELDERS_PER_FAMILY, type ApplicationData, type CompanionProfile } from "../src/data/companions.ts";
+import type { CareItem, CarerAdmin, Draft, ElderId, FamilyAdmin, FamilyChoice, FamilyProfile, LedgerLine } from "../src/data/types.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import { hashPassword } from "./passwords.ts";
 
@@ -59,7 +60,7 @@ export function postgres(url: string): Driver {
   };
 }
 
-export const USERS: { id: string; name: string; contact: string; role: Role; title: string; profile?: { phone?: string; checks?: string } }[] = [
+export const USERS: { id: string; name: string; contact: string; role: Role; title: string; profile?: CompanionProfile }[] = [
   { id: "nadia", name: "Nadia Rahman", contact: "nadia@example.com", role: "owner", title: "Daughter in Toronto, owner" },
   { id: "tanvir", name: "Tanvir Rahman", contact: "tanvir@example.com", role: "member", title: "Son in Dubai, member" },
   { id: "shirin", name: "Shirin Karim", contact: "shirin@example.com", role: "viewer", title: "Aunt, viewer" },
@@ -70,7 +71,24 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
     contact: "rumana@example.com",
     role: "carer",
     title: "Care manager",
-    profile: { phone: "+880 1X00 000 101", checks: "ID and two references checked. Police verification received." },
+    profile: {
+      phone: "+880 1X00 000 101",
+      checks: "ID and two references checked. Police verification received.",
+      level: "senior",
+      joined: "2021-03-01",
+      nid: "1990123456789",
+      dob: "1988-06-12",
+      gender: "Woman",
+      address: "House 12, Road 4, Lalmatia, Dhaka (sample address)",
+      area: "Lalmatia",
+      languages: ["Bangla", "English"],
+      education: "Diploma in nursing or health",
+      background: "Eight years as a ward assistant at a private hospital in Dhanmondi, then home care for two families before joining. (Sample.)",
+      priorYears: 8,
+      skills: ["First aid", "Caregiver or nursing training", "Dementia care", "Diabetes and blood pressure checks", "Hospital admissions and paperwork"],
+      availability: "Full time",
+      emergencyContact: { name: "Kamal Hossain (husband)", phone: "+880 1X00 000 151" },
+    },
   },
   {
     id: "shahana",
@@ -78,14 +96,48 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
     contact: "shahana@example.com",
     role: "carer",
     title: "Care manager",
-    profile: { phone: "+880 1X00 000 102", checks: "ID and two references checked." },
+    profile: {
+      phone: "+880 1X00 000 102",
+      checks: "ID and two references checked. Police verification received.",
+      level: "experienced",
+      joined: "2024-02-15",
+      nid: "5512345678",
+      dob: "1993-01-20",
+      gender: "Woman",
+      address: "Flat 3B, Road 2, Mohammadpur, Dhaka (sample address)",
+      area: "Mohammadpur",
+      languages: ["Bangla"],
+      education: "Higher secondary (HSC)",
+      background: "Three years caring for her grandmother after a stroke, then a caregiver course. (Sample.)",
+      priorYears: 3,
+      skills: ["First aid", "Stroke or bedridden care", "Helping someone walk or move safely"],
+      availability: "Full time",
+      emergencyContact: { name: "Rina Parvin (sister)", phone: "+880 1X00 000 152" },
+    },
   },
   { id: "imran", name: "Imran", contact: "imran@example.com", role: "desk", title: "Desk operator" },
   { id: "nasrin", name: "Nasrin Sultana", contact: "nasrin@example.com", role: "lead", title: "Care lead (nurse)" },
   { id: "admin", name: "Administrator", contact: "admin@example.com", role: "admin", title: "Administrator" },
   // Test accounts for whoever is checking the prototype (see README, "Testing the prototype").
   { id: "testuser", name: "Test User", contact: "user@test.com", role: "owner", title: "Test account: family user (owner)" },
-  { id: "testcompanion", name: "Test Companion", contact: "companion@test.com", role: "carer", title: "Test account: companion (care manager)" },
+  {
+    id: "testcompanion",
+    name: "Test Companion",
+    contact: "companion@test.com",
+    role: "carer",
+    title: "Test account: companion (care manager)",
+    profile: {
+      phone: "+880 1X00 000 109",
+      checks: "Test account. Nothing was checked.",
+      level: "novice",
+      joined: "2026-12-01",
+      area: "Dhanmondi",
+      languages: ["Bangla", "English"],
+      priorYears: 0,
+      skills: ["First aid"],
+      availability: "Part time",
+    },
+  },
 ];
 
 /** The password of every sample and test account (demo mode only). Written in the README. */
@@ -159,6 +211,7 @@ const DATA_TABLES = [
   "desk_steps",
   "desk_closed",
   "leads",
+  "applications",
   "audit",
   "settings",
 ];
@@ -316,6 +369,28 @@ export class Store {
     }));
   }
 
+  /** Every active companion with their record and families, for the office. */
+  async carersForOffice(): Promise<CarerAdmin[]> {
+    const carers = await this.all<{ id: string; name: string; contact: string; username: string | null; profile: string; created_at: Date }>(
+      "SELECT id, name, contact, username, profile, created_at FROM users WHERE role = 'carer' AND NOT disabled ORDER BY name",
+    );
+    const links = await this.all<{ user_id: string; id: string; name: string; main: boolean }>(
+      "SELECT a.user_id, f.id, f.name, a.main FROM carer_assignments a JOIN families f ON f.id = a.family_id ORDER BY a.main DESC, f.n",
+    );
+    return carers.map((c) => {
+      const families = links.filter((l) => l.user_id === c.id).map((l) => ({ id: l.id, name: l.name, main: l.main }));
+      return {
+        id: c.id,
+        name: c.name,
+        contact: c.contact,
+        username: c.username ?? "",
+        profile: companionProfile(c.profile, new Date(c.created_at).toISOString().slice(0, 10)),
+        families,
+        elders: families.filter((f) => f.main).length * ELDERS_PER_FAMILY,
+      };
+    });
+  }
+
   /** Adds a family with its starting settings and emergency cards. Medicines are kept in their own table. */
   async createFamily(id: string, profile: FamilyProfile, settings: Partial<typeof DEFAULT_SETTINGS> = {}) {
     const elders = { amma: { ...profile.elders.amma, medicines: [] }, abba: { ...profile.elders.abba, medicines: [] } };
@@ -463,7 +538,8 @@ export class Store {
       const hash = await (seedHashes[u.id] ??= hashPassword(SAMPLE_PASSWORD));
       await this.run(
         `INSERT INTO users (id, name, contact, role, title, profile, username, password_hash) VALUES (?,?,?,?,?,?,?,?)
-         ON CONFLICT (id) DO UPDATE SET password_hash = COALESCE(users.password_hash, excluded.password_hash), username = COALESCE(users.username, excluded.username)`,
+         ON CONFLICT (id) DO UPDATE SET password_hash = COALESCE(users.password_hash, excluded.password_hash), username = COALESCE(users.username, excluded.username),
+           profile = CASE WHEN users.profile LIKE '%"level"%' THEN users.profile ELSE excluded.profile END`,
         u.id,
         u.name,
         u.contact,
@@ -474,6 +550,76 @@ export class Store {
         hash,
       );
     }
+  }
+
+  /** Two sample applicants: one waiting for an interview, one interviewed and nearly checked. */
+  private async seedApplications() {
+    const base: Omit<ApplicationData, "name" | "nid" | "dob" | "phone" | "email" | "area" | "background" | "priorYears" | "skills"> = {
+      gender: "Woman",
+      address: "Dhaka (sample address)",
+      languages: ["Bangla"],
+      education: "Higher secondary (HSC)",
+      availability: "Full time",
+      references: [
+        { name: "Sample Reference One", relation: "Former employer", phone: "+880 1X00 000 301" },
+        { name: "Sample Reference Two", relation: "Teacher at caregiver course", phone: "+880 1X00 000 302" },
+      ],
+      emergencyContact: { name: "Sample Contact", phone: "+880 1X00 000 303" },
+      why: "I looked after my own grandmother and want to do this work properly. (Sample.)",
+    };
+    const sample: [string, string, ApplicationData, string, Record<string, boolean>, string][] = [
+      [
+        "AP-1001",
+        "interviewed",
+        {
+          ...base,
+          name: "Mariam Begum",
+          nid: "1985765432109",
+          dob: "1985-09-03",
+          phone: "+880 1X00 000 201",
+          email: "mariam.applicant@example.com",
+          area: "Mirpur",
+          background: "Six years as a home nurse's assistant in Mirpur, two with a stroke patient. (Sample.)",
+          priorYears: 6,
+          skills: ["First aid", "Caregiver or nursing training", "Stroke or bedridden care", "Helping someone walk or move safely"],
+        },
+        "2026-12-02T10:00",
+        { id: true, references: true, interview: true, police: false },
+        "Calm, clear answers. Police clearance applied for on 2 Dec. (Sample.)",
+      ],
+      [
+        "AP-1002",
+        "interview",
+        {
+          ...base,
+          name: "Sumaiya Islam",
+          nid: "7712345098",
+          dob: "1999-04-18",
+          phone: "+880 1X00 000 202",
+          email: "sumaiya.applicant@example.com",
+          area: "Uttara",
+          background: "Just finished a six-month caregiver course. Volunteered at an old people's home in Uttara. (Sample.)",
+          priorYears: 0,
+          skills: ["First aid", "Caregiver or nursing training"],
+        },
+        "2026-12-08T12:00",
+        {},
+        "",
+      ],
+    ];
+    for (const [ref, status, data, interview, checks, notes] of sample)
+      await this.run(
+        "INSERT INTO applications (id, ref, status, email, interview, data, checks, notes, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        `sample-${ref}`,
+        ref,
+        status,
+        data.email,
+        interview,
+        JSON.stringify(data),
+        JSON.stringify(checks),
+        notes,
+        "2026-11-30T16:20",
+      );
   }
 
   private async seedData() {
@@ -499,6 +645,8 @@ export class Store {
             m.confirmedBy,
           );
     }
+
+    await this.seedApplications();
 
     // The rest of the sample history belongs to the Rahman family.
     const r = "rahman";
@@ -559,6 +707,12 @@ export class Store {
     ])
       await this.audit(at, who, what, r);
   }
+}
+
+/** A companion's stored record, with what older accounts lack filled in. */
+export function companionProfile(json: string, created: string): CompanionProfile {
+  const p = JSON.parse(json || "{}") as Partial<CompanionProfile>;
+  return { phone: "", checks: "", ...p, level: p.level ?? "novice", joined: p.joined ?? created };
 }
 
 /** "Flat 5A, Road 27, Dhanmondi, Dhaka (sample address)" → "Dhanmondi". */

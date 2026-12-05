@@ -17,8 +17,8 @@ export interface User {
   title: string;
 }
 
-type Input = Record<string, unknown>;
-interface Context {
+export type Input = Record<string, unknown>;
+export interface Context {
   store: Store;
   /** The family this person has open. Every change is to this family's records only. */
   family: string;
@@ -26,12 +26,16 @@ interface Context {
   user: User;
   /** Dhaka time, "2026-12-04T09:14". In demo mode, the fixed demo day. */
   now: string;
+  /** Emails someone after the change is saved. Never fails the change. */
+  notify?: (to: string, subject: string, body: string) => void;
+  /** The site's address, for links in emails. */
+  site?: string;
 }
 interface Action {
   roles: Role[];
   run: (context: Context, input: Input) => Promise<void>;
 }
-interface OfficeAction {
+export interface OfficeAction {
   roles: Role[];
   run: (context: Omit<Context, "family" | "profile">, input: Input) => Promise<void>;
 }

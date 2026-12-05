@@ -70,6 +70,7 @@ const empty: ServerState = {
   profile: null,
   allFamilies: [],
   carers: [],
+  applications: [],
 };
 
 function loadLocal(): Local {

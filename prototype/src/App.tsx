@@ -22,6 +22,7 @@ import { Today } from "./pages/family/Today";
 import { VisitList, VisitReport } from "./pages/family/Visits";
 import { EmergencyPage } from "./pages/public/EmergencyPage";
 import { Join } from "./pages/public/Join";
+import { Apply } from "./pages/public/Apply";
 import { Landing } from "./pages/public/Landing";
 import { SignIn, SignInLink } from "./pages/public/SignIn";
 import { FamilyAccount, StaffAccount } from "./pages/shared/Account";
@@ -34,6 +35,7 @@ import { StoreProvider } from "./state/store";
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "Care for your parents in Dhaka"],
   [/^\/join/, "Book a joining assessment"],
+  [/^\/apply/, "Become a companion"],
   [/^\/signin/, "Sign in"],
   [/^\/(family\/)?account/, "Your account"],
   [/^\/care\/profile/, "Your profile"],
@@ -113,6 +115,7 @@ export function App() {
             <Route element={<PublicLayout />}>
               <Route index element={<Landing />} />
               <Route path="join" element={<Join />} />
+              <Route path="apply" element={<Apply />} />
               <Route path="signin" element={<SignIn />} />
               <Route path="signin/link/:token" element={<SignInLink />} />
               <Route path="*" element={<NotFound />} />

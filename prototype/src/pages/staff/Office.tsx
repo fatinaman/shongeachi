@@ -4,6 +4,7 @@
 */
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { Applications, CompanionList } from "../../components/CompanionAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
 import { FamilyAccounts } from "../../components/FamilyAccounts";
 import { DEMO_PEOPLE } from "../../components/SignInGate";
@@ -13,7 +14,8 @@ import { StaffShell } from "../../layouts/StaffShell";
 import { stamp } from "../../lib/format";
 import { useStore } from "../../state/store";
 
-type Tab = "accounts" | "plans" | "drafts" | "invoices" | "audit";
+type Tab = "accounts" | "companions" | "plans" | "drafts" | "invoices" | "audit";
+const TABS: Tab[] = ["accounts", "companions", "plans", "drafts", "invoices", "audit"];
 
 /** A table on wide screens, label and value pairs on phones. */
 function Rows({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -79,7 +81,9 @@ export function Office() {
   const { state, user } = useStore();
   const [params] = useSearchParams();
   const lead = user?.role === "lead";
-  const [tab, setTab] = useState<Tab>(params.get("tab") === "drafts" ? "drafts" : "accounts");
+  const asked = params.get("tab") as Tab | null;
+  const [tab, setTab] = useState<Tab>(asked && TABS.includes(asked) ? asked : "accounts");
+  const waiting = state.applications.filter((a) => a.status === "interview" || a.status === "interviewed").length;
 
   return (
     <StaffShell who={user?.name ?? ""}>
@@ -93,6 +97,7 @@ export function Office() {
         onChange={setTab}
         options={[
           { value: "accounts", label: "Accounts" },
+          { value: "companions", label: waiting ? `Companions (${waiting} applying)` : "Companions" },
           { value: "plans", label: "Plans" },
           { value: "drafts", label: state.drafts.length ? `Medicine drafts (${state.drafts.length})` : "Medicine drafts" },
           { value: "invoices", label: "Invoices" },
@@ -109,6 +114,18 @@ export function Office() {
             </>
           ) : (
             <FamilyAccounts />
+          ))}
+        {tab === "companions" &&
+          (lead ? (
+            <>
+              <PanelHeader title="Companions" />
+              <Only role="admin" />
+            </>
+          ) : (
+            <>
+              <Applications />
+              <CompanionList />
+            </>
           ))}
         {tab === "plans" && (
           <>

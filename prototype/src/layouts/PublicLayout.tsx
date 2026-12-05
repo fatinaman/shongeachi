@@ -94,7 +94,10 @@ export function PublicLayout() {
           </div>
           <div className="text-sm">
             <p className="font-bold">Staff</p>
-            <Link to="/care" className="mt-1 flex min-h-9 items-center text-white/80 underline">
+            <Link to="/apply" className="mt-1 flex min-h-9 items-center text-white/80 underline">
+              Become a companion
+            </Link>
+            <Link to="/care" className="flex min-h-9 items-center text-white/80 underline">
               Care manager app
             </Link>
             <Link to="/desk" className="flex min-h-9 items-center text-white/80 underline">
@@ -106,7 +109,8 @@ export function PublicLayout() {
           </div>
         </div>
         <p className="border-t border-white/15 px-4 py-3 text-center text-xs text-white/70">
-          Design prototype. All people, numbers and records shown are invented. What you type is saved only on this prototype's own server, except prescription and receipt photos, which go to Google to be read.
+          Design prototype. All people, numbers and records shown are invented. What you type is saved only on this prototype's own server, except prescription
+          and receipt photos, which go to Google to be read.
         </p>
       </footer>
 
