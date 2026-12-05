@@ -174,4 +174,13 @@ export const MIGRATIONS: string[][] = [
       accuracy INTEGER NOT NULL, at TEXT NOT NULL
     )`,
   ],
+
+  // 8: a companion asks the office to change their phone number; the office decides.
+  [
+    `CREATE TABLE staff_requests (
+      id TEXT PRIMARY KEY, n INTEGER GENERATED ALWAYS AS IDENTITY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL, data TEXT NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL,
+      decided_at TEXT NOT NULL DEFAULT '', decided_by TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT ''
+    )`,
+  ],
 ];

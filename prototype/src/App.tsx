@@ -16,6 +16,7 @@ import { CheckInPage } from "./pages/family/CheckIn";
 import { Health, HealthSummary } from "./pages/family/Health";
 import { Money } from "./pages/family/Money";
 import { More } from "./pages/family/More";
+import { FamilyProfilePage } from "./pages/family/Profile";
 import { PlanPage } from "./pages/family/PlanPage";
 import { Settings } from "./pages/family/Settings";
 import { Today } from "./pages/family/Today";
@@ -49,6 +50,8 @@ const TITLES: [RegExp, string][] = [
   [/^\/family\/card/, "Emergency card"],
   [/^\/family\/plan/, "Plan and billing"],
   [/^\/family\/settings/, "Family and privacy"],
+  [/^\/family\/profile/, "Family profile"],
+  [/^\/family\/more/, "More"],
   [/^\/family/, "Today"],
   [/^\/care/, "Care manager"],
   [/^\/desk/, "Desk"],
@@ -120,8 +123,8 @@ export function App() {
             <Route element={<PublicLayout />}>
               <Route index element={<Landing />} />
               <Route path="book" element={<Book />} />
-            {/* The old address of the booking form. */}
-            <Route path="join" element={<ToBook />} />
+              {/* The old address of the booking form. */}
+              <Route path="join" element={<ToBook />} />
               <Route path="apply" element={<Apply />} />
               <Route path="signin" element={<SignIn />} />
               <Route path="signin/link/:token" element={<SignInLink />} />
@@ -144,6 +147,7 @@ export function App() {
                 <Route path="card" element={<CardPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="settings" element={<Settings />} />
+                <Route path="profile" element={<FamilyProfilePage />} />
                 <Route path="more" element={<More />} />
                 <Route path="account" element={<FamilyAccount />} />
               </Route>

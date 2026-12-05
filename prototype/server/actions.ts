@@ -2,6 +2,7 @@
   Every change anyone can make, with who may make it and the rules it must pass (NFR-12).
   The screens only ask; nothing is true until it happens here.
 */
+import { ASSISTANCE, MEMORY, MOBILITY } from "../src/data/booking.ts";
 import { PLANS, URGENT_ADVANCE_LIMIT } from "../src/data/plans.ts";
 import { allergyWarning, drugKey, TRANSITIONS, type Role } from "../src/data/rules.ts";
 import type { CareItem, CheckState, Draft, ElderId, FamilyProfile, ItemState, LedgerLine, Receipt } from "../src/data/types.ts";
@@ -585,6 +586,63 @@ export const ACTIONS: Record<string, Action> = {
       const channels = { whatsapp: input.whatsapp === true, sms: input.sms === true, email: input.email === true };
       if (!Object.values(channels).some(Boolean)) throw new Failure(409, "Keep at least one way to reach you, so urgent alerts can get through.");
       await store.set(family, "channels", channels);
+    },
+  },
+  /*
+    The owner keeps the family's details current: phone numbers, how each parent is, who else to
+    call. Conditions and allergies are health records: the care lead confirms those (FR-44).
+  */
+  "profile.update": {
+    roles: ["owner"],
+    async run({ store, family, user, now }, input) {
+      const row = await store.one<{ profile: string }>("SELECT profile FROM families WHERE id = ?", family);
+      if (!row) throw new Failure(404, "Not found.");
+      const before = JSON.parse(row.profile) as FamilyProfile;
+      const next = structuredClone(before);
+      // Numbers are checked only when they change: the sample ones are placeholders.
+      const phone = (value: unknown, was: string | undefined, label: string) => {
+        const p = text(value, 30);
+        if (p === (was ?? "") || !p) return p;
+        if (!/^\+?[\d\s()-]{7,20}$/.test(p)) throw new Failure(400, `Check ${label}: use digits, spaces and a + only.`);
+        return p;
+      };
+      const elders = (input.elders && typeof input.elders === "object" ? input.elders : {}) as Record<string, Input>;
+      for (const id of ["amma", "abba"] as const) {
+        const e = elders[id];
+        if (!e) continue;
+        const elder = next.elders[id];
+        const who = id === "amma" ? "the mother's phone" : "the father's phone";
+        elder.phone = phone(e.phone, elder.phone, who);
+        elder.mobility = e.mobility ? oneOf(e.mobility, MOBILITY) : elder.mobility;
+        elder.memory = e.memory ? oneOf(e.memory, MEMORY) : elder.memory;
+        if (Array.isArray(e.assistance)) elder.assistance = e.assistance.filter((a): a is string => (ASSISTANCE as readonly string[]).includes(a as string));
+        if (typeof e.instructions === "string")
+          elder.instructions = e.instructions
+            .split("\n")
+            .map((l) => l.trim().slice(0, 200))
+            .filter(Boolean)
+            .slice(0, 12);
+      }
+      const person = (value: unknown, was: { name: string; phone: string; where: string }, label: string) => {
+        const p = (value && typeof value === "object" ? value : {}) as Input;
+        const name = text(p.name, 80);
+        const number = phone(p.phone, was.phone, label);
+        if (name && !number) throw new Failure(400, `Add a phone number for ${name}.`);
+        return { ...was, name, phone: number, where: text(p.where, 80) };
+      };
+      if (input.son) next.people.son = person(input.son, next.people.son, "the family contact's phone");
+      if (input.neighbour) next.people.neighbour = person(input.neighbour, next.people.neighbour, "the neighbour's phone");
+      if (input.ownerPhone !== undefined) next.people.daughter.phone = phone(input.ownerPhone, next.people.daughter.phone, "your phone");
+      if (input.landmark !== undefined) next.landmark = text(input.landmark, 120);
+
+      const changed: string[] = [];
+      for (const id of ["amma", "abba"] as const)
+        if (JSON.stringify(next.elders[id]) !== JSON.stringify(before.elders[id])) changed.push(`${before.elders[id].call}'s details`);
+      if (JSON.stringify(next.people) !== JSON.stringify(before.people)) changed.push("contacts");
+      if (next.landmark !== before.landmark) changed.push("landmark");
+      if (!changed.length) return;
+      await store.run("UPDATE families SET profile = ? WHERE id = ?", JSON.stringify(next), family);
+      await store.audit(now, user.name, `Updated the family profile: ${changed.join(", ")}`, family);
     },
   },
   "request.note": {

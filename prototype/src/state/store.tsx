@@ -77,6 +77,8 @@ const empty: ServerState = {
   allLedger: [],
   positions: [],
   sharingSince: "",
+  me: null,
+  requests: [],
 };
 
 function loadLocal(): Local {

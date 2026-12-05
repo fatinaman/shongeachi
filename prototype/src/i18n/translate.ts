@@ -12,13 +12,14 @@ import { STAFF_TEXT } from "./bn-staff";
 import { ACCOUNTS_TEXT, COMPANIONS_TEXT } from "./bn-accounts";
 import { BOOKING_TEXT } from "./bn-booking";
 import { OFFICE_TEXT } from "./bn-office";
+import { PROFILE_TEXT } from "./bn-profile";
 import { bnClock, bnDigits, getLang } from "./lang";
 
 const exact = new Map<string, string>();
 const anyCase = new Map<string, string>();
 const patterns: { match: RegExp; names: string[]; out: string; weight: number }[] = [];
 
-for (const row of [COMMON, CARE_TEXT, FAMILY_TEXT, PUBLIC_TEXT, STAFF_TEXT, DATA_TEXT, ACCOUNTS_TEXT, COMPANIONS_TEXT, BOOKING_TEXT, OFFICE_TEXT]
+for (const row of [COMMON, CARE_TEXT, FAMILY_TEXT, PUBLIC_TEXT, STAFF_TEXT, DATA_TEXT, ACCOUNTS_TEXT, COMPANIONS_TEXT, BOOKING_TEXT, OFFICE_TEXT, PROFILE_TEXT]
   .join("\n")
   .split("\n")) {
   const at = row.indexOf(" | ");

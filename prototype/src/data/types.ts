@@ -1,5 +1,5 @@
 import type { Booking } from "./booking.ts";
-import type { Application, CompanionProfile } from "./companions.ts";
+import type { Application, CompanionLevel, CompanionProfile } from "./companions.ts";
 
 export type ElderId = "amma" | "abba";
 
@@ -255,7 +255,26 @@ export interface Contact {
   phone: string;
 }
 
-export type Staff = Contact & { role: string; since: string; checks: string };
+/** A care manager as the family sees them. Level, joined and skills are filled for companions. */
+export type Staff = Contact & { role: string; since: string; checks: string; level?: CompanionLevel; joined?: string; skills?: string[] };
+
+/** A companion asks the office to change their phone number. */
+export interface StaffRequest {
+  id: string;
+  userId: string;
+  name: string;
+  kind: "phone";
+  phone: string;
+  /** The number before. */
+  was: string;
+  reason: string;
+  status: "open" | "approved" | "declined";
+  at: string;
+  decidedAt: string;
+  decidedBy: string;
+  /** Why it was declined. */
+  note: string;
+}
 
 /**
   Everything about one family that is not a record: who they are, who to call, both parents, the
@@ -354,6 +373,10 @@ export interface ServerState {
   /** The open family's accounts, for its own members. */
   members: { name: string; role: string }[];
   carers: CarerAdmin[];
+  /** A companion: their own record. */
+  me: CarerAdmin | null;
+  /** Phone number requests: the office sees all, a companion their own. */
+  requests: StaffRequest[];
   /** Office only: people applying to be companions. */
   applications: Application[];
   /** Bookings: the office sees all, a family account its own. */

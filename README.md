@@ -132,6 +132,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - *Today*: the morning call status and what needs you.
 - Open **Grab bar in the bathroom** and approve it. The history then shows your approval with your name and time.
 - *Care*, *Visits*, *Money*: care items through their stages, visit reports, and spending with the vendor's price and our fee kept apart.
+- *More* → *Family profile*: both parents, the care team with their tags, the plan and contacts. **Edit details** to change phone numbers, how each parent is and who else to call.
 - *More* → *Health record*, *Emergency card*, *Plan*, *Settings*.
 - Switch to Bangla with the **বাংলা** button.
 
@@ -140,6 +141,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 - *Today*: the day's visits and how each parent likes to be treated.
 - **Start visit**: answer the checklist, enter the minutes and **Save visit**. It appears under *Sync* as sent. (Tap **Online** at the top to go offline and see it queue.)
 - *Care items*: mark items booked or done. *Expense*: record a cost.
+- Tap your name at the top for your profile: what the office keeps about you. Change your name or username yourself; for a new phone number, **Ask the office to change it**.
 - The companion cannot see family-only things: for example, http://localhost:4173/api/export answers "not allowed".
 
 **As a son or daughter booking care** (no account needed)
@@ -151,6 +153,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 
 - *Office* opens on *Overview*: bookings and applications waiting, families without a main care manager, how full each companion is, and this month's voice notes and spending. Each box opens its section.
 - *Accounts*: open **Parents, home and emergency plan** under a family to see everything about them.
+- *Companions*: **Phone numbers to change** lists what companions asked for; **Change the number** or **Decline** with a reason. **Edit record** under a companion changes their level, area, skills and checks.
 - *Companions*: the map of companions on duty, with families' areas. (As the companion, *Today* → **On duty: share my location**; the browser asks for your location.)
 - *Voice notes and receipts*: play voice notes from visits and view or download receipt photos for any family, or download the receipts as a spreadsheet. (Record one as the companion first: **Start visit**, tick *They agreed to be recorded*, **Record**. The browser asks for the microphone.)
 

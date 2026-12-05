@@ -278,6 +278,7 @@ prototype/
 | `#/family/card` | Printable card, replace it, who opened the page |
 | `#/family/plan` | Billing cycle, change, pause, cancel, invoices, extras |
 | `#/family/settings` | Members, staff checks, parents' consent, channels, complaints, export, deletion |
+| `#/family/profile` | Both parents (contact, conditions, allergies, care needs, medicines), the care team with their tags and checks, the plan, the home, contacts and emergency plan. The owner edits phone numbers, how each parent is, special care and contacts; health records stay with the care lead |
 | `#/family/more` | Phone menu for the pages not in the tab bar |
 
 ### Staff
@@ -287,8 +288,9 @@ prototype/
 | `#/care` | On duty: share my location with the office. Today's visits and how each family likes things done |
 | `#/care/visit` | Seven-area checklist, private flag, serious concern, photo consent, a voice note of up to 2 minutes after consent |
 | `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
+| `#/care/profile` | Their tags and load, their families, everything the office keeps about them (personal and work), a request to change their phone number, and their name, username and password |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
-| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, applications, checks, approval, tags, load), plans, medicine drafts to confirm, invoices, audit log |
+| `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, phone numbers they asked to change, applications, checks, approval, tags, load, and each one's record to edit), plans, medicine drafts to confirm, invoices, audit log |
 
 ## 9. Backend and behaviour
 
@@ -386,6 +388,12 @@ The family plays voice notes on *Visits* and sees the receipt photo on *Money*. 
 A companion turns on **On duty: share my location with the office** in their app ([`CareApp.tsx`](prototype/src/pages/staff/CareApp.tsx)). While the app is open the phone sends its position every 3 minutes (`POST /api/location`), rounded to about 10 metres; only the latest is kept, in `locations` (migration 7). Turning it off deletes it. If the browser refuses location, sharing stops and the app says why.
 
 Only the administrator sees the map, at the top of *Office* → *Companions* ([`CompanionMap.tsx`](prototype/src/components/CompanionMap.tsx)): OpenStreetMap tiles through Leaflet, each companion as a named dot (grey when nothing has come for 15 minutes) with their tag, load and when they were last seen, and each family's area as an amber dot. The list under the map says the same in words. With the capacity bars in the companion list, it is how the office places a new family with someone nearby who has room.
+
+### Profiles
+
+**The family's** ([`Profile.tsx`](prototype/src/pages/family/Profile.tsx), *More* → *Family profile*) gathers what was spread over the booking, the health record and the plan: both parents, the care team, the plan and fee, the home and the emergency plan. Each care manager shows with their tags (level, years with Shongeachi, specialised care), what was checked and what they are trained in, filled from their record in `profile()` ([`db.ts`](prototype/server/db.ts)). The owner keeps contact and care details current with `profile.update`: the parents' phones, moving about, memory, help needed and special care, their own phone, the other family contact, the neighbour and a landmark. Conditions, allergies and medicines are not on that form: they are health records the care lead confirms (FR-44), so the page says to ask the care manager. Members and viewers read the page; only the owner edits it, and each save is in the audit log.
+
+**The companion's** ([`CareProfile.tsx`](prototype/src/pages/staff/CareProfile.tsx)) shows everything the office keeps about them, the families they serve and their load. They change their own name and username (the account panel). A new phone number they ask for (`phone.request`, one open request at a time, a Bangladeshi mobile number and a reason); the administrator changes it or declines it with a reason (`phone.approve`, `phone.decline`, [`requests.ts`](prototype/server/requests.ts), table `staff_requests`, migration 8), and the companion is emailed either way. The rest (level, area, availability, skills, checks) only the administrator changes, with **Edit record** in the companion list (`carer.update`); each change names the fields in the audit log. The national ID shows only its last four digits.
 
 ## 9b. Bangla
 

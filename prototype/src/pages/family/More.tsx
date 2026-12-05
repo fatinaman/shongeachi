@@ -7,6 +7,7 @@ import { ContactDialog, FAMILY_NAV } from "../../layouts/FamilyLayout";
 import { familyPlace, useStore } from "../../state/store";
 
 const HINTS: Record<string, string> = {
+  "/family/profile": "Parents, contacts, care team and plan",
   "/family/health": "Medicines, allergies, one-page summary",
   "/family/checkin": "History, times, travel pauses",
   "/family/card": "Printed card and emergency plan",

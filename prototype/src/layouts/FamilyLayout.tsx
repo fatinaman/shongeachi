@@ -13,6 +13,7 @@ import {
   Phone,
   ReceiptText,
   Repeat,
+  Users,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
@@ -31,6 +32,7 @@ export const FAMILY_NAV = [
   { to: "/family/visits", label: "Visits", icon: CalendarCheck },
   { to: "/family/money", label: "Money", icon: ReceiptText },
   { to: "/family/health", label: "Health record", icon: HeartPulse },
+  { to: "/family/profile", label: "Family profile", icon: Users },
   { to: "/family/checkin", label: "Morning call", icon: Bell },
   { to: "/family/card", label: "Emergency card", icon: IdCard },
   { to: "/family/plan", label: "Plan and billing", icon: Repeat },
@@ -38,7 +40,7 @@ export const FAMILY_NAV = [
 ];
 
 const TABS = [FAMILY_NAV[0], FAMILY_NAV[1], FAMILY_NAV[2], FAMILY_NAV[3], { to: "/family/more", label: "More", icon: Menu, end: false }];
-const MORE_PATHS = ["/family/more", "/family/health", "/family/checkin", "/family/card", "/family/plan", "/family/settings"];
+const MORE_PATHS = ["/family/more", "/family/profile", "/family/health", "/family/checkin", "/family/card", "/family/plan", "/family/settings"];
 
 export function ContactDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { toast } = useStore();

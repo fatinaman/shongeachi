@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router";
 import { Bookings } from "../../components/BookingAdmin";
 import { Applications, CompanionList } from "../../components/CompanionAdmin";
 import { CompanionMap } from "../../components/CompanionMap";
+import { PhoneRequests } from "../../components/CompanionRecord";
 import { Records } from "../../components/RecordsAdmin";
 import { DraftCheck } from "../../components/DraftCheck";
 import { FamilyAccounts } from "../../components/FamilyAccounts";
@@ -95,6 +96,7 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
   const voices = state.allMedia.filter((m) => m.kind === "voice" && m.at.startsWith(month));
   const spent = state.allLedger.filter((l) => l.date.startsWith(month)).reduce((sum, l) => sum + l.vendorCost + l.fee, 0);
   const served = state.carers.filter((c) => c.elders > 0);
+  const asked = state.requests.filter((r) => r.status === "open");
 
   const cards: { title: string; value: string; detail: string; tab: Tab; alert?: boolean }[] = [
     {
@@ -126,6 +128,9 @@ function Overview({ go }: { go: (tab: Tab) => void }) {
       tab: "companions",
       alert: full.length > 0,
     },
+    ...(asked.length
+      ? [{ title: "Phone numbers to change", value: String(asked.length), detail: "Companions asked for a new number.", tab: "companions" as Tab, alert: true }]
+      : []),
     { title: "Voice notes this month", value: String(voices.length), detail: "From visits, with the parents' consent.", tab: "records" },
     { title: "Spent for families this month", value: taka(spent), detail: "With receipts, approved by the families.", tab: "records" },
   ];
@@ -234,6 +239,7 @@ export function Office() {
           ) : (
             <>
               <CompanionMap />
+              <PhoneRequests />
               <Applications />
               <CompanionList />
             </>

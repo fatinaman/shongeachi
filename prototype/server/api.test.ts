@@ -647,3 +647,79 @@ test("a companion shares their position while on duty; only the office sees it, 
   assert.ok(!(await state("admin")).positions.some((p) => p.name === "Rumana Akter"));
   assert.equal((await state("rumana")).sharingSince, "");
 });
+
+/* ---------- Profiles ---------- */
+
+test("the family sees its care manager's experience, and the owner keeps contacts current but not health records", async () => {
+  const before = await state("nadia");
+  assert.ok(before.profile!.people.manager.level);
+  assert.equal(
+    (
+      await act("nadia", "profile.update", {
+        ownerPhone: "+1 416 555 0199",
+        landmark: "Opposite the blue mosque",
+        elders: { amma: { mobility: "Walks with a stick or a hand" } },
+      })
+    ).status,
+    200,
+  );
+  const after = (await state("nadia")).profile!;
+  assert.equal(after.people.daughter.phone, "+1 416 555 0199");
+  assert.equal(after.landmark, "Opposite the blue mosque");
+  assert.equal(after.elders.amma.mobility, "Walks with a stick or a hand");
+  // Conditions and allergies stay as they were: the care lead confirms those.
+  assert.deepEqual(after.elders.amma.allergies, before.profile!.elders.amma.allergies);
+  assert.equal((await act("nadia", "profile.update", { elders: { amma: { mobility: "Flies" } } })).status, 400);
+  assert.equal((await act("nadia", "profile.update", { ownerPhone: "call me" })).status, 400);
+  // Members and care staff read it; only the owner changes it.
+  assert.equal((await act("tanvir", "profile.update", { landmark: "x" })).status, 403);
+  assert.equal((await act("rumana", "profile.update", { landmark: "x" })).status, 403);
+  assert.ok((await state("admin")).audit.some((a) => a.what.startsWith("Updated the family profile")));
+});
+
+test("a companion asks the office for a new phone number; only the administrator changes it", async () => {
+  const me = (await state("rumana")).me!;
+  assert.equal(me.name, "Rumana Akter");
+  assert.ok(me.families.length > 0);
+  assert.equal((await state("nadia")).me, null);
+  assert.equal((await act("rumana", "phone.request", { phone: "12345", reason: "New SIM" })).status, 400);
+  assert.equal((await act("rumana", "phone.request", { phone: "01711-223344", reason: "New SIM" })).status, 200);
+  assert.equal((await act("rumana", "phone.request", { phone: "01811-223344", reason: "Again" })).status, 409);
+  const asked = (await state("admin")).requests.find((r) => r.name === "Rumana Akter" && r.status === "open")!;
+  assert.equal(asked.phone, "01711-223344");
+  assert.equal((await state("shahana")).requests.length, 0);
+  // A companion cannot decide, nor change their record themselves.
+  assert.equal((await act("rumana", "phone.approve", { id: asked.id })).status, 403);
+  assert.equal((await act("rumana", "carer.update", { id: me.id, level: "senior", phone: me.profile.phone })).status, 403);
+  assert.equal((await act("admin", "phone.approve", { id: asked.id })).status, 200);
+  assert.equal((await state("rumana")).me!.profile.phone, "01711-223344");
+  // Families see the new number.
+  assert.equal((await state("nadia")).profile!.people.manager.phone, "01711-223344");
+  assert.equal((await act("admin", "phone.approve", { id: asked.id })).status, 409);
+  // A declined request keeps the reason.
+  await act("rumana", "phone.request", { phone: "01911-000111", reason: "Second phone" });
+  const second = (await state("rumana")).requests.find((r) => r.status === "open")!;
+  assert.equal((await act("admin", "phone.decline", { id: second.id })).status, 400);
+  assert.equal((await act("admin", "phone.decline", { id: second.id, note: "Families need one number." })).status, 200);
+  assert.equal((await state("rumana")).requests.find((r) => r.id === second.id)!.note, "Families need one number.");
+});
+
+test("the administrator keeps the rest of a companion's record", async () => {
+  const shahana = (await state("admin")).carers.find((c) => c.name.startsWith("Shahana"))!;
+  const input = {
+    id: shahana.id,
+    level: "senior",
+    phone: shahana.profile.phone,
+    area: "Mirpur",
+    availability: "Part time",
+    skills: ["First aid"],
+    checks: "ID and police clearance",
+  };
+  assert.equal((await act("admin", "carer.update", input)).status, 200);
+  const changed = (await state("admin")).carers.find((c) => c.id === shahana.id)!;
+  assert.equal(changed.profile.level, "senior");
+  assert.equal(changed.profile.area, "Mirpur");
+  assert.deepEqual(changed.profile.skills, ["First aid"]);
+  assert.equal((await act("admin", "carer.update", { ...input, level: "master" })).status, 400);
+  assert.ok((await state("admin")).audit.some((a) => a.what.startsWith(`Changed ${shahana.name}'s record`)));
+});

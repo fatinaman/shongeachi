@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS, type Store } from "./db.ts";
 import { listBookings } from "./booking.ts";
 import { allMedia, familyMedia } from "./media.ts";
 import { companionPositions, sharingSince } from "./locations.ts";
+import { listRequests } from "./requests.ts";
 import { listApplications } from "./recruitment.ts";
 
 interface ItemRow {
@@ -163,6 +164,8 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     everyLedger,
     positions,
     sharing,
+    me,
+    requests,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -239,6 +242,8 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     office ? allLedger(store) : none([]),
     office ? companionPositions(store) : none([]),
     user && role === "carer" ? sharingSince(store, user.id) : none(""),
+    user && role === "carer" ? store.carersForOffice(user.id).then((c) => c[0] ?? null) : none(null),
+    office ? listRequests(store) : user && role === "carer" ? listRequests(store, user.id) : none([]),
   ]);
 
   return {
@@ -248,6 +253,8 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     profile,
     allFamilies,
     carers,
+    me,
+    requests,
     applications,
     bookings,
     media,

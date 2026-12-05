@@ -36,6 +36,7 @@ import { shareLocation, stopSharing } from "./locations.ts";
 import { checkSource, clientIp, cookie, Failure, limit, oneOf, readJson, send, text } from "./http.ts";
 import { canMail, sendMail, sendSignInCode, sendSignInLink, type MailConfig } from "./mail.ts";
 import { addApplication, freeUsername, openTimes, readApplication, RECRUITMENT_ACTIONS } from "./recruitment.ts";
+import { REQUEST_ACTIONS } from "./requests.ts";
 import { addBooking, BOOKING_ACTIONS, readBooking } from "./booking.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
@@ -53,7 +54,7 @@ export interface ApiOptions {
 
 const COOKIE = "sh_session";
 /** Changes to the service as a whole, made from the office. */
-const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS, ...BOOKING_ACTIONS };
+const OFFICE = { ...OFFICE_ACTIONS, ...RECRUITMENT_ACTIONS, ...BOOKING_ACTIONS, ...REQUEST_ACTIONS };
 const MINUTE = 60_000;
 /** NFR-15: staff are signed out after 30 minutes idle. Families stay for a week. */
 const idleLimit = (role: Role) => (FAMILY_ROLES.includes(role) ? 7 * 24 * 60 * MINUTE : 30 * MINUTE);

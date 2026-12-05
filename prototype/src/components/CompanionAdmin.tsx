@@ -7,6 +7,7 @@ import { CHECKS, IDEAL_ELDERS, isSpecialised, LEVELS, MAX_ELDERS, suggestLevel, 
 import type { CarerAdmin } from "../data/types";
 import { dayLong, dhakaStamp, stamp, time } from "../lib/format";
 import { api, useStore } from "../state/store";
+import { CompanionRecordDialog } from "./CompanionRecord";
 import { Tick } from "./forms";
 import { Button, cx, inputClass, PanelHeader } from "./ui";
 
@@ -281,6 +282,7 @@ export function Applications() {
 export function CompanionList() {
   const { state, nowStamp } = useStore();
   const today = nowStamp.slice(0, 10);
+  const [editing, setEditing] = useState<CarerAdmin | null>(null);
   return (
     <>
       <PanelHeader title={`Companions (${state.carers.length})`} />
@@ -291,6 +293,14 @@ export function CompanionList() {
               <p className="font-bold">{c.name}</p>
               <CompanionTags carer={c} today={today} />
               <p className="mt-1 text-sm text-mauve">{[c.profile.area, c.profile.phone, c.contact].filter(Boolean).join(". ")}</p>
+              <button
+                type="button"
+                className="mt-1 text-sm font-semibold text-plum underline"
+                onClick={() => setEditing(c)}
+                aria-label={`Edit ${c.name}'s record`}
+              >
+                Edit record
+              </button>
             </div>
             <div className="space-y-1 text-sm">
               <Load elders={c.elders} />
@@ -312,6 +322,7 @@ export function CompanionList() {
           </li>
         ))}
       </ul>
+      {editing && <CompanionRecordDialog carer={editing} onClose={() => setEditing(null)} />}
     </>
   );
 }

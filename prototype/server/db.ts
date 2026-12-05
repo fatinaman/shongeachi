@@ -208,6 +208,7 @@ const DATA_TABLES = [
   "visit_records",
   "media",
   "locations",
+  "staff_requests",
   "received",
   "card_views",
   "desk_steps",
@@ -339,8 +340,17 @@ export class Store {
       family,
     );
     const contact = (c: (typeof companions)[number], role: string, since: string) => {
-      const extra = JSON.parse(c.profile) as { phone?: string; checks?: string };
-      return { name: c.name, role, since, checks: extra.checks ?? "", phone: extra.phone ?? profile.people.desk.phone };
+      const extra = JSON.parse(c.profile) as Partial<CompanionProfile>;
+      return {
+        name: c.name,
+        role,
+        since,
+        checks: extra.checks ?? "",
+        phone: extra.phone || profile.people.desk.phone,
+        level: extra.level ?? "novice",
+        joined: extra.joined ?? c.since,
+        skills: extra.skills ?? [],
+      };
     };
     const main = companions.find((c) => c.main);
     const backup = companions.find((c) => !c.main);
@@ -385,10 +395,11 @@ export class Store {
     }));
   }
 
-  /** Every active companion with their record and families, for the office. */
-  async carersForOffice(): Promise<CarerAdmin[]> {
+  /** Every active companion with their record and families, for the office; or one, for themself. */
+  async carersForOffice(only?: string): Promise<CarerAdmin[]> {
     const carers = await this.all<{ id: string; name: string; contact: string; username: string | null; profile: string; created_at: Date }>(
-      "SELECT id, name, contact, username, profile, created_at FROM users WHERE role = 'carer' AND NOT disabled ORDER BY name",
+      `SELECT id, name, contact, username, profile, created_at FROM users WHERE role = 'carer' AND NOT disabled ${only ? "AND id = ?" : ""} ORDER BY name`,
+      ...(only ? [only] : []),
     );
     const links = await this.all<{ user_id: string; id: string; name: string; main: boolean }>(
       "SELECT a.user_id, f.id, f.name, a.main FROM carer_assignments a JOIN families f ON f.id = a.family_id ORDER BY a.main DESC, f.n",

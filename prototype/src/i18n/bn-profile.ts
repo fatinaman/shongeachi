@@ -1,0 +1,104 @@
+/* Bangla for the profiles: the family's, the companion's own, and the office keeping companions' records. */
+export const PROFILE_TEXT = String.raw`
+Family profile | পরিবারের প্রোফাইল
+{a}. Everything the care team knows about your parents and the home. | {a}। আপনার বাবা-মা আর বাসা সম্পর্কে কেয়ার টিম যা জানে, সব।
+Parents, contacts, care team and plan | বাবা-মা, যোগাযোগ, কেয়ার টিম আর প্ল্যান
+Edit details | তথ্য বদলান
+Medicines: | ওষুধ:
+None confirmed yet | এখনো কোনোটি নিশ্চিত হয়নি
+Conditions, allergies and medicines are health records. To change them, tell your care manager: the care lead confirms each change. See the | রোগ, অ্যালার্জি আর ওষুধ স্বাস্থ্য রেকর্ডের অংশ। বদলাতে আপনার কেয়ার ম্যানেজারকে বলুন: প্রতিটি বদল কেয়ার লিড নিশ্চিত করেন। দেখুন
+health record | স্বাস্থ্য রেকর্ড
+Care team | কেয়ার টিম
+Trained in | প্রশিক্ষণ
+Ending | শেষ হচ্ছে
+Billed | বিল হয়
+Each month | প্রতি মাসে
+{a}, both parents | {a}, দুজনের জন্য
+Every 3 months, 3% off | প্রতি ৩ মাসে, ৩% ছাড়
+Every year, 5% off | প্রতি বছরে, ৫% ছাড়
+Change, pause or see invoices | বদলান, বিরতি দিন বা ইনভয়েস দেখুন
+See the emergency card | জরুরি কার্ড দেখুন
+Mother: {a} | মা: {a}
+Father: {a} | বাবা: {a}
+One thing on each line: what the care manager must know or do. | প্রতি লাইনে একটি কথা: কেয়ার ম্যানেজারের যা জানা বা করা দরকার।
+You and the home | আপনি আর বাসা
+Your phone | আপনার ফোন
+Landmark near the home | বাসার কাছের চিহ্ন
+To find the home quickly | বাসা তাড়াতাড়ি খুঁজে পেতে
+Another family contact | পরিবারের আরেকজন
+Called when you can't be reached. | আপনাকে না পেলে তাঁকে ফোন করা হয়।
+Someone close by, for when minutes matter. | কাছের কেউ, যখন প্রতিটি মিনিট জরুরি।
+Where they are | তিনি কোথায় থাকেন
+Save changes | বদল সেভ করুন
+Saving | সেভ হচ্ছে
+Saved. Your care manager sees the changes now. | সেভ হয়েছে। আপনার কেয়ার ম্যানেজার এখন বদলগুলো দেখছেন।
+Not saved. Check the details and try again. | সেভ হয়নি। তথ্যগুলো দেখে আবার চেষ্টা করুন।
+Check {a}: use digits, spaces and a + only. | {a} দেখুন: শুধু অঙ্ক, ফাঁকা জায়গা আর + ব্যবহার করুন।
+the mother's phone | মায়ের ফোন
+the father's phone | বাবার ফোন
+the family contact's phone | পরিবারের আরেকজনের ফোন
+the neighbour's phone | প্রতিবেশীর ফোন
+your phone | আপনার ফোন
+Add a phone number for {a}. | {a}-এর ফোন নম্বর দিন।
+
+Phone number | ফোন নম্বর
+None on record | কোনো নম্বর নেই
+Families and the desk call you on this number, so the office changes it for you. | পরিবার আর ডেস্ক এই নম্বরে আপনাকে ফোন করে, তাই অফিস এটি বদলে দেয়।
+You asked for {a} | আপনি {a} চেয়েছেন
+Waiting for the office | অফিসের অপেক্ষায়
+Sent {a} | পাঠানো হয়েছে {a}
+The office changed your number on {a}. | অফিস {a} তারিখে আপনার নম্বর বদলেছে।
+The office did not change your number to {a}: | অফিস আপনার নম্বর {a}-এ বদলায়নি:
+New phone number | নতুন ফোন নম্বর
+Why it is changing | কেন বদলাচ্ছে
+For example: a new SIM, or the old phone was lost. | যেমন: নতুন সিম, বা পুরোনো ফোন হারিয়েছে।
+Ask the office to change it | অফিসকে বদলাতে বলুন
+Sent to the office. | অফিসে পাঠানো হয়েছে।
+Not sent. Check the number and try again. | পাঠানো যায়নি। নম্বরটি দেখে আবার চেষ্টা করুন।
+Your families | আপনার পরিবারগুলো
+Main care manager | প্রধান কেয়ার ম্যানেজার
+No families yet. The office will call you. | এখনো কোনো পরিবার নেই। অফিস আপনাকে ফোন করবে।
+What the office keeps | অফিসে যা রাখা আছে
+Personal | ব্যক্তিগত
+Work | কাজ
+Joined | যোগ দিয়েছেন
+Before Shongeachi | Shongeachi-র আগে
+{a} years of care work | {a} বছর সেবার কাজ
+Application | আবেদন
+To correct anything here, call the office. Your name and username you can change below. | এখানে কিছু ঠিক করতে অফিসে ফোন করুন। নাম আর ইউজারনেম নিচে নিজেই বদলাতে পারেন।
+
+Phone numbers to change | যে ফোন নম্বর বদলাতে হবে
+Phone numbers to change ({a}) | যে ফোন নম্বর বদলাতে হবে ({a})
+Companions asked for a new number. | সঙ্গীরা নতুন নম্বর চেয়েছেন।
+Why: | কারণ:
+Asked {a} | চাওয়া হয়েছে {a}
+Changed by {a} | বদলেছেন {a}
+Not changed by {a}: {b} | {a} বদলাননি: {b}
+Why not | কেন নয়
+Change the number | নম্বর বদলান
+Number changed. Families now see the new one. | নম্বর বদলেছে। পরিবারগুলো এখন নতুনটি দেখছে।
+Declined. The companion has been told why. | ফিরিয়ে দেওয়া হয়েছে। সঙ্গীকে কারণ জানানো হয়েছে।
+Changed | বদলেছে
+Not changed | বদলায়নি
+Hide decided | সিদ্ধান্ত হওয়াগুলো লুকান
+Show decided ({a}) | সিদ্ধান্ত হওয়াগুলো দেখান ({a})
+Edit record | রেকর্ড বদলান
+Edit {a}'s record | {a}-এর রেকর্ড বদলান
+{a}'s record | {a}-এর রেকর্ড
+{a}'s record is saved. | {a}-এর রেকর্ড সেভ হয়েছে।
+Not set | ঠিক করা নেই
+Availability | কখন কাজ করতে পারেন
+What was checked before they started, in words | শুরুর আগে কী যাচাই হয়েছিল, কথায়
+Every change is written in the audit log. The companion can change only their name and username. | প্রতিটি বদল অডিট লগে লেখা থাকে। সঙ্গী শুধু নিজের নাম আর ইউজারনেম বদলাতে পারেন।
+Save the record | রেকর্ড সেভ করুন
+
+Enter the new phone number. | নতুন ফোন নম্বর লিখুন।
+Enter a Bangladeshi mobile number, like 01711-000000. | বাংলাদেশি মোবাইল নম্বর লিখুন, যেমন ০১৭১১-০০০০০০।
+Say why the number is changing, for the office. | অফিসের জন্য লিখুন নম্বর কেন বদলাচ্ছে।
+That is the number the office has already. | এই নম্বর অফিসে আগে থেকেই আছে।
+You have asked already. The office will answer that first. | আপনি আগেই চেয়েছেন। অফিস আগে সেটির উত্তর দেবে।
+This request has already been decided. | এই অনুরোধের সিদ্ধান্ত আগেই হয়ে গেছে।
+Say why, so the companion knows what to do. | কারণ লিখুন, যাতে সঙ্গী বোঝেন কী করতে হবে।
+That companion could not be found. | সেই সঙ্গীকে পাওয়া যায়নি।
+That request could not be found. | সেই অনুরোধ পাওয়া যায়নি।
+`;
