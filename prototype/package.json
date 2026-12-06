@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:phone": "vite --host",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.ts",
     "seed": "node server/seed.ts --sample",

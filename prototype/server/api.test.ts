@@ -15,6 +15,8 @@ import type { AuthService } from "./supabaseAuth.ts";
 import { postgres, SAMPLE_PASSWORD, Store, type Driver } from "./db.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import { markOverdue } from "./overdue.ts";
+import { checkSource } from "./http.ts";
+import type { IncomingMessage } from "node:http";
 
 /** PGlite in the shape the store expects. */
 function pglite(): Driver {
@@ -982,4 +984,15 @@ test("with Supabase Auth: passwords move over on first use, and codes and links 
     await store.run("DELETE FROM login_codes");
     server2.close();
   }
+});
+
+test("a phone on the same network may use the API; other sites may not", () => {
+  const req = (host: string, origin?: string) => ({ method: "POST", headers: { host, origin, "content-type": "application/json" } }) as unknown as IncomingMessage;
+  assert.doesNotThrow(() => checkSource(req("192.168.1.20:5173", "http://192.168.1.20:5173"), null));
+  assert.doesNotThrow(() => checkSource(req("10.0.0.5:4173", "http://10.0.0.5:4173"), null));
+  assert.doesNotThrow(() => checkSource(req("app.example.org", "https://app.example.org"), "https://app.example.org"));
+  // A domain name could be pointed at this computer by someone else's page: refused unless it is PUBLIC_URL.
+  assert.throws(() => checkSource(req("evil.example:5173", "http://evil.example:5173"), null));
+  assert.throws(() => checkSource(req("192.168.1.20:5173", "http://evil.example"), null));
+  assert.throws(() => checkSource(req("8.8.8.8", "http://8.8.8.8"), null));
 });

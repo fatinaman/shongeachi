@@ -39,7 +39,10 @@ export async function readJson(req: IncomingMessage, limit: number): Promise<Rec
 export function checkSource(req: IncomingMessage, publicUrl: string | null) {
   const host = req.headers.host ?? "";
   const origin = req.headers.origin;
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+  // This computer, or its address on the home or office network (a phone on the same Wi-Fi opens
+  // http://192.168.x.x:5173). A raw private address can't be taken over the way a domain name can
+  // (DNS rebinding), so only those and PUBLIC_URL's host are accepted.
+  const local = /^(localhost|127\.0\.0\.1|\[::1\]|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/.test(host);
   const known = local || (publicUrl !== null && host === new URL(publicUrl).host);
   const sameOrigin = !origin || origin === publicUrl || (local && origin === `http://${host}`);
   const jsonWrite = req.method === "GET" || req.headers["content-type"]?.startsWith("application/json");

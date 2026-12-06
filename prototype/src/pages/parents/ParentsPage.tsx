@@ -211,22 +211,30 @@ function CallScreen({ screen, onOut }: { screen: ParentScreen; onOut: () => void
 
 export function ParentsPage() {
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
 
-  useEffect(() => {
+  const load = () => {
+    setFailed("");
     api<Answer>("/parent")
       .then(setAnswer)
-      .catch(() => setFailed(true));
-  }, []);
+      .catch((error: Error) => setFailed(error.message));
+  };
+  useEffect(load, []);
 
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-cream pb-10 text-ink">
       {failed && !answer && (
         <div className="space-y-3 px-5 pt-8">
           <p lang="bn" className="text-2xl font-bold">
-            খোলা যাচ্ছে না
+            পাতাটি খোলা যায়নি
           </p>
-          <p className="text-lg">This could not load. In an emergency, call 999.</p>
+          <p className="text-lg">{`This page could not load: ${failed}`}</p>
+          <button type="button" onClick={load} className="min-h-14 w-full rounded-2xl bg-amber text-xl font-bold text-ink">
+            <span lang="bn">আবার চেষ্টা করুন</span> <span className="text-base font-semibold">Try again</span>
+          </button>
+          <p lang="bn" className="pt-2 text-lg font-bold">
+            জরুরি হলে এখনই ফোন করুন
+          </p>
           <Call c={{ id: "999", en: "Emergency: ambulance, police, fire", bn: "জরুরি সেবা", number: "999", urgent: true }} />
         </div>
       )}
