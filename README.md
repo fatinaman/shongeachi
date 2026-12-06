@@ -1,6 +1,6 @@
 # Shongeachi
 
-Shongeachi (সঙ্গে আছি, "I am with you") coordinates care in Dhaka for parents whose children live away. This repository holds the web app and its backend, in English and Bangla, backed by PostgreSQL (Neon).
+Shongeachi (সঙ্গে আছি, "I am with you") coordinates care in Dhaka for parents whose children live away. This repository holds the web app and its backend, in English and Bangla, backed by PostgreSQL (Supabase).
 
 The sample family, staff and records are invented. They appear only in demo mode.
 
@@ -14,7 +14,7 @@ The sample family, staff and records are invented. They appear only in demo mode
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 24 or newer (built with 26) and a PostgreSQL database, such as a free [Neon](https://neon.tech) project.
+You need [Node.js](https://nodejs.org) 24 or newer (built with 26) and a PostgreSQL database, such as a free [Supabase](https://supabase.com) project.
 
 1. Copy `prototype/.env.example` to `prototype/.env.local` and set `DATABASE_URL` to the database's connection string.
 2. Then:
@@ -34,7 +34,7 @@ The server creates its tables on start (`npm run migrate` does only that). Local
 
 The app is one Node server (`npm start`) and one Postgres database. Any platform that runs Docker or Node works: Render, Railway, Fly.io, Google Cloud Run, or a VPS. A [`Dockerfile`](prototype/Dockerfile) is in `prototype/`.
 
-1. **Database.** Use a separate Neon project or branch for production, never the one with sample data. Copy its pooled connection string.
+1. **Database.** Use a separate Supabase project for production, never the one with sample data. Copy its *Session pooler* connection string (Connect → Session pooler): the direct `db.<ref>.supabase.co` address works over IPv6 only. Supabase signs its certificates with its own root, which the app trusts for supabase.com addresses (`server/supabase-ca.pem`), so the connection is fully checked. A password with `@`, `:` or `/` must be URL-encoded in the string (`@` is `%40`).
 2. **Mail.** Create a [Brevo](https://www.brevo.com) account, add and verify your sender (Senders, domains and dedicated IPs), then make an API key (SMTP & API, API keys).
 3. **Settings** on the platform (all listed in [`.env.example`](prototype/.env.example)):
 
@@ -196,5 +196,5 @@ The backend (database, sign in, rules, audit log, deployment) is ready. The app 
 - **Staff see one family at a time.** The desk's alert queue and the care lead's medicine drafts are for the family chosen at the top of the screen, not all families together.
 - **Parents are always "Amma" and "Abba"** in the screens, whatever the family calls them.
 - **No calls, SMS, WhatsApp or payments.** Sign-in links and codes go by email only, so accounts need an email address. The morning call, alerts and payments are shown but not connected to any service.
-- **Backups:** Neon keeps restore history (6 hours on the free plan, longer on paid plans). Uploaded documents are stored in the database.
+- **Backups:** Supabase takes daily backups on paid plans; the free plan has none, so export the database yourself (`pg_dump`) if the data matters. Uploaded documents are stored in the database.
 - The Bangla text has not been reviewed by a native speaker.

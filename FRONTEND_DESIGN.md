@@ -185,7 +185,7 @@ This is my own critique, not user feedback.
 | Build | Vite 8 |
 | Styling | **Tailwind CSS 4** via `@tailwindcss/vite`; tokens in CSS with `@theme` |
 | Routing | react-router 8, `HashRouter` |
-| Server | Node's own `http` and `crypto`; PostgreSQL (Neon) through `pg`; PGlite for the tests |
+| Server | Node's own `http` and `crypto`; PostgreSQL (Supabase) through `pg`; PGlite for the tests |
 | Bangla | A small translating JSX runtime and a dictionary (section 9b) |
 | Icons | lucide-react |
 | QR code | qrcode |
