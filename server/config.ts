@@ -1,5 +1,5 @@
 /*
-  Settings, read once from the environment (and prototype/.env.local when there is one).
+  Settings, read once from the environment (and .env.local when there is one).
   With NODE_ENV=production the server refuses to start unless everything a deployment needs is set.
 */
 import type { ReaderConfig } from "./documents.ts";
@@ -52,7 +52,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     if (!config.demo && !config.supabase && !(config.mail.brevoKey && config.mail.from))
       missing.push("SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY, or BREVO_API_KEY and MAIL_FROM (to email sign-in links and codes)");
   }
-  if (missing.length) throw new Error(`Missing settings:\n  ${missing.join("\n  ")}\nSee prototype/.env.example.`);
+  if (missing.length) throw new Error(`Missing settings:\n  ${missing.join("\n  ")}\nSee .env.example.`);
   return config;
 }
 

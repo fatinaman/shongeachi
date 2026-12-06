@@ -1,5 +1,5 @@
 # Production image: builds the page, then runs `npm start` with only the runtime packages.
-# docker build -t shongeachi prototype && docker run -p 4173:4173 --env-file prototype/.env.production shongeachi
+# docker build -t shongeachi . && docker run -p 4173:4173 --env-file .env.production shongeachi
 
 FROM node:26-slim AS build
 WORKDIR /app

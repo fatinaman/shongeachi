@@ -5,7 +5,7 @@ from me/
 .env
 .env.*
 !.env.example
-prototype/server/data/
+server/data/
 
 # Installed and built
 node_modules/

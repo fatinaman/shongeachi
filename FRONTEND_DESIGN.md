@@ -1,16 +1,12 @@
 # Shongeachi prototype: how the frontend is made
 
-This describes the code in [`prototype/`](prototype/). It is a prototype with a working backend, in English and Bangla, and every person, number and record in it is invented. What you do is saved in a database on your own computer. The one thing sent elsewhere is a photo you give to the prescription or receipt reader, which goes to Google's Gemini service (section 10).
+This describes the code in [``](). It is a prototype with a working backend, in English and Bangla, and every person, number and record in it is invented. What you do is saved in a database on your own computer. The one thing sent elsewhere is a photo you give to the prescription or receipt reader, which goes to Google's Gemini service (section 10).
 
 ## 1. Open it
 
 It needs its server. Double-clicking `dist/index.html` no longer works, because the data lives on the server.
 
 **From source** (needs Node.js; built here with Node 26.13 and npm 11.20):
-
-```powershell
-cd prototype
-```
 
 ```powershell
 npm install
@@ -53,8 +49,8 @@ Choosing a view signs you in as that sample person. Changes are stored in the Po
 3. Family app again: the item now asks you to confirm it was done, and the spend is in **Money**.
 4. Demo, **No call**: see the family alert, then close the case from the **Desk** console.
 5. **Office**, Medicine drafts: confirm Losartan, then look at Amma's health record and emergency card.
-6. **Health record**, Read a prescription: choose `prototype/samples/sample-prescription.png`, send it to the nurse, then check and confirm it in **Office**.
-7. **Care manager app**, Expense: pick December medicines and choose `prototype/samples/sample-receipt.png` as the receipt photo, save, then open the receipt in **Money**.
+6. **Health record**, Read a prescription: choose `samples/sample-prescription.png`, send it to the nurse, then check and confirm it in **Office**.
+7. **Care manager app**, Expense: pick December medicines and choose `samples/sample-receipt.png` as the receipt photo, save, then open the receipt in **Money**.
 
 ## 2. What it covers
 
@@ -95,7 +91,7 @@ The palette, the two typefaces and the wordmark follow a sample frontend supplie
 | `leaf` | `#4a6334` | Fine and done. **Added**: the sample has no green |
 | `rose` | `#7a2c20` | Late, missed, allergy |
 
-Each has a tint or deep step where needed (all in [`styles.css`](prototype/src/styles.css)). Tailwind's default palette is switched off (`--color-*: initial`), so a colour outside the list does not compile into a class.
+Each has a tint or deep step where needed (all in [`styles.css`](src/styles.css)). Tailwind's default palette is switched off (`--color-*: initial`), so a colour outside the list does not compile into a class.
 
 ### Type
 
@@ -111,11 +107,11 @@ Cormorant looks small for its point size, so `font-size-adjust` draws it larger,
 
 ### Logo
 
-`shongeachı` in bold Cormorant, written with a dotless ı, and an amber dot placed over its stem ([`Logo.tsx`](prototype/src/components/Logo.tsx)). Screen readers hear "Shongeachi". The favicon is the ı and its dot on a plum square.
+`shongeachı` in bold Cormorant, written with a dotless ı, and an amber dot placed over its stem ([`Logo.tsx`](src/components/Logo.tsx)). Screen readers hear "Shongeachi". The favicon is the ı and its dot on a plum square.
 
 ### Background: moving cream marble
 
-[`MarbleBackground.tsx`](prototype/src/components/MarbleBackground.tsx) is a small WebGL shader. It draws pale clouding, soft taupe veins and fine gold hairlines, and bends them slowly over time. There is no image file.
+[`MarbleBackground.tsx`](src/components/MarbleBackground.tsx) is a small WebGL shader. It draws pale clouding, soft taupe veins and fine gold hairlines, and bends them slowly over time. There is no image file.
 
 - **Readable first.** The stone uses four pale colours only, and text contrast was measured against the darkest of them (section 12). Most text also sits on a card.
 - **Cheap.** 60% resolution, capped at 20 frames a second; the browser stops it while the tab is hidden.
@@ -143,7 +139,7 @@ Desktop (1024px and wider)           Phone
 
 ### The one signature element: the day line
 
-[`DayLine.tsx`](prototype/src/components/DayLine.tsx) draws one Dhaka day with the same hours in your city underneath.
+[`DayLine.tsx`](src/components/DayLine.tsx) draws one Dhaka day with the same hours in your city underneath.
 
 - Each hour is shaded by local night, twilight or daylight.
 - What happened, or is due, sits on the Dhaka strip.
@@ -198,7 +194,7 @@ There is no component library. Components are written for this project.
 ## 5. Where things are
 
 ```
-prototype/
+ShongeAchi/
   index.html            page shell and favicon
   vite.config.ts        build settings
   server/               the backend (section 9)
@@ -298,23 +294,23 @@ prototype/
 
 | File | What it does |
 |---|---|
-| [`server/api.ts`](prototype/server/api.ts) | The HTTP API, sessions, sign-in, the public card page |
-| [`server/actions.ts`](prototype/server/actions.ts) | Every change: who may make it and the rules it must pass |
-| [`server/state.ts`](prototype/server/state.ts) | What each role may see of the open family; the rest is never sent |
-| [`server/db.ts`](prototype/server/db.ts) | Postgres connection, transactions, families and who may open them, the two sample families |
-| [`server/migrations.ts`](prototype/server/migrations.ts) | The tables, as numbered steps applied on start |
-| [`server/config.ts`](prototype/server/config.ts) | Settings from the environment; production refuses to start without the required ones |
-| [`server/mail.ts`](prototype/server/mail.ts) | Emails sign-in links, codes and notices through Brevo |
-| [`server/passwords.ts`](prototype/server/passwords.ts) | Password hashing (scrypt) and the rules for a new password |
-| [`server/users.ts`](prototype/server/users.ts) | `npm run user`: accounts, and linking them to families |
-| [`server/index.ts`](prototype/server/index.ts) | `npm start`. [`plugin.ts`](prototype/server/plugin.ts) mounts the same API inside Vite |
-| [`state/store.tsx`](prototype/src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
+| [`server/api.ts`](server/api.ts) | The HTTP API, sessions, sign-in, the public card page |
+| [`server/actions.ts`](server/actions.ts) | Every change: who may make it and the rules it must pass |
+| [`server/state.ts`](server/state.ts) | What each role may see of the open family; the rest is never sent |
+| [`server/db.ts`](server/db.ts) | Postgres connection, transactions, families and who may open them, the two sample families |
+| [`server/migrations.ts`](server/migrations.ts) | The tables, as numbered steps applied on start |
+| [`server/config.ts`](server/config.ts) | Settings from the environment; production refuses to start without the required ones |
+| [`server/mail.ts`](server/mail.ts) | Emails sign-in links, codes and notices through Brevo |
+| [`server/passwords.ts`](server/passwords.ts) | Password hashing (scrypt) and the rules for a new password |
+| [`server/users.ts`](server/users.ts) | `npm run user`: accounts, and linking them to families |
+| [`server/index.ts`](server/index.ts) | `npm start`. [`plugin.ts`](server/plugin.ts) mounts the same API inside Vite |
+| [`state/store.tsx`](src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
 
 The browser keeps only your city, your language, and the care manager's offline switch and queue.
 
 **Roles:** owner, member, viewer, care manager, desk, care lead, administrator. The server checks the role on every request.
 
-**Signing out.** Families use **Sign out** in More (and the sidebar on wide screens). The care manager, desk and office headers have a **Sign out** button ([`SignOutButton.tsx`](prototype/src/components/SignOutButton.tsx)), since staff often share phones. It ends the session on the server and opens the sign-in page. If the care manager has records saved offline that are not yet sent, it asks first: signing out deletes them from the phone, so the next person cannot send them under their own name.
+**Signing out.** Families use **Sign out** in More (and the sidebar on wide screens). The care manager, desk and office headers have a **Sign out** button ([`SignOutButton.tsx`](src/components/SignOutButton.tsx)), since staff often share phones. It ends the session on the server and opens the sign-in page. If the care manager has records saved offline that are not yet sent, it asks first: signing out deletes them from the phone, so the next person cannot send them under their own name.
 
 **Protection.** Sign-in cookies are HttpOnly and SameSite=Strict (staff are signed out after 30 minutes idle, families after 7 days); codes last 10 minutes and allow 5 tries; the emergency card code is a 128-bit-plus secret that changes when the card is replaced; the audit log and item history cannot be edited; money is stored in whole paisa; the server listens on this computer only.
 
@@ -361,45 +357,45 @@ The care manager's Today lists their families; the others open one with **Open t
 
 ### Companions: applying, checks and tags
 
-Anyone can apply at `#/apply` ([`Apply.tsx`](prototype/src/pages/public/Apply.tsx)). They give their national ID number, date of birth, contact details, address and area, languages, education, years of care work, skills, two references and an emergency contact, and choose an interview time: three a day over the next ten working days (Sunday to Thursday), one applicant to a time. They get a reference (`AP-1003`) and an email.
+Anyone can apply at `#/apply` ([`Apply.tsx`](src/pages/public/Apply.tsx)). They give their national ID number, date of birth, contact details, address and area, languages, education, years of care work, skills, two references and an emergency contact, and choose an interview time: three a day over the next ten working days (Sunday to Thursday), one applicant to a time. They get a reference (`AP-1003`) and an email.
 
-In the office, **Companions** ([`CompanionAdmin.tsx`](prototype/src/components/CompanionAdmin.tsx)) lists applications. The administrator can move an interview, tick the four checks (ID seen, both references called, police clearance received, interview passed) with notes, and approve or decline with a reason. The server refuses approval until all four checks are saved ([`recruitment.ts`](prototype/server/recruitment.ts)). Approval makes a care manager account with the applicant's record and a tag, and emails them how to sign in.
+In the office, **Companions** ([`CompanionAdmin.tsx`](src/components/CompanionAdmin.tsx)) lists applications. The administrator can move an interview, tick the four checks (ID seen, both references called, police clearance received, interview passed) with notes, and approve or decline with a reason. The server refuses approval until all four checks are saved ([`recruitment.ts`](server/recruitment.ts)). Approval makes a care manager account with the applicant's record and a tag, and emails them how to sign in.
 
-Tags ([`companions.ts`](prototype/src/data/companions.ts)): **Novice** (under a year of care work), **Experienced** (one to five years), **Senior Companion** (five or more), suggested from the years given and set by the office; **Specialised care** for seniors and those trained in nursing, dementia or bedridden care; and the years with Shongeachi, counted from the day they joined. They show in the office's companion list, on the companion's own profile and to the families they serve.
+Tags ([`companions.ts`](src/data/companions.ts)): **Novice** (under a year of care work), **Experienced** (one to five years), **Senior Companion** (five or more), suggested from the years given and set by the office; **Specialised care** for seniors and those trained in nursing, dementia or bedridden care; and the years with Shongeachi, counted from the day they joined. They show in the office's companion list, on the companion's own profile and to the families they serve.
 
 ### Booking care
 
-A son or daughter books at `#/book` ([`Book.tsx`](prototype/src/pages/public/Book.tsx)). Sending it makes their owner account (signed in at once) and a booking `BK-2001` ([`booking.ts`](prototype/server/booking.ts)); they get an email. Until the office decides, their family page shows the booking and the three steps ahead ([`BookingStatus.tsx`](prototype/src/pages/family/BookingStatus.tsx)).
+A son or daughter books at `#/book` ([`Book.tsx`](src/pages/public/Book.tsx)). Sending it makes their owner account (signed in at once) and a booking `BK-2001` ([`booking.ts`](server/booking.ts)); they get an email. Until the office decides, their family page shows the booking and the three steps ahead ([`BookingStatus.tsx`](src/pages/family/BookingStatus.tsx)).
 
 A parent needs a **specialised companion** after a stroke, with Parkinson's, in a wheelchair or mostly in bed, or with diagnosed mild dementia; the family can also ask for one. Mild dementia needs a named person who decides for the parent; advanced dementia is refused (SRS BR-12). Visits can be the usual two hours, half a day (up to 4 hours) or a full day (up to 8), with extra hours a month.
 
-In the office, **Bookings** ([`BookingAdmin.tsx`](prototype/src/components/BookingAdmin.tsx)) shows everything the family wrote. The administrator chooses the care manager (sorted by who can take it, then the same area, then the lightest load), an optional backup, the first visit and a note, and confirms. That makes the family from the booking, links the owner, assigns the care managers, books the first visit and emails the family. Or they decline with a reason, which is emailed.
+In the office, **Bookings** ([`BookingAdmin.tsx`](src/components/BookingAdmin.tsx)) shows everything the family wrote. The administrator chooses the care manager (sorted by who can take it, then the same area, then the lightest load), an optional backup, the first visit and a note, and confirms. That makes the family from the booking, links the owner, assigns the care managers, books the first visit and emails the family. Or they decline with a reason, which is emailed.
 
 **Capacity.** A main care manager looks after about 5 to 6 parents and never more than 10 (`checkCapacity`); the server refuses a confirmation or an assignment past 10, or a non-specialised companion for a booking that needs one. The load bar in the office shows where each stands.
 
 ### Voice notes and receipts
 
-The care manager records a voice note at the end of a visit, after the parents agree (up to 2 minutes, [`recorder.ts`](prototype/src/lib/recorder.ts)), and the receipt photo is kept with an expense. Both travel inside the record they belong to (`visit.save`, `expense.add`), so they wait in the offline queue with it and are stored once even if sent twice ([`media.ts`](prototype/server/media.ts), table `media`, migration 6). Only audio and image or PDF types are kept, up to 3 MB for a voice note and 6 MB for a photo.
+The care manager records a voice note at the end of a visit, after the parents agree (up to 2 minutes, [`recorder.ts`](src/lib/recorder.ts)), and the receipt photo is kept with an expense. Both travel inside the record they belong to (`visit.save`, `expense.add`), so they wait in the offline queue with it and are stored once even if sent twice ([`media.ts`](server/media.ts), table `media`, migration 6). Only audio and image or PDF types are kept, up to 3 MB for a voice note and 6 MB for a photo.
 
 `GET /api/media/<id>` gives the file to someone who may open that family and that kind: voice notes to the family, its care managers, the desk, care lead and office; receipts to the family's owner and members, its care managers, the desk and the office. Anyone else gets "not found". Every opening goes in the audit log. `?download` sends it as a file.
 
-The family plays voice notes on *Visits* and sees the receipt photo on *Money*. The office's **Voice notes and receipts** tab ([`RecordsAdmin.tsx`](prototype/src/components/RecordsAdmin.tsx)) lists every family's, filtered by family, to play, view or download, and downloads the receipts as a spreadsheet.
+The family plays voice notes on *Visits* and sees the receipt photo on *Money*. The office's **Voice notes and receipts** tab ([`RecordsAdmin.tsx`](src/components/RecordsAdmin.tsx)) lists every family's, filtered by family, to play, view or download, and downloads the receipts as a spreadsheet.
 
 ### Where companions are
 
-A companion turns on **On duty: share my location with the office** in their app ([`CareApp.tsx`](prototype/src/pages/staff/CareApp.tsx)). While the app is open the phone sends its position every 3 minutes (`POST /api/location`), rounded to about 10 metres; only the latest is kept, in `locations` (migration 7). Turning it off deletes it. If the browser refuses location, sharing stops and the app says why.
+A companion turns on **On duty: share my location with the office** in their app ([`CareApp.tsx`](src/pages/staff/CareApp.tsx)). While the app is open the phone sends its position every 3 minutes (`POST /api/location`), rounded to about 10 metres; only the latest is kept, in `locations` (migration 7). Turning it off deletes it. If the browser refuses location, sharing stops and the app says why.
 
-Only the administrator sees the map, at the top of *Office* → *Companions* ([`CompanionMap.tsx`](prototype/src/components/CompanionMap.tsx)): OpenStreetMap tiles through Leaflet, each companion as a named dot (grey when nothing has come for 15 minutes) with their tag, load and when they were last seen, and each family's area as an amber dot. The list under the map says the same in words. With the capacity bars in the companion list, it is how the office places a new family with someone nearby who has room.
+Only the administrator sees the map, at the top of *Office* → *Companions* ([`CompanionMap.tsx`](src/components/CompanionMap.tsx)): OpenStreetMap tiles through Leaflet, each companion as a named dot (grey when nothing has come for 15 minutes) with their tag, load and when they were last seen, and each family's area as an amber dot. The list under the map says the same in words. With the capacity bars in the companion list, it is how the office places a new family with someone nearby who has room.
 
 ### Profiles
 
-**The family's** ([`Profile.tsx`](prototype/src/pages/family/Profile.tsx), *More* → *Family profile*) gathers what was spread over the booking, the health record and the plan: both parents, the care team, the plan and fee, the home and the emergency plan. Each care manager shows with their tags (level, years with Shongeachi, specialised care), what was checked and what they are trained in, filled from their record in `profile()` ([`db.ts`](prototype/server/db.ts)). The owner keeps contact and care details current with `profile.update`: the parents' phones, moving about, memory, help needed and special care, their own phone, the other family contact, the neighbour and a landmark. Conditions, allergies and medicines are not on that form: they are health records the care lead confirms (FR-44), so the page says to ask the care manager. Members and viewers read the page; only the owner edits it, and each save is in the audit log.
+**The family's** ([`Profile.tsx`](src/pages/family/Profile.tsx), *More* → *Family profile*) gathers what was spread over the booking, the health record and the plan: both parents, the care team, the plan and fee, the home and the emergency plan. Each care manager shows with their tags (level, years with Shongeachi, specialised care), what was checked and what they are trained in, filled from their record in `profile()` ([`db.ts`](server/db.ts)). The owner keeps contact and care details current with `profile.update`: the parents' phones, moving about, memory, help needed and special care, their own phone, the other family contact, the neighbour and a landmark. Conditions, allergies and medicines are not on that form: they are health records the care lead confirms (FR-44), so the page says to ask the care manager. Members and viewers read the page; only the owner edits it, and each save is in the audit log.
 
-**The companion's** ([`CareProfile.tsx`](prototype/src/pages/staff/CareProfile.tsx)) shows everything the office keeps about them, the families they serve and their load. They change their own name and username (the account panel). A new phone number they ask for (`phone.request`, one open request at a time, a Bangladeshi mobile number and a reason); the administrator changes it or declines it with a reason (`phone.approve`, `phone.decline`, [`requests.ts`](prototype/server/requests.ts), table `staff_requests`, migration 8), and the companion is emailed either way. The rest (level, area, availability, skills, checks) only the administrator changes, with **Edit record** in the companion list (`carer.update`); each change names the fields in the audit log. The national ID shows only its last four digits.
+**The companion's** ([`CareProfile.tsx`](src/pages/staff/CareProfile.tsx)) shows everything the office keeps about them, the families they serve and their load. They change their own name and username (the account panel). A new phone number they ask for (`phone.request`, one open request at a time, a Bangladeshi mobile number and a reason); the administrator changes it or declines it with a reason (`phone.approve`, `phone.decline`, [`requests.ts`](server/requests.ts), table `staff_requests`, migration 8), and the companion is emailed either way. The rest (level, area, availability, skills, checks) only the administrator changes, with **Edit record** in the companion list (`carer.update`); each change names the fields in the audit log. The national ID shows only its last four digits.
 
 ## 9b. Bangla
 
-Every element is built through [`i18n/`](prototype/src/i18n/) (set in `vite.config.ts`). In Bangla, words and the `placeholder`, `title`, `alt` and `aria-label` attributes are swapped at the moment of display, so sample data and history stored in English are translated too. Dates, times, money and digits follow Bangla forms.
+Every element is built through [`i18n/`](src/i18n/) (set in `vite.config.ts`). In Bangla, words and the `placeholder`, `title`, `alt` and `aria-label` attributes are swapped at the moment of display, so sample data and history stored in English are translated too. Dates, times, money and digits follow Bangla forms.
 
 - **To change or add a line:** edit a `bn-*.ts` file, one `English | বাংলা` per line. `{a}`, `{b}` stand for names, numbers and dates.
 - **To find gaps:** switch to Bangla, walk the screens, then type `__missing` in the browser console.
@@ -410,13 +406,13 @@ Every element is built through [`i18n/`](prototype/src/i18n/) (set in `vite.conf
 
 | Piece | File |
 |---|---|
-| Server: holds the key, calls Gemini | [`server/documents.ts`](prototype/server/documents.ts), behind `POST /api/read-document` (signed-in family or care manager only) |
-| Browser: shrinks the photo, checks the answer | [`lib/readDocument.ts`](prototype/src/lib/readDocument.ts) |
-| Family upload and review | [`PrescriptionReader.tsx`](prototype/src/components/PrescriptionReader.tsx) |
-| Nurse's check in Office | [`DraftCheck.tsx`](prototype/src/components/DraftCheck.tsx) |
-| Receipt reading | Expense screen in [`CareApp.tsx`](prototype/src/pages/staff/CareApp.tsx) |
+| Server: holds the key, calls Gemini | [`server/documents.ts`](server/documents.ts), behind `POST /api/read-document` (signed-in family or care manager only) |
+| Browser: shrinks the photo, checks the answer | [`lib/readDocument.ts`](src/lib/readDocument.ts) |
+| Family upload and review | [`PrescriptionReader.tsx`](src/components/PrescriptionReader.tsx) |
+| Nurse's check in Office | [`DraftCheck.tsx`](src/components/DraftCheck.tsx) |
+| Receipt reading | Expense screen in [`CareApp.tsx`](src/pages/staff/CareApp.tsx) |
 
-**Setup.** The key is in `prototype/.env.local` as `GEMINI_API_KEY` (see `.env.example`). It is read by the server only and is not in the built page. Do not share or commit that file.
+**Setup.** The key is in `.env.local` as `GEMINI_API_KEY` (see `.env.example`). It is read by the server only and is not in the built page. Do not share or commit that file.
 
 **Model.** `gemini-3.6-flash` (`GEMINI_MODEL`), falling back to `gemini-3.5-flash-lite` when it is busy or out of free quota.
 
@@ -495,7 +491,7 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 | FR-04 to 07 consent and privacy | Settings, visit report, visit form | Shown |
 | FR-09 second sign-in factor | Sign in | **Yes** for password sign in: owners and staff type a code emailed to them. A one-time email link counts as one factor (the email account) |
 | FR-10 to 13 care items, states, one owner, limit | Care, store | Shown |
-| FR-14 automatic overdue | Care, [`overdue.ts`](prototype/server/overdue.ts) | **Working**: an approved, paid or arranged item past its date is marked overdue (checked at most every 10 minutes), with a history line, and the owner and members are emailed |
+| FR-14 automatic overdue | Care, [`overdue.ts`](server/overdue.ts) | **Working**: an approved, paid or arranged item past its date is marked overdue (checked at most every 10 minutes), with a history line, and the owner and members are emailed |
 | FR-15, 16 evidence and verification | Care items, care detail | Shown |
 | FR-18 refusal shown | Care items | Shown |
 | FR-19, 25 deadline, days, pauses | Morning call | Shown |
@@ -516,7 +512,7 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 | FR-58 to 60 plans, invoices, changes | Plan and billing, Office | Shown; bereavement is described in text |
 | FR-61, 62 grace period, manual payment | Office | Sample rows only |
 | FR-63, 65 channels, complaints | Settings | Shown |
-| FR-64 retry failed notifications | [`mail.ts`](prototype/server/mail.ts) | **Partly**: an email that fails is tried three times. There is no second channel (SMS, WhatsApp) to fall back to yet |
+| FR-64 retry failed notifications | [`mail.ts`](server/mail.ts) | **Partly**: an email that fails is tried three times. There is no second channel (SMS, WhatsApp) to fall back to yet |
 | FR-66 audit record | Office | Working: append-only, shown to the administrator |
 | FR-67, 68 export, deletion request | Settings | Sample export file; request button |
 | BR-01, 03 to 05, 08 to 10 billing and money rules | Plan, Money, Expense | Shown |
@@ -529,7 +525,7 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 
 ### How the parts connect (Fixes.md, section 10)
 
-Each link below is exercised by a server test in [`api.test.ts`](prototype/server/api.test.ts) and was walked in the browser:
+Each link below is exercised by a server test in [`api.test.ts`](server/api.test.ts) and was walked in the browser:
 
 - **Sign-in through Supabase Auth.** When `SUPABASE_URL` and both keys are set (`server/supabaseAuth.ts`), Supabase keeps the passwords and makes, emails and checks the sign-in codes and links; the app keeps roles, families and its own session cookie, so every permission check is unchanged. Each account is linked to its Supabase user (`users.auth_id`) the first time it is needed. A password set before the move is checked once here and then handed to Supabase, so nobody has to reset. The emailed code is only accepted after the password step (a 10-minute marker in `login_codes`). Sample accounts in demo mode get their code and link on screen (Supabase's admin *generate link*, nothing emailed); any other account is emailed by Supabase. A link that comes back through Supabase's own page (`#access_token=…`) is taken out of the address before the router starts and sent to `/api/auth/supabase`. Only the server holds the keys. Without them, the earlier built-in passwords, codes and links still work (the tests use both).
 - **Sign-in and profiles.** One account table for every role; the family's profile page and the companion's profile read the same records the office edits. A companion's phone number changes only through the office, and families see the new number at once.

@@ -16,11 +16,10 @@ The sample family, staff and records are invented. They appear only in demo mode
 
 You need [Node.js](https://nodejs.org) 24 or newer (built with 26) and a PostgreSQL database, such as a free [Supabase](https://supabase.com) project.
 
-1. Copy `prototype/.env.example` to `prototype/.env.local` and set `DATABASE_URL` to the database's connection string.
+1. Copy `.env.example` to `.env.local` and set `DATABASE_URL` to the database's connection string.
 2. Then:
 
 ```
-cd prototype
 npm install
 npm run build
 npm start
@@ -32,11 +31,11 @@ The server creates its tables on start (`npm run migrate` does only that). Local
 
 ## Deploy it
 
-The app is one Node server (`npm start`) and one Postgres database. Any platform that runs Docker or Node works: Render, Railway, Fly.io, Google Cloud Run, or a VPS. A [`Dockerfile`](prototype/Dockerfile) is in `prototype/`.
+The app is one Node server (`npm start`) and one Postgres database. Any platform that runs Docker or Node works: Render, Railway, Fly.io, Google Cloud Run, or a VPS. A [`Dockerfile`](Dockerfile) is in ``.
 
 1. **Database.** Use a separate Supabase project for production, never the one with sample data. Copy its *Session pooler* connection string (Connect → Session pooler): the direct `db.<ref>.supabase.co` address works over IPv6 only. Supabase signs its certificates with its own root, which the app trusts for supabase.com addresses (`server/supabase-ca.pem`), so the connection is fully checked. A password with `@`, `:` or `/` must be URL-encoded in the string (`@` is `%40`).
 2. **Mail.** Create a [Brevo](https://www.brevo.com) account, add and verify your sender (Senders, domains and dedicated IPs), then make an API key (SMTP & API, API keys).
-3. **Settings** on the platform (all listed in [`.env.example`](prototype/.env.example)):
+3. **Settings** on the platform (all listed in [`.env.example`](.env.example)):
 
    | Setting | Value |
    | --- | --- |
@@ -48,7 +47,7 @@ The app is one Node server (`npm start`) and one Postgres database. Any platform
    | `GEMINI_API_KEY` | optional: a **paid** key, so documents are not kept by Google |
 
    With `NODE_ENV=production` the server will not start if one is missing. Demo mode is off unless `DEMO_MODE=1`.
-4. **Build and start.** With Docker, point the platform at `prototype/Dockerfile`. Without it: build command `npm ci && npm run build`, start command `npm start`, root directory `prototype`. Health check path: `/healthz`.
+4. **Build and start.** With Docker, point the platform at `Dockerfile`. Without it: build command `npm ci && npm run build`, start command `npm start`. Health check path: `/healthz`.
 5. **First accounts.** Nobody can sign up for a role on the site. From a computer with the production `DATABASE_URL`, add the staff, starting with an administrator:
 
    ```
@@ -76,9 +75,9 @@ The server runs HTTPS only through the platform (it sets the cookie `Secure`, HS
 
 ### Reading photos (optional)
 
-Copy `prototype/.env.example` to `prototype/.env.local` and add your own key from [Google AI Studio](https://aistudio.google.com/apikey). Everything else works without it. Never commit that file.
+Copy `.env.example` to `.env.local` and add your own key from [Google AI Studio](https://aistudio.google.com/apikey). Everything else works without it. Never commit that file.
 
-Use the two documents in `prototype/samples/` only. On the free tier Google may keep and review what is sent, so real prescriptions or receipts must not be uploaded.
+Use the two documents in `samples/` only. On the free tier Google may keep and review what is sent, so real prescriptions or receipts must not be uploaded.
 
 ### Demo mode
 
@@ -88,17 +87,16 @@ Demo mode is **on by default locally** and **off in production**: anyone who can
 
 ### Quick start
 
-You need [Node.js](https://nodejs.org) 24 or newer (check with `node --version`). You also need `DATABASE_URL` in `prototype/.env.local` (see [Run it](#run-it)).
+You need [Node.js](https://nodejs.org) 24 or newer (check with `node --version`). You also need `DATABASE_URL` in `.env.local` (see [Run it](#run-it)).
 
 ```bash
-cd prototype
 npm run setup   # installs, builds and fills the database with the sample data and test accounts
 npm start
 ```
 
 Open http://localhost:4173 and choose **Sign in** (top right), or go straight to http://localhost:4173/#/signin.
 
-No `.env` file is needed. `prototype/.env.example` lists the optional settings.
+No `.env` file is needed. `.env.example` lists the optional settings.
 
 ### Test accounts
 
@@ -107,7 +105,7 @@ There are two ways to sign in, both on http://localhost:4173/#/signin:
 - **Password.** Type the email (or username) and password. Family owners and staff then type a 6-digit code that is emailed to them (the second step the SRS asks for, FR-09). Family members and viewers go straight in.
 - **Email me a link.** Type the email (or username) and a one-time sign-in link is emailed. It works once, for 15 minutes. Use it also when you forget your password: once in, choose a new one under *Your account*.
 
-**Supabase Auth.** With `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set in `prototype/.env.local`, Supabase checks the passwords and makes and emails the codes and links (its code may be 6 to 10 digits; this project sends 8). Roles and families stay in the app's own tables. For the sample and test accounts, in demo mode, the code and link are shown on the sign-in screen instead of emailed; any other account gets a real email from Supabase. Existing passwords move to Supabase the first time each person signs in. In the Supabase dashboard:
+**Supabase Auth.** With `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set in `.env.local`, Supabase checks the passwords and makes and emails the codes and links (its code may be 6 to 10 digits; this project sends 8). Roles and families stay in the app's own tables. For the sample and test accounts, in demo mode, the code and link are shown on the sign-in screen instead of emailed; any other account gets a real email from Supabase. Existing passwords move to Supabase the first time each person signs in. In the Supabase dashboard:
 
 - *Authentication → Emails → SMTP Settings*: set your own sender (Brevo works). Supabase's built-in sender only sends a few emails an hour and only to your team's addresses.
 - *Authentication → Emails → Templates → Magic Link*: include the code and our link, for example `Your Shongeachi code: {{ .Token }}` and `{{ .SiteURL }}/#/signin/link/{{ .TokenHash }}`.
@@ -186,7 +184,7 @@ To put the sample data back after trying things, use **Demo** → **Reset demo**
 - "User" and "companion" are names used for testing. In the app they are the *owner* (family) and *carer* (care manager) roles. There are seven roles in all.
 - In demo mode the date is fixed at 4 December 2026, so the sample data always looks the same. Otherwise the app uses the real Dhaka date and time.
 - The care manager app is built around one sample care manager. Any carer account, including the test companion, sees Rumana's visits, and some history still names her.
-- Reading prescription and receipt photos needs your own Gemini API key in `prototype/.env.local`. Without it, that one feature is switched off.
+- Reading prescription and receipt photos needs your own Gemini API key in `.env.local`. Without it, that one feature is switched off.
 - Staff accounts are signed out after 30 minutes idle.
 
 ## How it is built

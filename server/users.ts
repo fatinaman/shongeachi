@@ -23,7 +23,7 @@ try {
   /* settings from the environment */
 }
 if (!process.env.DATABASE_URL) {
-  console.error("Set DATABASE_URL first (see prototype/.env.example).");
+  console.error("Set DATABASE_URL first (see .env.example).");
   process.exit(1);
 }
 
