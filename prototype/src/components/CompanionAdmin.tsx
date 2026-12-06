@@ -2,7 +2,7 @@
   Office, administrator: people applying to be companions, and the companions we have.
   An applicant becomes a companion only after the interview and every check (server/recruitment.ts).
 */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CHECKS, IDEAL_ELDERS, isSpecialised, LEVELS, MAX_ELDERS, suggestLevel, tenure, type Application, type CheckId } from "../data/companions";
 import type { CarerAdmin } from "../data/types";
 import { dayLong, dhakaStamp, stamp, time } from "../lib/format";
@@ -10,6 +10,7 @@ import { api, useStore } from "../state/store";
 import { CompanionRecordDialog } from "./CompanionRecord";
 import { Tick } from "./forms";
 import { Button, cx, inputClass, PanelHeader } from "./ui";
+import { Contact, Tel } from "./Tel";
 
 const STATUS: Record<Application["status"], string> = {
   interview: "Interview booked",
@@ -57,11 +58,11 @@ export function Load({ elders }: { elders: number }) {
 
 function Details({ a, today }: { a: Application; today: string }) {
   const d = a.data;
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ["National ID", d.nid],
     ["Date of birth", `${d.dob} (${age(d.dob, today)} years)`],
     ["Gender", d.gender],
-    ["Phone", d.phone],
+    ["Phone", <Tel number={d.phone} />],
     ["Email", d.email],
     ["Address", `${d.address} (${d.area})`],
     ["Languages", d.languages.join(", ")],
@@ -69,7 +70,7 @@ function Details({ a, today }: { a: Application; today: string }) {
     ["Years of care work", String(d.priorYears)],
     ["Hours", d.availability],
     ["Skills", d.skills.join(", ") || "None ticked"],
-    ["Emergency contact", `${d.emergencyContact.name}, ${d.emergencyContact.phone}`],
+    ["Emergency contact", <Contact c={d.emergencyContact} />],
   ];
   return (
     <div className="grid gap-4 md:grid-cols-2">
@@ -96,7 +97,9 @@ function Details({ a, today }: { a: Application; today: string }) {
           <h5 className="font-semibold">References</h5>
           <ul>
             {d.references.map((r) => (
-              <li key={r.phone}>{`${r.name}, ${r.relation}, ${r.phone}`}</li>
+              <li key={r.phone}>
+                <Contact c={{ name: r.name, where: r.relation, phone: r.phone }} />
+              </li>
             ))}
           </ul>
         </div>
@@ -292,7 +295,14 @@ export function CompanionList() {
             <div>
               <p className="font-bold">{c.name}</p>
               <CompanionTags carer={c} today={today} />
-              <p className="mt-1 text-sm text-mauve">{[c.profile.area, c.profile.phone, c.contact].filter(Boolean).join(". ")}</p>
+              <p className="mt-1 text-sm text-mauve">
+                <span>{[c.profile.area, c.contact].filter(Boolean).join(". ")}</span>
+                {c.profile.phone && (
+                  <>
+                    . <Tel number={c.profile.phone} />
+                  </>
+                )}
+              </p>
               <button
                 type="button"
                 className="mt-1 text-sm font-semibold text-plum underline"

@@ -21,21 +21,21 @@ const rahmanPeople = {
     role: "Care manager",
     since: "With your family since October",
     checks: "ID and two references checked. Police verification received.",
-    phone: "+880 1X00 000 101",
+    phone: "+880 1396-203929",
   },
   backup: {
     name: "Shahana Parvin",
     role: "Backup care manager",
     since: "Covers when Rumana is away",
     checks: "ID and two references checked. Has visited your parents twice.",
-    phone: "+880 1X00 000 102",
+    phone: "+880 1824-202587",
   },
-  caller: { name: "Farida Yasmin", role: "Companion caller", since: "Calls every Thursday", checks: "ID and references checked.", phone: "+880 1X00 000 103" },
-  lead: { name: "Nasrin Sultana", role: "Care lead (nurse)", since: "Reviews concerns and medicine lists", checks: "", phone: "+880 1X00 000 104" },
-  desk: { name: "Shongeachi desk", phone: "+880 1X00 000 100" },
-  neighbour: { name: "Selina Haque", where: "Flat 3B, same building", phone: "+880 1X00 000 205", agreed: "2026-10-02" },
+  caller: { name: "Farida Yasmin", role: "Companion caller", since: "Calls every Thursday", checks: "ID and references checked.", phone: "+880 1917-298497" },
+  lead: { name: "Nasrin Sultana", role: "Care lead (nurse)", since: "Reviews concerns and medicine lists", checks: "", phone: "+880 1852-900474" },
+  desk: { name: "Shongeachi desk", phone: "+880 1349-898545" },
+  neighbour: { name: "Selina Haque", where: "Flat 3B, same building", phone: "+880 1820-268712", agreed: "2026-10-02" },
   daughter: { name: "Nadia Rahman", where: "Daughter, Toronto", phone: "+1 416 555 0142" },
-  son: { name: "Tanvir Rahman", where: "Son, Dubai", phone: "+971 5X 000 0310" },
+  son: { name: "Tanvir Rahman", where: "Son, Dubai", phone: "+971 50 810 5429" },
 };
 
 const rahmanElders: Record<ElderId, Elder> = {
@@ -78,7 +78,7 @@ const rahmanElders: Record<ElderId, Elder> = {
 const rahmanEmergency = {
   hospital: "Lakeview General Hospital (sample), Mirpur Road",
   hospitalRoute: "About 12 minutes by car. Use the Road 3 gate; the lane behind is too narrow.",
-  ambulance: "Partner ambulance service (sample), +880 1X00 000 900",
+  ambulance: "Partner ambulance service (sample), +880 1793-602588",
   keyHolder: "Selina Haque, Flat 3B",
   decision: "Nadia Rahman, by phone. Local stand-in: Shirin Karim (aunt)",
   payer: "Shirin Karim pays the admission deposit; Nadia repays",

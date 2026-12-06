@@ -9,6 +9,7 @@ import { Ambulance, Phone, TriangleAlert } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { ELDERS, PEOPLE } from "../data/seed";
+import { Tel } from "./Tel";
 import type { ElderId } from "../data/types";
 import { useMedicines, useStore } from "../state/store";
 
@@ -81,7 +82,7 @@ export function EmergencyCard({ elder, version }: { elder: ElderId; version: num
               <Phone aria-hidden className="size-6 shrink-0" />
               <span>
                 {c.who}
-                <span className="tnum block font-bold">{c.num}</span>
+                <Tel number={c.num} className="block font-bold" />
               </span>
             </li>
           ))}

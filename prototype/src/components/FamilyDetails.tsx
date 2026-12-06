@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { PHONE_USE, VISIT_LENGTHS } from "../data/booking";
 import type { Elder, FamilyProfile } from "../data/types";
+import { Contact, Tel, WithTel } from "./Tel";
 
 /** Each one on its own, so each is translated: "Diabetes, Cataract, right eye". */
 export function List({ items, lines = false }: { items: string[]; lines?: boolean }) {
@@ -42,7 +43,7 @@ export function ParentDetails({ elder, title }: { elder: Elder; title: string })
       <Pairs
         rows={[
           ["Name", `${elder.name} (${elder.call}), ${elder.age}`],
-          ["Phone", elder.phone],
+          ["Phone", elder.phone && <Tel number={elder.phone} />],
           ["Conditions", elder.conditions.length ? <List items={elder.conditions} /> : "None recorded"],
           ["Allergies", elder.allergies.length ? <List items={elder.allergies} /> : "None recorded"],
           ["Moving about", elder.mobility],
@@ -58,7 +59,7 @@ export function ParentDetails({ elder, title }: { elder: Elder; title: string })
 
 export function FamilyDetails({ profile }: { profile: FamilyProfile }) {
   const { family, people, elders, emergency, service } = profile;
-  const contact = (c: { name: string; phone: string; where?: string }) => (c.name ? [c.name, c.where, c.phone].filter(Boolean).join(", ") : undefined);
+  const contact = (c: { name: string; phone: string; where?: string }) => (c.name ? <Contact c={c} /> : undefined);
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <ParentDetails elder={elders.amma} title="Mother" />
@@ -80,7 +81,7 @@ export function FamilyDetails({ profile }: { profile: FamilyProfile }) {
         <Pairs
           rows={[
             ["Hospital", emergency.hospital || "Not chosen yet"],
-            ["Ambulance", emergency.ambulance],
+            ["Ambulance", emergency.ambulance && <WithTel text={emergency.ambulance} />],
             ["Key holder", emergency.keyHolder],
             ["Decides", emergency.decision],
             ["Pays", emergency.payer],

@@ -1,7 +1,8 @@
 /* Everything the family sees about Amma's morning call, shared by Today and Morning call. */
 import { Phone } from "lucide-react";
-import { Button, NotEmergency, Panel, Status, ToneDot, type Tone } from "../../components/ui";
-import { PEOPLE, TODAY } from "../../data/seed";
+import { buttonClass, NotEmergency, Panel, Status, ToneDot, type Tone } from "../../components/ui";
+import { CallLink } from "../../components/Tel";
+import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
 import { atDhaka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
 
@@ -56,7 +57,7 @@ export const followUp = () => [
 ];
 
 export function MissedAlert() {
-  const { state, toast } = useStore();
+  const { state } = useStore();
   if (state.check !== "missed" || state.deskClosed.missed) return null;
   const results = state.deskResults.missed ?? [];
   return (
@@ -70,16 +71,18 @@ export function MissedAlert() {
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {PEOPLE.neighbour.phone && (
-          <Button onClick={() => toast(`In the live service this calls ${PEOPLE.neighbour.name} on ${PEOPLE.neighbour.phone}.`)}>
-            <Phone aria-hidden className="size-4" /> {`Call ${first(PEOPLE.neighbour.name)} next door`}
-          </Button>
+          <CallLink number={PEOPLE.neighbour.phone} className={buttonClass()}>
+            <Phone aria-hidden className="size-4" /> <span>{`Call ${first(PEOPLE.neighbour.name)} next door`}</span>
+          </CallLink>
         )}
-        <Button variant="secondary" onClick={() => toast("In the live service this calls Amma's phone.")}>
-          Call Amma
-        </Button>
-        <Button variant="secondary" onClick={() => toast(`In the live service this calls the desk on ${PEOPLE.desk.phone}.`)}>
+        {ELDERS.amma.phone && (
+          <CallLink number={ELDERS.amma.phone} className={buttonClass("secondary")}>
+            Call Amma
+          </CallLink>
+        )}
+        <CallLink number={PEOPLE.desk.phone} className={buttonClass("secondary")}>
           Call the desk
-        </Button>
+        </CallLink>
       </div>
       <ol className="mt-4 space-y-2 border-t border-line pt-3">
         {followUp().map((s) => (

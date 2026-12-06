@@ -66,6 +66,7 @@ Choosing a view signs you in as that sample person. Changes are stored in the Po
 | Desk console | Person handling alerts | Desktop, works on phone | `#/desk` |
 | Office | Administrator and care lead | Desktop, works on phone | `#/office` |
 | Emergency page | Neighbour or doctor who scans the card | Phone | `#/e/<code>` |
+| Parents' screen | The parents themselves | Phone | `#/parents` |
 
 Sources, in order of authority: `shongeachi-srs.md`, `shongeachi-v2.md` and the plans in `shongeachi-plan.md`. `shongeachi-app-design.md` was treated as superseded, the PDF as the original proposal, and `jhamelas.md` as a critique. These documents are not part of this repository.
 
@@ -264,6 +265,7 @@ prototype/
 | `#/signin/link/<token>` | Where an emailed sign-in link opens |
 | `#/family/account`, `#/account` | Your name, username and password (care managers: `#/care/profile`) |
 | `#/e/<code>` | Bilingual emergency page with call buttons; a replaced or guessed code shows only the desk number |
+| `#/parents` | The parents' own screen, Bangla first with English under it. The family's 6-digit code opens it once and the phone stays signed in for 180 days of use. Then only big buttons that dial: 999, the ambulance, the helpline, the care manager, family, the neighbour, the government health line (16263), and the next visit said the way people say it ("দুপুর ২টা"). 999 and the helpline work without the code. The code opens nothing else; 5 tries a minute and 20 wrong codes an hour per address. The owner makes a new code on the family profile, which signs out every phone using the old one |
 
 ### Family app
 
@@ -596,3 +598,6 @@ Noticed and left as it is:
 - A phone sends its position only while the app is open; browsers stop it in the background. A native app would be needed for sharing with the screen off.
 - A booking is for two parents in the same home. A family caring for one parent, or parents in two homes, books through the desk for now.
 
+### Phone numbers
+
+`components/Tel.tsx`. On a phone or tablet (a coarse pointer) every number shown is a `tel:` link; on a computer it is plain text, since a computer usually can't make the call. Buttons whose only job is to call (the emergency page, *Reach a person*, the morning-call alert, the parents' screen) always dial; *Reach a person* opens WhatsApp chats with `wa.me` links. A number inside a line of text, like the family's ambulance service, is found and made tappable (`WithTel`). Sample numbers are random and made up.

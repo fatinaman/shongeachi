@@ -3,7 +3,7 @@
   its care managers and books the first visit (server/booking.ts). A booking that needs a
   specialised companion can only go to one; nobody can take more than 10 parents.
 */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { monthlyFee, PHONE_USE, specialistReason, VISIT_LENGTHS, type Booking, type ParentDetails } from "../data/booking";
 import { isSpecialised, LEVELS, MAX_ELDERS } from "../data/companions";
 import { PLANS } from "../data/plans";
@@ -12,12 +12,13 @@ import { dayLong, dhakaStamp, stamp, time } from "../lib/format";
 import { useStore } from "../state/store";
 import { Load } from "./CompanionAdmin";
 import { Button, cx, inputClass, PanelHeader } from "./ui";
+import { Tel } from "./Tel";
 
 const STATUS: Record<Booking["status"], string> = { requested: "Waiting", confirmed: "Confirmed", declined: "Declined" };
 /** The start of the time of day the family asked for. */
 const startOf = (timeOfDay: string) => (timeOfDay.startsWith("Afternoon") ? "14:00" : timeOfDay.startsWith("Evening") ? "17:00" : "10:00");
 
-function Pairs({ rows }: { rows: [string, string][] }) {
+function Pairs({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
       {rows
@@ -43,7 +44,7 @@ function Parent({ title, p }: { title: string; p: ParentDetails }) {
       <Pairs
         rows={[
           ["Name", `${p.name} (${p.call}), ${p.age}`],
-          ["Phone", p.phone],
+          ["Phone", p.phone && <Tel number={p.phone} />],
           ["Conditions", [...p.conditions, p.otherConditions].filter(Boolean).join(", ") || "None given"],
           ["Allergies", p.allergies],
           ["Moving about", p.mobility],
@@ -214,7 +215,7 @@ export function Bookings() {
                 rows={[
                   ["Booked by", `${d.owner.name}, ${d.owner.relation.toLowerCase()}, in ${d.owner.city}`],
                   ["Email", d.owner.email],
-                  ["Phone", d.owner.phone],
+                  ["Phone", d.owner.phone && <Tel number={d.owner.phone} />],
                   ["Home", `${d.home}, ${d.area}`],
                   ["Landmark", d.landmark],
                   ["Plan", `${plan?.name ?? d.plan}, paid ${d.cycle}, US$${monthlyFee(d.plan, d.cycle)} a month`],

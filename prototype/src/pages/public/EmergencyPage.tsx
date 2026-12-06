@@ -10,7 +10,8 @@ import { Link, useParams } from "react-router";
 import type { Contact, Elder, ElderId, FamilyProfile, Medicine } from "../../data/types";
 import { translate } from "../../i18n/translate";
 import { dayMonth } from "../../lib/format";
-import { api, useStore } from "../../state/store";
+import { api } from "../../state/store";
+import { CallLink } from "../../components/Tel";
 
 /** What the server gives for a card code. A current code gets that parent's emergency facts. */
 interface Card {
@@ -27,11 +28,9 @@ interface Card {
 const first = (name: string) => name.split(" ")[0];
 
 function CallButton({ number, who, bangla, primary }: { number: string; who: string; bangla: string; primary?: boolean }) {
-  const { toast } = useStore();
   return (
-    <button
-      type="button"
-      onClick={() => toast(`On a real card this calls ${number}.`)}
+    <CallLink
+      number={number}
       className={`flex min-h-16 w-full items-center gap-4 rounded-control px-4 py-2 text-left text-white ${primary ? "bg-rose" : "bg-plum"}`}
     >
       <Phone aria-hidden className="size-7 shrink-0" />
@@ -42,7 +41,7 @@ function CallButton({ number, who, bangla, primary }: { number: string; who: str
         </span>
         <span className="tnum block text-sm text-white/90">{number}</span>
       </span>
-    </button>
+    </CallLink>
   );
 }
 

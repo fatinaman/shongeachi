@@ -11,6 +11,8 @@
   POST /api/account/password, update  your own password, name and username
   POST /api/location, location/stop   a companion on duty shares where they are, or stops
   POST /api/auth/logout               sign out
+  GET  /api/parent                    the parents' screen, for a phone signed in with the family's code
+  POST /api/parent/signin, /signout   a parent's phone signs in with the 6-digit code, or out
   GET  /api/card/<token>              public emergency page, logged
   POST /api/leads                     public joining request
   GET  /api/apply/times, POST /apply  public: free interview times, and applying to be a companion
@@ -42,6 +44,7 @@ import { markOverdue } from "./overdue.ts";
 import { addBooking, BOOKING_ACTIONS, readBooking } from "./booking.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
+import { checkWrongCodes, noteWrongCode, PARENT_COOKIE, PARENT_IDLE, parentFamily, parentScreen, parentSignIn, parentSignOut, readCode } from "./parents.ts";
 
 export interface ApiOptions {
   store: Store;
@@ -71,6 +74,10 @@ export const dhakaNow = () => new Date(Date.now() + 6 * 60 * MINUTE).toISOString
 
 export function createApi({ store, reader, demo, publicUrl = null, trustProxy = false, mail = { brevoKey: "", from: "" } }: ApiOptions) {
   const secure = publicUrl?.startsWith("https://") ? "; Secure" : "";
+  const parentCookie = (token: string, maxAge: number) => `${PARENT_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/${secure}; Max-Age=${maxAge}`;
+  /** The parents' screen for this phone, or signedIn: false. */
+  const parentAnswer = async (family: string | null) =>
+    family ? { signedIn: true, screen: await parentScreen(store, family, await nowOf(family)) } : { signedIn: false, desk: await deskPhone() };
   const sessionCookie = (token: string, maxAge?: number) =>
     `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/${secure}${maxAge === undefined ? "" : `; Max-Age=${maxAge}`}`;
   /** In demo mode the time of day follows the open family's morning-call situation. */
@@ -214,6 +221,7 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
         limit(`times:${from}`, 30);
         return send(res, 200, { times: await openTimes(store, await nowOf(null)) });
       }
+      if (path === "/parent") return send(res, 200, await parentAnswer(await parentFamily(store, cookie(req, PARENT_COOKIE))));
       if (path.startsWith("/card/")) {
         limit(`card:${from}`, 30);
         res.setHeader("X-Robots-Tag", "noindex");
@@ -409,6 +417,23 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
           USERS.map((u) => u.id),
         ),
       );
+    }
+
+    if (path === "/parent/signin") {
+      // Few tries: a code is short, so guessing must be slow.
+      limit(`parent:${from}`, 5);
+      checkWrongCodes(from);
+      const signed = await parentSignIn(store, readCode(input.code));
+      if (!signed) {
+        noteWrongCode(from);
+        throw new Failure(400, "That code didn't match. Check it with your family.");
+      }
+      await store.audit(await nowOf(signed.family), "Parents' phone", "Signed in to the parents' screen with the family code", signed.family);
+      return send(res, 200, await parentAnswer(signed.family), { "Set-Cookie": parentCookie(signed.token, PARENT_IDLE / 1000) });
+    }
+    if (path === "/parent/signout") {
+      await parentSignOut(store, cookie(req, PARENT_COOKIE));
+      return send(res, 200, await parentAnswer(null), { "Set-Cookie": parentCookie("", 0) });
     }
 
     if (path === "/auth/logout") {

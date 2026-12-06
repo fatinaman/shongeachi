@@ -72,7 +72,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
     role: "carer",
     title: "Care manager",
     profile: {
-      phone: "+880 1X00 000 101",
+      phone: "+880 1396-203929",
       checks: "ID and two references checked. Police verification received.",
       level: "senior",
       joined: "2021-03-01",
@@ -87,7 +87,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
       priorYears: 8,
       skills: ["First aid", "Caregiver or nursing training", "Dementia care", "Diabetes and blood pressure checks", "Hospital admissions and paperwork"],
       availability: "Full time",
-      emergencyContact: { name: "Kamal Hossain (husband)", phone: "+880 1X00 000 151" },
+      emergencyContact: { name: "Kamal Hossain (husband)", phone: "+880 1377-382519" },
     },
   },
   {
@@ -97,7 +97,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
     role: "carer",
     title: "Care manager",
     profile: {
-      phone: "+880 1X00 000 102",
+      phone: "+880 1824-202587",
       checks: "ID and two references checked. Police verification received.",
       level: "experienced",
       joined: "2024-02-15",
@@ -112,7 +112,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
       priorYears: 3,
       skills: ["First aid", "Stroke or bedridden care", "Helping someone walk or move safely"],
       availability: "Full time",
-      emergencyContact: { name: "Rina Parvin (sister)", phone: "+880 1X00 000 152" },
+      emergencyContact: { name: "Rina Parvin (sister)", phone: "+880 1488-461072" },
     },
   },
   { id: "imran", name: "Imran", contact: "imran@example.com", role: "desk", title: "Desk operator" },
@@ -127,7 +127,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
     role: "carer",
     title: "Test account: companion (care manager)",
     profile: {
-      phone: "+880 1X00 000 109",
+      phone: "+880 1756-283537",
       checks: "Test account. Nothing was checked.",
       level: "novice",
       joined: "2026-12-01",
@@ -555,6 +555,8 @@ export class Store {
     await this.run("DELETE FROM login_codes WHERE expires_at < ?", Date.now());
     await this.run("DELETE FROM login_links WHERE expires_at < ?", Date.now());
     await this.run("DELETE FROM sessions WHERE seen_at < ?", Date.now() - idleMs);
+    // A parent's phone stays signed in for 180 days of not being used (parents.ts).
+    await this.run("DELETE FROM parent_sessions WHERE seen_at < ?", Date.now() - 180 * 24 * 60 * 60_000);
   }
 
   /**
@@ -589,10 +591,10 @@ export class Store {
       education: "Higher secondary (HSC)",
       availability: "Full time",
       references: [
-        { name: "Sample Reference One", relation: "Former employer", phone: "+880 1X00 000 301" },
-        { name: "Sample Reference Two", relation: "Teacher at caregiver course", phone: "+880 1X00 000 302" },
+        { name: "Sample Reference One", relation: "Former employer", phone: "+880 1325-226304" },
+        { name: "Sample Reference Two", relation: "Teacher at caregiver course", phone: "+880 1991-279067" },
       ],
-      emergencyContact: { name: "Sample Contact", phone: "+880 1X00 000 303" },
+      emergencyContact: { name: "Sample Contact", phone: "+880 1640-201102" },
       why: "I looked after my own grandmother and want to do this work properly. (Sample.)",
     };
     const sample: [string, string, ApplicationData, string, Record<string, boolean>, string][] = [
@@ -604,7 +606,7 @@ export class Store {
           name: "Mariam Begum",
           nid: "1985765432109",
           dob: "1985-09-03",
-          phone: "+880 1X00 000 201",
+          phone: "+880 1956-164510",
           email: "mariam.applicant@example.com",
           area: "Mirpur",
           background: "Six years as a home nurse's assistant in Mirpur, two with a stroke patient. (Sample.)",
@@ -623,7 +625,7 @@ export class Store {
           name: "Sumaiya Islam",
           nid: "7712345098",
           dob: "1999-04-18",
-          phone: "+880 1X00 000 202",
+          phone: "+880 1595-851450",
           email: "sumaiya.applicant@example.com",
           area: "Uttara",
           background: "Just finished a six-month caregiver course. Volunteered at an old people's home in Uttara. (Sample.)",

@@ -189,4 +189,14 @@ export const MIGRATIONS: string[][] = [
     `ALTER TABLE visit_records ADD COLUMN carer TEXT NOT NULL DEFAULT '', ADD COLUMN approved_by TEXT NOT NULL DEFAULT '',
       ADD COLUMN approved_at TEXT NOT NULL DEFAULT '', ADD COLUMN summary TEXT NOT NULL DEFAULT ''`,
   ],
+
+  // 10: the parents' own screen. Each family has a 6-digit code; a phone signed in with it stays signed in.
+  [
+    `CREATE TABLE parent_codes (family_id TEXT PRIMARY KEY REFERENCES families(id) ON DELETE CASCADE, code TEXT NOT NULL UNIQUE)`,
+    `CREATE TABLE parent_sessions (
+      token_hash TEXT PRIMARY KEY, family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      created_at BIGINT NOT NULL, seen_at BIGINT NOT NULL
+    )`,
+    `CREATE INDEX parent_sessions_family ON parent_sessions (family_id)`,
+  ],
 ];

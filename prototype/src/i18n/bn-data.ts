@@ -49,7 +49,7 @@ Speak towards his left ear | তাঁর বাম কানের দিকে
 Ask about the newspaper before asking about health | শরীরের কথা জিজ্ঞেস করার আগে খবরের কাগজের কথা তুলুন
 Lakeview General Hospital (sample), Mirpur Road | লেকভিউ জেনারেল হাসপাতাল (নমুনা), মিরপুর রোড
 About 12 minutes by car. Use the Road 3 gate; the lane behind is too narrow. | গাড়িতে প্রায় ১২ মিনিট। ৩ নম্বর রোডের গেট ব্যবহার করুন; পেছনের গলি খুব সরু।
-Partner ambulance service (sample), +880 1X00 000 900 | সহযোগী অ্যাম্বুলেন্স সেবা (নমুনা), +880 1X00 000 900
+Partner ambulance service (sample), +880 1793-602588 | সহযোগী অ্যাম্বুলেন্স সেবা (নমুনা), +880 1793-602588
 Selina Haque, Flat 3B | সেলিনা হক, ফ্ল্যাট ৩বি
 Nadia Rahman, by phone. Local stand-in: Shirin Karim (aunt) | নাদিয়া রহমান, ফোনে। স্থানীয় প্রতিনিধি: শিরিন করিম (খালা)
 Shirin Karim pays the admission deposit; Nadia repays | ভর্তির জমা দেবেন শিরিন করিম; নাদিয়া শোধ করবেন

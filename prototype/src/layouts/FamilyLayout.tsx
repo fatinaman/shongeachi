@@ -1,4 +1,5 @@
 import { LangToggle } from "../i18n/LangToggle";
+import { CallLink } from "../components/Tel";
 import {
   Bell,
   CalendarCheck,
@@ -19,7 +20,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { DemoPanel } from "../components/DemoPanel";
 import { Logo } from "../components/Logo";
-import { Button, cx, Dialog } from "../components/ui";
+import { Button, buttonClass, cx, Dialog } from "../components/ui";
 import { FAMILY, PEOPLE } from "../data/seed";
 import { FamilySwitcher } from "../components/FamilySwitcher";
 import { BookingStatus } from "../pages/family/BookingStatus";
@@ -42,12 +43,10 @@ export const FAMILY_NAV = [
 const TABS = [FAMILY_NAV[0], FAMILY_NAV[1], FAMILY_NAV[2], FAMILY_NAV[3], { to: "/family/more", label: "More", icon: Menu, end: false }];
 const MORE_PATHS = ["/family/more", "/family/profile", "/family/health", "/family/checkin", "/family/card", "/family/plan", "/family/settings"];
 
+/** WhatsApp chat with a number: "https://wa.me/8801396203929". */
+const whatsApp = (number: string) => `https://wa.me/${number.replace(/\D/g, "")}`;
+
 export function ContactDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { toast } = useStore();
-  const call = (who: string, number: string) => {
-    toast(`In the live service this calls ${who} on ${number}.`);
-    onClose();
-  };
   return (
     <Dialog open={open} onClose={onClose} title="Reach a person">
       <div className="space-y-3">
@@ -56,20 +55,21 @@ export function ContactDialog({ open, onClose }: { open: boolean; onClose: () =>
           <p className="mt-1 text-sm text-mauve">
             Answered by a person at any hour. We aim for within 5 minutes. For a medical emergency in Dhaka, call 999 first.
           </p>
-          <Button className="mt-3 w-full" onClick={() => call("the urgent line", PEOPLE.desk.phone)}>
-            <Phone aria-hidden className="size-4" /> Call the urgent line
-          </Button>
+          <CallLink number={PEOPLE.desk.phone} className={buttonClass("primary", "md", "mt-3 w-full")}>
+            <Phone aria-hidden className="size-4" /> <span>Call the urgent line</span>
+          </CallLink>
+          <p className="tnum mt-1 text-center text-sm text-mauve">{PEOPLE.desk.phone}</p>
         </div>
         <div className="rounded-control border border-line p-4">
           <p className="font-bold">Everything else</p>
           <p className="mt-1 text-sm text-mauve">We reply within 2 hours between 8 am and 10 pm Dhaka time.</p>
           <div className="mt-3 grid gap-2">
-            <Button variant="secondary" onClick={() => call("Rumana on WhatsApp", PEOPLE.manager.phone)}>
-              <MessageCircle aria-hidden className="size-4" /> Message Rumana on WhatsApp
-            </Button>
-            <Button variant="secondary" onClick={() => call("the desk on WhatsApp", PEOPLE.desk.phone)}>
-              <MessageCircle aria-hidden className="size-4" /> Message the desk
-            </Button>
+            <a href={whatsApp(PEOPLE.manager.phone)} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
+              <MessageCircle aria-hidden className="size-4" /> <span>{`Message ${PEOPLE.manager.name.split(" ")[0]} on WhatsApp`}</span>
+            </a>
+            <a href={whatsApp(PEOPLE.desk.phone)} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
+              <MessageCircle aria-hidden className="size-4" /> <span>Message the desk</span>
+            </a>
           </div>
         </div>
       </div>

@@ -32,6 +32,7 @@ import { CareExpense, CareItems, CareLayout, CareSync, CareToday, CareVisit } fr
 import { Desk } from "./pages/staff/Desk";
 import { Office } from "./pages/staff/Office";
 import { StoreProvider } from "./state/store";
+import { ParentsPage } from "./pages/parents/ParentsPage";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "Care for your parents in Dhaka"],
@@ -41,6 +42,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/(family\/)?account/, "Your account"],
   [/^\/care\/profile/, "Your profile"],
   [/^\/e\//, "Emergency information"],
+  [/^\/parents/, "Parents' screen"],
   [/^\/family\/care\/./, "Care item"],
   [/^\/family\/care/, "Care items"],
   [/^\/family\/visits/, "Visits"],
@@ -132,6 +134,7 @@ export function App() {
             </Route>
 
             <Route path="e/:token" element={<EmergencyPage />} />
+            <Route path="parents" element={<ParentsPage />} />
 
             <Route element={<SignInGate roles={FAMILY_ROLES} />}>
               <Route path="family" element={<FamilyLayout />}>

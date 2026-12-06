@@ -16,6 +16,7 @@ import { DISCOUNT, PLAN_ROWS, PLANS, SECOND_PARENT } from "../../data/plans";
 import type { ElderId, FamilyProfile, Staff } from "../../data/types";
 import { usd } from "../../lib/format";
 import { useStore } from "../../state/store";
+import { Contact, Tel, WithTel } from "../../components/Tel";
 
 const NOT_SET = { value: "", label: "Not set" };
 const CYCLES = { monthly: "Every month", quarterly: "Every 3 months, 3% off", yearly: "Every year, 5% off" };
@@ -41,7 +42,7 @@ function Companion({ who, today }: { who: Staff; today: string }) {
         {assigned && (
           <Pairs
             rows={[
-              ["Phone", who.phone],
+              ["Phone", who.phone && <Tel number={who.phone} />],
               ["Checked", who.checks],
               ["Trained in", who.skills?.length ? <List items={who.skills} /> : undefined],
             ]}
@@ -145,6 +146,43 @@ function EditForm({ profile, onDone }: { profile: FamilyProfile; onDone: () => v
   );
 }
 
+/** The code the parents type on their phone to open their own screen of call buttons. */
+function ParentsCode({ owner }: { owner: boolean }) {
+  const { state, act, toast } = useStore();
+  const [busy, setBusy] = useState(false);
+  const code = state.parentCode;
+  if (!code) return null;
+  const renew = async () => {
+    if (!window.confirm("Make a new code? Your parents' phone will need the new code to open their screen again.")) return;
+    setBusy(true);
+    if (await act("parentCode.renew")) toast("New code made. Give it to your parents.");
+    setBusy(false);
+  };
+  return (
+    <Panel>
+      <PanelHeader title="Your parents' phone screen" />
+      <div className="space-y-3 px-4 pb-5 sm:px-6">
+        <p className="text-sm">
+          Big buttons that call 999, an ambulance, our helpline, their care manager and you, each with one tap. On their phone, open{" "}
+          <Link to="/parents" className="font-semibold text-plum underline">
+            the parents' screen
+          </Link>{" "}
+          and type this code once. Their phone then stays open.
+        </p>
+        <p className="tnum display text-4xl tracking-[0.2em]" aria-label={`Code ${code.split("").join(" ")}`}>
+          {`${code.slice(0, 3)} ${code.slice(3)}`}
+        </p>
+        <p className="text-xs text-mauve">The code opens only the call buttons, nothing else of your family's records. Keep it within the family.</p>
+        {owner && (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void renew()}>
+            Make a new code
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 export function FamilyProfilePage() {
   const { state, user, nowStamp } = useStore();
   const [editing, setEditing] = useState(false);
@@ -155,7 +193,7 @@ export function FamilyProfilePage() {
   const owner = user?.role === "owner";
   const plan = PLANS.find((p) => p.id === state.plan)!;
   const monthly = Math.round(plan.price * (1 + SECOND_PARENT) * (1 - DISCOUNT[state.cycle]) * 100) / 100;
-  const contact = (c: { name: string; phone: string; where?: string }) => (c.name ? [c.name, c.where, c.phone].filter(Boolean).join(", ") : undefined);
+  const contact = (c: { name: string; phone: string; where?: string }) => (c.name ? <Contact c={c} /> : undefined);
   const team = [people.manager, people.backup, people.lead].filter((p, i, all) => p.name && all.findIndex((q) => q.name === p.name) === i);
 
   return (
@@ -200,6 +238,8 @@ export function FamilyProfilePage() {
             </Note>
           )}
         </Panel>
+
+        <ParentsCode owner={owner} />
 
         <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
           <Panel>
@@ -256,7 +296,7 @@ export function FamilyProfilePage() {
               <Pairs
                 rows={[
                   ["Hospital", emergency.hospital || "Not chosen yet"],
-                  ["Ambulance", emergency.ambulance],
+                  ["Ambulance", emergency.ambulance && <WithTel text={emergency.ambulance} />],
                   ["Key holder", emergency.keyHolder],
                   ["Decides", emergency.decision],
                   ["Pays", emergency.payer],

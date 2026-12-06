@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
-import type { ServerState } from "../src/data/types.ts";
+import type { ParentScreen, ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
 import { postgres, SAMPLE_PASSWORD, Store, type Driver } from "./db.ts";
 import { MIGRATIONS } from "./migrations.ts";
@@ -354,6 +354,44 @@ test("a companion sees every family's open items, grouped, and works one without
   assert.ok((await state("farhan")).ledger.some((l) => l.id === "l-c-eye"));
   // Only for a family this person may open.
   assert.equal((await call("/actions/item.approve?family=chowdhury", "nadia", { id: "c-eye" })).status, 403);
+});
+
+test("parents open their call screen with the family's code, which only the owner can change", async () => {
+  const code = (await state("nadia")).parentCode;
+  assert.equal(code, "482913");
+  assert.equal((await state("farhan")).parentCode, "715264");
+  // Viewers and staff don't see it.
+  assert.equal((await state("shirin")).parentCode, "");
+  assert.equal((await state("rumana")).parentCode, "");
+
+  const parent = async (path: string, body?: object, jar = "") => {
+    const res = await fetch(`${base}${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(jar ? { Cookie: jar } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = (await res.json()) as { signedIn: boolean; screen?: ParentScreen; error?: string };
+    return { status: res.status, data, jar: res.headers.get("set-cookie")?.split(";")[0] ?? "" };
+  };
+  assert.equal((await parent("/parent")).data.signedIn, false);
+  assert.equal((await parent("/parent/signin", { code: "000000" })).status, 400);
+  const signed = await parent("/parent/signin", { code: "482 913" });
+  assert.equal(signed.status, 200);
+  const screen = signed.data.screen!;
+  assert.equal(screen.family, "Rahman family");
+  assert.equal(screen.calls[0].number, "999");
+  assert.ok(screen.calls.some((c) => c.id === "helpline") && screen.calls.some((c) => c.id === "manager" && c.name?.startsWith("Rumana")));
+  // Only who to call: nothing from the family's records.
+  assert.ok(!JSON.stringify(screen).includes("Losartan") && !("items" in screen));
+  assert.equal((await parent("/parent", undefined, signed.jar)).data.screen?.family, "Rahman family");
+
+  // A new code signs the phone out; only the owner can make one.
+  assert.equal((await act("tanvir", "parentCode.renew")).status, 403);
+  assert.equal((await act("nadia", "parentCode.renew")).status, 200);
+  const fresh = (await state("nadia")).parentCode;
+  assert.ok(/^\d{6}$/.test(fresh) && fresh !== code);
+  assert.equal((await parent("/parent", undefined, signed.jar)).data.signedIn, false);
+  assert.equal((await parent("/parent/signin", { code })).status, 400);
 });
 
 test("the office adds a family with its owner, who then sees only that family", async () => {
@@ -826,7 +864,7 @@ test("a neighbour is in the morning-call plan only once they agreed, and a new n
   const neighbour = async () => (await state("nadia")).profile!.people.neighbour;
   assert.equal((await neighbour()).agreed, "2026-10-02");
   // The same person, still agreed: the date stays.
-  await act("nadia", "profile.update", { neighbour: { name: "Selina Haque", phone: "+880 1X00 000 205", where: "Flat 3B", agreed: true } });
+  await act("nadia", "profile.update", { neighbour: { name: "Selina Haque", phone: "+880 1820-268712", where: "Flat 3B", agreed: true } });
   assert.equal((await neighbour()).agreed, "2026-10-02");
   // Someone new: agreed today, or not at all.
   await act("nadia", "profile.update", { neighbour: { name: "Rafiq Ahmed", phone: "01711-000111", where: "Flat 2A" } });

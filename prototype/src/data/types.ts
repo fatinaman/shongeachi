@@ -370,6 +370,14 @@ export interface CarerAdmin {
   elders: number;
 }
 
+/** The parents' own screen: who to call, most urgent first (server/parents.ts). */
+export interface ParentScreen {
+  family: string;
+  elders: { name: string; banglaName: string }[];
+  calls: { id: string; en: string; bn: string; name?: string; number: string; urgent?: boolean }[];
+  nextVisit?: { date: string; time: string; carer: string };
+}
+
 /** A companion: one family they serve, with its open care items and spending limits. */
 export interface FamilyWork {
   familyId: string;
@@ -412,6 +420,8 @@ export interface ServerState {
   reportsToCheck: ReportToCheck[];
   /** A companion: every family they serve, with its open care items. */
   work: FamilyWork[];
+  /** The code the parents type to open their screen. Owner and members only. */
+  parentCode: string;
   /** Phone number requests: the office sees all, a companion their own. */
   requests: StaffRequest[];
   /** Office only: people applying to be companions. */

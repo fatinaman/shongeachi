@@ -82,6 +82,7 @@ const empty: ServerState = {
   reports: [],
   reportsToCheck: [],
   work: [],
+  parentCode: "",
 };
 
 function loadLocal(): Local {

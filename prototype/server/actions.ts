@@ -12,6 +12,7 @@ import { amount, date, Failure, oneOf, rows, text } from "./http.ts";
 import { checkCapacity } from "./booking.ts";
 import { addMedia, fileOf } from "./media.ts";
 import { itemById } from "./state.ts";
+import { renewParentCode } from "./parents.ts";
 
 export interface User {
   id: string;
@@ -596,6 +597,14 @@ export const ACTIONS: Record<string, Action> = {
     The owner keeps the family's details current: phone numbers, how each parent is, who else to
     call. Conditions and allergies are health records: the care lead confirms those (FR-44).
   */
+  /** A new code for the parents' screen. Phones signed in with the old code are signed out. */
+  "parentCode.renew": {
+    roles: ["owner"],
+    async run({ store, family, user, now }) {
+      await renewParentCode(store, family);
+      await store.audit(now, user.name, "Made a new code for the parents' screen; phones using the old one were signed out", family);
+    },
+  },
   "profile.update": {
     roles: ["owner"],
     async run({ store, family, user, now }, input) {

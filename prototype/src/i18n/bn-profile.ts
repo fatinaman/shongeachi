@@ -142,4 +142,22 @@ Write a line for the family: how the visit went, in plain words. | পরিব�
 Marked overdue and told {a} and the family. | সময় পেরিয়েছে বলে চিহ্নিত করা হয়েছে, আর {a} ও পরিবারকে জানানো হয়েছে।
 {a}: marked overdue | {a}: সময় পেরিয়েছে বলে চিহ্নিত
 Visit done. The report is under Reports. | ভিজিট হয়েছে। রিপোর্ট "প্রতিবেদন"-এ আছে।
+Your parents' phone screen | বাবা-মায়ের ফোনের পাতা
+Big buttons that call 999, an ambulance, our helpline, their care manager and you, each with one tap. On their phone, open | বড় বোতাম, এক চাপে ফোন যায় ৯৯৯, অ্যাম্বুলেন্স, আমাদের হেল্পলাইন, তাঁদের কেয়ার ম্যানেজার আর আপনার কাছে। তাঁদের ফোনে খুলুন
+the parents' screen | বাবা-মায়ের পাতা
+and type this code once. Their phone then stays open. | আর একবার এই কোডটি লিখুন। তারপর তাঁদের ফোনে পাতাটি খোলাই থাকবে।
+Code {a} | কোড {a}
+The code opens only the call buttons, nothing else of your family's records. Keep it within the family. | কোডটি দিয়ে শুধু ফোনের বোতামগুলো খোলে, পরিবারের অন্য কোনো তথ্য নয়। কোডটি পরিবারের মধ্যেই রাখুন।
+Make a new code | নতুন কোড বানান
+Make a new code? Your parents' phone will need the new code to open their screen again. | নতুন কোড বানাবেন? বাবা-মায়ের ফোনে পাতাটি আবার খুলতে নতুন কোড লাগবে।
+New code made. Give it to your parents. | নতুন কোড তৈরি হয়েছে। বাবা-মাকে দিন।
+Made a new code for the parents' screen; phones using the old one were signed out | বাবা-মায়ের পাতার জন্য নতুন কোড বানানো হয়েছে; পুরোনো কোডের ফোনগুলো বের হয়ে গেছে
+Signed in to the parents' screen with the family code | পরিবারের কোড দিয়ে বাবা-মায়ের পাতায় ঢোকা হয়েছে
+Parents' phone | বাবা-মায়ের ফোন
+Parents' screen | বাবা-মায়ের পাতা
+Parents: open your own screen with the code your family gave you. | বাবা-মা: পরিবারের দেওয়া কোড দিয়ে নিজেদের পাতা খুলুন।
+Partner ambulance service (sample) | সহযোগী অ্যাম্বুলেন্স সেবা (নমুনা)
+Message {a} on WhatsApp | হোয়াটসঅ্যাপে {a}-কে লিখুন
+Desk: | ডেস্ক:
+(sample number) | (নমুনা নম্বর)
 `;

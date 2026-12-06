@@ -6,6 +6,7 @@ import { DemoPanel } from "../components/DemoPanel";
 import { Logo } from "../components/Logo";
 import { ButtonLink } from "../components/ui";
 import { PEOPLE } from "../data/seed";
+import { Tel } from "../components/Tel";
 
 // The router uses the URL hash, so in-page sections are passed as navigation state instead of #anchors.
 const SECTIONS = [
@@ -89,7 +90,9 @@ export function PublicLayout() {
           </div>
           <div className="text-sm">
             <p className="font-bold">Talk to us</p>
-            <p className="mt-2 text-white/80">Desk: {PEOPLE.desk.phone} (sample number)</p>
+            <p className="mt-2 text-white/80">
+              Desk: <Tel number={PEOPLE.desk.phone} className="text-white" /> (sample number)
+            </p>
             <p className="text-white/80">Replies within 2 hours, 8 am to 10 pm Dhaka time</p>
           </div>
           <div className="text-sm">

@@ -4,7 +4,7 @@
   The server decides what the account may see.
 */
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button, ButtonLink, Field, inputClass, Panel, Segmented } from "../../components/ui";
 import { FAMILY_ROLES, type Role } from "../../data/rules";
 import { api, useStore } from "../../state/store";
@@ -214,7 +214,12 @@ export function SignIn() {
           </div>
         )}
       </Panel>
-      <p className="mt-3 text-sm text-mauve">Your parents never need to sign in to anything.</p>
+      <p className="mt-3 text-sm text-mauve">
+        Parents: open your own screen with the code your family gave you.{" "}
+        <Link to="/parents" className="font-semibold text-plum underline">
+          Parents' screen
+        </Link>
+      </p>
       {demo && (
         <div className="mt-4 rounded-control border border-line p-3 text-sm text-mauve">
           <p>

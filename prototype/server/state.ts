@@ -11,6 +11,7 @@ import { companionPositions, sharingSince } from "./locations.ts";
 import { listRequests } from "./requests.ts";
 import { reportsToCheck, visitReports } from "./reports.ts";
 import { listApplications } from "./recruitment.ts";
+import { parentCode } from "./parents.ts";
 
 interface ItemRow {
   id: string;
@@ -188,6 +189,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     reports,
     toCheck,
     work,
+    code,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -269,6 +271,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     can("family") ? visitReports(store, f) : none([]),
     role === "lead" ? reportsToCheck(store) : none([]),
     user && role === "carer" ? companionWork(store, user) : none([]),
+    can("card") ? parentCode(store, f) : none(""),
   ]);
 
   return {
@@ -283,6 +286,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     reports,
     reportsToCheck: toCheck,
     work,
+    parentCode: code,
     applications,
     bookings,
     media,

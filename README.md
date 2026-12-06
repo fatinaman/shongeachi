@@ -121,6 +121,10 @@ These are made-up test accounts. The other sample accounts (`nadia`, `tanvir`, `
 
 Everyone can change their own name, username and password: *More* → *Your account* in the family app, the name at the top of the care manager app, and the name in the header of the desk and office screens.
 
+**Parents' screen.** Parents don't use an email or password. On their phone they open `/#/parents` and type their family's 6-digit code once; the phone then stays open on big buttons that call 999, the ambulance, the Shongeachi helpline, their care manager, family and the neighbour. Sample codes: **482 913** (Rahman family) and **715 264** (Chowdhury family). The family sees its code on *More* → *Family profile*, where the owner can make a new one; that signs out every phone using the old code. 999 and the helpline can be called without the code.
+
+On a phone or tablet every phone number in the app is a link that starts the call; on a computer it stays plain text. The sample numbers are made up.
+
 There are two sample families. The **Rahman family** (Nadia, Tanvir, Shirin and `user@test.com`) and the **Chowdhury family** (Farhan). Rumana is the main care manager of both, Shahana and `companion@test.com` are backups for both. Each family sees only its own records; a care manager switches between their families on the Today screen.
 
 The accounts are added by `npm run seed`, and every time the server starts in demo mode. Running it again is safe: it adds missing accounts, gives the sample password to any that has none, and never changes other data. They are never added in production.
