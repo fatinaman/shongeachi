@@ -117,7 +117,7 @@ export function PrescriptionReader({ elder, open, onClose }: { elder: ElderId; o
             </p>
           </div>
           <Note tone="action" className="mt-3">
-            <strong>Prototype: use sample documents only.</strong> The file is sent to Google's free Gemini service, which may keep it, use it to improve their
+            <strong>Before you send it.</strong> The file is sent to Google's free Gemini service, which may keep it, use it to improve their
             products and have people review it.
           </Note>
           {step.error && (

@@ -9,7 +9,6 @@ Enter your name. | আপনার নাম লিখুন।
 Enter an email address like name@example.com. | name@example.com এর মতো একটি ইমেইল ঠিকানা লিখুন।
 Enter the area your parents live in. | আপনার বাবা-মা যে এলাকায় থাকেন তা লিখুন।
 Request received, {a} | অনুরোধ পেয়েছি, {a}
-This is a prototype: your request is saved on its server, but nobody will call. In the live service, this is what would happen next. | এটি প্রোটোটাইপ: আপনার অনুরোধ সার্ভারে রাখা হয়েছে, তবে কেউ ফোন করবে না। আসল সেবায় এরপর যা হতো:
 We call you | আমরা আপনাকে ফোন করি
 Within 2 hours between 8 am and 10 pm Dhaka time, to hear what worries you. | ঢাকা সময় সকাল ৮টা থেকে রাত ১০টার মধ্যে ২ ঘণ্টার ভেতর, আপনার দুশ্চিন্তার কথা শুনতে।
 We meet your parents | আপনার বাবা-মার সাথে দেখা করি
@@ -129,7 +128,6 @@ The code has 6 digits. | কোডটি ৬ অঙ্কের।
 Email or phone number | ইমেইল বা ফোন নম্বর
 We send a one-time code. There is no password to remember. | আমরা এককালীন কোড পাঠাই। মনে রাখার কোনো পাসওয়ার্ড নেই।
 Send me a code | কোড পাঠান
-Prototype: no message is sent. Your code is | প্রোটোটাইপ: কোনো বার্তা পাঠানো হয় না। আপনার কোড
 6-digit code | ৬ অঙ্কের কোড
 If there is an account for what you typed, a code was made. It lasts 10 minutes. | যা লিখেছেন তার অ্যাকাউন্ট থাকলে একটি কোড তৈরি হয়েছে। মেয়াদ ১০ মিনিট।
 Use a different email or number | অন্য ইমেইল বা নম্বর ব্যবহার করুন

@@ -1,7 +1,7 @@
 /* Staff screens, and everything the server says. */
 export const STAFF_TEXT = String.raw`
 Shongeachi staff | সঙ্গে আছি কর্মী
-Prototype: tap to go offline or online | প্রোটোটাইপ: অফলাইন বা অনলাইন করতে চাপুন
+Demo mode: tap to go offline or online | ডেমো মোড: অফলাইন বা অনলাইন করতে চাপুন
 {a}, Chowdhury home | {a}, চৌধুরী বাড়ি
 Dhanmondi (sample) | ধানমন্ডি (নমুনা)
 {a}, Rahman home | {a}, রহমান বাড়ি
@@ -91,8 +91,7 @@ Das (sample) | দাস (নমুনা)
 Khobor | খবর
 Shahana, backup Rumana | শাহানা, বিকল্প রুমানা
 Payment 3 days late, in grace | টাকা ৩ দিন দেরি, ছাড়ের মেয়াদে
-Plan configuration | প্ল্যানের বিন্যাস
-Read only in this prototype | এই প্রোটোটাইপে শুধু দেখা যায়
+Plans and prices | প্ল্যান ও দাম
 Flexible hours | নমনীয় ঘণ্টা
 Calls | কল
 US${"$"}{a} | US${"$"}{a}
@@ -116,7 +115,7 @@ Reads and changes of sensitive data | সংবেদনশীল তথ্য �
 Entries can't be edited | লেখা বদলানো যায় না
 Who | কে
 Possible penicillin. A penicillin allergy is on record. | পেনিসিলিন থাকতে পারে। রেকর্ডে পেনিসিলিন অ্যালার্জি আছে।
-Can't reach the server. Start it with npm start, then reload. | সার্ভার পাওয়া যাচ্ছে না। npm start দিয়ে চালু করে আবার লোড করুন।
+Can't reach Shongeachi. Check your connection and try again. | সঙ্গে আছি-তে পৌঁছানো যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন।
 That file could not be opened. | ফাইলটি খোলা যায়নি।
 Choose a JPG, PNG, WebP or PDF file. | JPG, PNG, WebP বা PDF ফাইল বেছে নিন।
 That file is too large. Use one under 6 MB. | ফাইলটি অনেক বড়। ৬ MB-র কম দিন।
@@ -201,7 +200,6 @@ Son in Dubai, member | দুবাইয়ে থাকা ছেলে, স�
 Aunt, viewer | খালা, দর্শক
 Desk operator | ডেস্ক অপারেটর
 Signed in | সাইন ইন করেছেন
-Opened in a web browser (this prototype) | ওয়েব ব্রাউজারে খোলা হয়েছে (এই প্রোটোটাইপ)
 Public | সাধারণ দর্শক
 Opened {a}'s emergency page | {a}-এর জরুরি পাতা খুলেছেন
 Please sign in. | অনুগ্রহ করে সাইন ইন করুন।

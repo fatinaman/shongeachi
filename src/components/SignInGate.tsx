@@ -48,7 +48,7 @@ export function SignInGate({ roles }: { roles: Role[] }) {
               <p className="mt-2 text-sm">{user ? "This screen is for a different account." : "This screen holds private information."}</p>
               {demo && (
                 <div className="mt-4 grid gap-2">
-                  <p className="text-xs text-mauve">Prototype shortcut, sample accounts:</p>
+                  <p className="text-xs text-mauve">Demo mode, sample accounts:</p>
                   {roles.map((role) => {
                     const person = DEMO_PEOPLE[role];
                     return (

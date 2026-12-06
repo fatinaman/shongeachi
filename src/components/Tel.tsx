@@ -9,6 +9,9 @@ import { cx } from "./ui";
 /** "tel:+8801396203929" from "+880 1396-203929". */
 export const telHref = (number: string) => `tel:${number.replace(/[^\d+]/g, "")}`;
 
+/** A WhatsApp chat with this number, "https://wa.me/8801396203929". */
+export const whatsAppHref = (number: string) => `https://wa.me/${number.replace(/\D/g, "")}`;
+
 /** The first phone number in a line of text, like "Partner ambulance service, +880 1793-602588". */
 export const numberIn = (text: string) => text.match(/\+?\d[\d\s()-]{1,18}\d/)?.[0] ?? "";
 

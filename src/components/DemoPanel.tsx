@@ -1,5 +1,5 @@
 /*
-  Prototype controls. Not part of the product: they let a reviewer switch
+  Demo-mode controls. Not part of the product: they let a reviewer switch
   between the different people's screens and force situations such as a missed call.
 */
 import { SlidersHorizontal } from "lucide-react";
@@ -53,7 +53,7 @@ export function DemoPanel({ raised = false, inHeader = false, className }: { rai
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Prototype controls"
+        aria-label="Demo controls"
         className={
           inHeader
             ? "grid size-10 shrink-0 place-items-center rounded-control border border-white/30 bg-ink text-white"
@@ -66,7 +66,7 @@ export function DemoPanel({ raised = false, inHeader = false, className }: { rai
         <SlidersHorizontal aria-hidden className="size-4" /> {!inHeader && <span className="max-sm:hidden">Demo</span>}
       </button>
 
-      <Dialog open={open} onClose={() => setOpen(false)} title="Prototype controls">
+      <Dialog open={open} onClose={() => setOpen(false)} title="Demo controls">
         <p className="text-sm text-mauve">For reviewing the design. These are not part of the product.</p>
 
         <h3 className="mt-4 mb-1 font-bold">See it as</h3>

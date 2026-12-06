@@ -134,7 +134,7 @@ export const USERS: { id: string; name: string; contact: string; role: Role; tit
   { id: "imran", name: "Imran", contact: "imran@example.com", role: "desk", title: "Desk operator" },
   { id: "nasrin", name: "Nasrin Sultana", contact: "nasrin@example.com", role: "lead", title: "Care lead (nurse)" },
   { id: "admin", name: "Administrator", contact: "admin@example.com", role: "admin", title: "Administrator" },
-  // Test accounts for whoever is checking the prototype (see README, "Testing the prototype").
+  // Test accounts for demo mode (see README, "Testing").
   { id: "testuser", name: "Test User", contact: "user@test.com", role: "owner", title: "Test account: family user (owner)" },
   {
     id: "testcompanion",

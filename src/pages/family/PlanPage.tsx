@@ -34,7 +34,13 @@ export function PlanPage() {
 
   const invoices = [
     // BR-08: the visit we missed on 18 Nov is credited (one of four visits, US$29.75).
-    { id: "INV-1042", date: "2 Dec 2026", what: "Pashe, second parent, December", amount: usd(cents(monthly(PLANS[1]) - PLANS[1].price / PLANS[1].visits)), note: "Includes US$29.75 credit for the visit we missed" },
+    {
+      id: "INV-1042",
+      date: "2 Dec 2026",
+      what: "Pashe, second parent, December",
+      amount: usd(cents(monthly(PLANS[1]) - PLANS[1].price / PLANS[1].visits)),
+      note: "Includes US$29.75 credit for the visit we missed",
+    },
     { id: "INV-0987", date: "2 Nov 2026", what: "Pashe, second parent, November", amount: usd(monthly(PLANS[1])), note: "Vendor bills added at cost" },
     { id: "INV-0911", date: "2 Oct 2026", what: "Joining assessment and first month", amount: usd(cents(49 + monthly(PLANS[1]))), note: "" },
   ];
@@ -48,7 +54,10 @@ export function PlanPage() {
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="display text-2xl">
-                {plan.name} <span lang="bn" className="text-lg text-mauve">{plan.bangla}</span>
+                {plan.name}{" "}
+                <span lang="bn" className="text-lg text-mauve">
+                  {plan.bangla}
+                </span>
               </h2>
               <p className="text-sm text-mauve">
                 {plan.visits} visits a month, {plan.hours ? `${plan.hours} flexible hours` : "extra hours as needed"}, companion calls {plan.calls}.
@@ -164,7 +173,8 @@ export function PlanPage() {
         <Panel className="p-4 sm:p-6">
           <h2 className="display text-lg">Pause or stop</h2>
           <p className="mt-1 max-w-[65ch] text-sm">
-            Pause for up to 2 months a year, or cancel with effect at the end of the month you have paid for. If your parent has died, call the desk: billing stops that day, unused money is returned and there is no fee.
+            Pause for up to 2 months a year, or cancel with effect at the end of the month you have paid for. If your parent has died, call the desk: billing
+            stops that day, unused money is returned and there is no fee.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {(state.cancelled || state.pausedFrom) && (

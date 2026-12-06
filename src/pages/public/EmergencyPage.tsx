@@ -10,7 +10,7 @@ import { Link, useParams } from "react-router";
 import type { Contact, Elder, ElderId, FamilyProfile, Medicine } from "../../data/types";
 import { translate } from "../../i18n/translate";
 import { dayMonth } from "../../lib/format";
-import { api } from "../../state/store";
+import { api, useStore } from "../../state/store";
 import { CallLink } from "../../components/Tel";
 
 /** What the server gives for a card code. A current code gets that parent's emergency facts. */
@@ -61,6 +61,7 @@ function Fact({ en, bn, children }: { en: string; bn: string; children: React.Re
 
 export function EmergencyPage() {
   const { token = "" } = useParams();
+  const { user } = useStore();
   const [card, setCard] = useState<Card | null>(null);
 
   // The server checks the code and records the view (FR-33).
@@ -75,10 +76,11 @@ export function EmergencyPage() {
     };
   }, [token]);
 
-  const back = (
+  // Only for a family member checking their own card; a neighbour who scanned it has no use for it.
+  const back = user && (
     <p className="mt-6 text-center">
       <Link to="/family/card" className="inline-flex min-h-11 items-center text-sm text-mauve underline">
-        Prototype: back to the family app
+        Back to the family app
       </Link>
     </p>
   );

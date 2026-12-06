@@ -34,7 +34,7 @@ export function Settings() {
     e.preventDefault();
     if (!name.trim() || !(await act("member.invite", { name, role }))) return;
     setName("");
-    toast("Invitation added. This prototype does not send it.");
+    toast(`Invitation added. Share the app with ${name.trim()} and the office will link their account to your family.`);
   };
 
   const raise = async (e: FormEvent) => {

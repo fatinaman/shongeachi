@@ -1,6 +1,6 @@
 export const FAMILY_TEXT = String.raw`
 Read by software from the photo your care manager took, and checked by them before saving. | আপনার কেয়ার ম্যানেজারের তোলা ছবি থেকে সফটওয়্যারে পড়া, সংরক্ষণের আগে তিনি মিলিয়ে দেখেছেন।
-Sample receipt. In the live service this is the photo taken by your care manager. | নমুনা রসিদ। আসল সেবায় এখানে থাকবে কেয়ার ম্যানেজারের তোলা ছবি।
+A receipt typed in by your care manager, without a photo. | কেয়ার ম্যানেজারের লেখা রসিদ, ছবি ছাড়া।
 Medicines, allergies, one-page summary | ওষুধ, অ্যালার্জি, এক পাতার সারাংশ
 History, times, travel pauses | ইতিহাস, সময়, ভ্রমণে বিরতি
 Printed card and emergency plan | ছাপানো কার্ড ও জরুরি পরিকল্পনা
@@ -87,7 +87,7 @@ Sees everything shared and can approve spending. | শেয়ার করা 
 Shirin Karim | শিরিন করিম
 Sees status and care items. Local stand-in in an emergency. | অবস্থা ও সেবার কাজ দেখেন। জরুরি সময়ে স্থানীয় প্রতিনিধি।
 Invitation sent. | আমন্ত্রণ পাঠানো হয়েছে।
-Invitation added. This prototype does not send it. | আমন্ত্রণ যোগ হয়েছে। প্রোটোটাইপ এটি পাঠায় না।
+Invitation added. Share the app with {a} and the office will link their account to your family. | আমন্ত্রণ যোগ হয়েছে। {a}-কে অ্যাপটি দিন, অফিস তাঁর অ্যাকাউন্ট আপনার পরিবারের সঙ্গে যুক্ত করবে।
 Complaint received. Someone replies today. | অভিযোগ পেয়েছি। আজই কেউ উত্তর দেবেন।
 Who sees what, who may spend, and what your parents have agreed to. | কে কী দেখেন, কে খরচ করতে পারেন, এবং আপনার বাবা-মা কীসে সম্মতি দিয়েছেন।
 Family members | পরিবারের সদস্য
@@ -167,7 +167,7 @@ What happens next | এরপর কী হবে
 Voice note | ভয়েস নোট
 Photo | ছবি
 Something unclear, or something to check next time? | কিছু অস্পষ্ট, বা পরেরবার কিছু দেখতে হবে?
-Ask {a} | {a}-কে জিজ্ঞেস করুন
+Ask {a} on WhatsApp | হোয়াটসঅ্যাপে {a}-কে জিজ্ঞেস করুন
 Received | পাওয়া গেছে
 Amma called at {a} | আম্মা কল করেছেন {a}-তে
 Her missed call came in before the 9:00 deadline. | তাঁর মিসড কল ৯:০০-র সময়সীমার আগেই এসেছে।

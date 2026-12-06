@@ -165,7 +165,7 @@ export function SignIn() {
             <p className="text-sm">Your password is right. To keep your family's information safe, we also sent a code to your email.</p>
             {demoCode && (
               <p className="rounded-control bg-amber-tint px-3 py-2 text-sm">
-                Prototype: no email is sent. Your code is{" "}
+                Demo account: no email is sent. Your code is{" "}
                 <strong translate="no" className="tnum tracking-widest">
                   {demoCode}
                 </strong>
@@ -202,7 +202,7 @@ export function SignIn() {
             <p className="text-sm">If there is an account for what you typed, we sent it a sign-in link. It works once, for 15 minutes.</p>
             {demoLink && (
               <p className="rounded-control bg-amber-tint px-3 py-2 text-sm">
-                Prototype: no email is sent.{" "}
+                Demo account: no email is sent.{" "}
                 <a href={demoLink} className="font-semibold text-plum underline underline-offset-4">
                   Open the sign-in link
                 </a>

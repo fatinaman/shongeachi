@@ -1,6 +1,6 @@
 /*
   Sample data for one fictional family. Every name, number, price quote and
-  medical detail here is invented for the prototype.
+  medical detail here is invented for demo mode.
 */
 import type { CareItem, Elder, ElderId, FamilyProfile, LedgerLine, Receipt, Visit } from "./types.ts";
 

@@ -24,7 +24,7 @@
   POST /api/read-document             read a prescription or receipt (documents.ts)
   Demo mode only:
   POST /api/auth/demo                 sign in as a sample person
-  POST /api/demo/check, demo/reset    prototype controls
+  POST /api/demo/check, demo/reset    demo-mode controls
 */
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -51,7 +51,7 @@ import { checkWrongCodes, noteWrongCode, PARENT_COOKIE, PARENT_IDLE, parentFamil
 export interface ApiOptions {
   store: Store;
   reader: ReaderConfig;
-  /** Shows sign-in codes on screen and offers the prototype controls. Never on for real use. */
+  /** Shows sign-in codes on screen and offers the demo controls. Never on for real use. */
   demo: boolean;
   /** The site's address. Only its pages may use the API; https makes the cookie Secure. */
   publicUrl?: string | null;
@@ -207,7 +207,7 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     const { medicines: _medicines, ...person } = profile.elders[elder];
     // FR-33: every view is recorded and the family is told.
     const at = await nowOf(family);
-    const place = demo ? "Opened in a web browser (this prototype)" : "Opened in a web browser";
+    const place = "Opened in a web browser";
     await store.transaction(async () => {
       if (await store.one("SELECT 1 FROM card_views WHERE family_id = ? AND elder = ? AND at = ? AND place = ?", family, elder, at, place)) return;
       await store.run("INSERT INTO card_views (family_id, elder, at, place) VALUES (?,?,?,?)", family, elder, at, place);
@@ -300,7 +300,7 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
         await store.audit(await nowOf(open), who.name, "Downloaded the family's data", open);
         return send(res, 200, { sample: demo, careItems: state.items, ledger: state.ledger, questions: state.questions, medicines: state.medicines });
       }
-      // The link on a card, for the prototype controls only.
+      // The link on a card, for the demo controls only.
       if (path === "/demo/card" && demo) {
         const open = needFamily();
         return send(res, 200, { token: store.cardToken(open, "amma", (await store.setting<Record<ElderId, number>>(open, "cardVersion")).amma) });

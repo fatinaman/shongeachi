@@ -243,7 +243,7 @@ export function Money() {
             ? "The photo your care manager took. Tap it to open it full size."
             : open?.receipt?.readBy
               ? "Read by software from the photo your care manager took, and checked by them before saving."
-              : "Sample receipt. In the live service this is the photo taken by your care manager."}
+              : "A receipt typed in by your care manager, without a photo."}
         </p>
       </Dialog>
     </>

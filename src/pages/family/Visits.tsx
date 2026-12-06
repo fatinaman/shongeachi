@@ -1,11 +1,12 @@
 import { ChevronRight } from "lucide-react";
 import { Link, useParams } from "react-router";
 import { ItemRow, PillBox, VoiceNote } from "../../components/care";
-import { Avatar, Button, Note, PageHeader, Panel, PanelHeader, Status, type Tone } from "../../components/ui";
+import { Avatar, buttonClass, Note, PageHeader, Panel, PanelHeader, Status, type Tone } from "../../components/ui";
 import { PEOPLE, TODAY, VISITS } from "../../data/seed";
 import type { Rating, Visit } from "../../data/types";
 import { dayLong, dhakaStamp, stamp, time } from "../../lib/format";
 import { useStore } from "../../state/store";
+import { whatsAppHref } from "../../components/Tel";
 
 const RATING: Record<Rating, { tone: Tone; label: string }> = {
   fine: { tone: "ok", label: "Fine" },
@@ -100,9 +101,13 @@ export function VisitList() {
   );
 }
 
+/** The companion's number for a WhatsApp message, or the care manager's when the name is not one we know. */
+const carerPhone = (name: string) =>
+  (Object.values(PEOPLE) as { name: string; phone?: string }[]).find((p) => p.name === name && p.phone)?.phone ?? PEOPLE.manager.phone;
+
 export function VisitReport() {
   const { id } = useParams();
-  const { state, toast } = useStore();
+  const { state } = useStore();
   const visit = [...state.reports, ...VISITS].find((v) => v.id === id && v.status === "done");
 
   if (!visit) {
@@ -197,9 +202,9 @@ export function VisitReport() {
           )}
           <Panel className="p-4 sm:p-5">
             <p className="text-sm">Something unclear, or something to check next time?</p>
-            <Button variant="secondary" className="mt-3 w-full" onClick={() => toast(`In the live service this opens WhatsApp to ${visit.carer}.`)}>
-              Ask {visit.carer.split(" ")[0]}
-            </Button>
+            <a href={whatsAppHref(carerPhone(visit.carer))} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-3 w-full")}>
+              Ask {visit.carer.split(" ")[0]} on WhatsApp
+            </a>
           </Panel>
         </div>
       </div>

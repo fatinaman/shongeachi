@@ -77,12 +77,19 @@ const useCare = () => useOutletContext<Ctx>();
 
 export function CareLayout() {
   const { lang } = useLang();
-  const { state, set, user } = useStore();
+  const { state, set, user, demo } = useStore();
   const t = STRINGS[lang];
   const duty = useDuty(t);
   // The signed-in care manager. The demo shortcut and sample data are built around Rumana.
   const who = (user?.name ?? PEOPLE.manager.name).split(" ");
   const queued = state.queue.filter((q) => !q.sent).length;
+  const connection = "flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold";
+  const online = (
+    <>
+      {state.online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
+      <span className="max-[420px]:sr-only">{state.online ? t.online : t.offline}</span>
+    </>
+  );
   const tabs = [
     { to: "/care", label: t.today, icon: Sun, end: true },
     { to: "/care/items", label: t.items, icon: ClipboardList },
@@ -101,19 +108,22 @@ export function CareLayout() {
             <span className="block truncate text-xs text-mauve">Shongeachi staff</span>
           </Link>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => set({ online: !state.online })}
-              aria-pressed={!state.online}
-              title="Prototype: tap to go offline or online"
-              className={cx(
-                "flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold",
-                state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink",
-              )}
-            >
-              {state.online ? <Wifi aria-hidden className="size-4" /> : <WifiOff aria-hidden className="size-4" />}
-              <span className="max-[420px]:sr-only">{state.online ? t.online : t.offline}</span>
-            </button>
+            {/* The phone's own connection. In demo mode it can be switched by hand, to try working offline. */}
+            {demo ? (
+              <button
+                type="button"
+                onClick={() => set({ online: !state.online })}
+                aria-pressed={!state.online}
+                title="Demo mode: tap to go offline or online"
+                className={cx(connection, state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink")}
+              >
+                {online}
+              </button>
+            ) : (
+              <span role="status" className={cx(connection, state.online ? "border border-plum/40 text-plum" : "bg-amber text-ink")}>
+                {online}
+              </span>
+            )}
             <LangToggle />
             <SignOutButton />
             <DemoPanel inHeader className="sm:hidden" />

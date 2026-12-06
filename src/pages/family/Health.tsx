@@ -15,7 +15,7 @@ export function Health() {
   const [params, setParams] = useSearchParams();
   const elder = asElder(params.get("who"));
   const e = ELDERS[elder];
-  const { state, act, toast } = useStore();
+  const { state, act, toast, demo } = useStore();
   const medicines = useMedicines(elder);
   const [question, setQuestion] = useState("");
   const file = useRef<HTMLInputElement>(null);
@@ -96,9 +96,11 @@ export function Health() {
               Read by software from the prescription{d.date && ` of ${dayMonth(d.date)}`}. It is not on the medicine list or the emergency card until{" "}
               {PEOPLE.lead.name}, our nurse, checks it against the paper.
             </p>
-            <ButtonLink to="/office?tab=drafts" variant="quiet" className="mt-1">
-              Prototype: open the nurse's check
-            </ButtonLink>
+            {demo && (
+              <ButtonLink to="/office?tab=drafts" variant="quiet" className="mt-1">
+                Demo mode: open the nurse's check
+              </ButtonLink>
+            )}
           </Panel>
         ))}
 

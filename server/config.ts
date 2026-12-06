@@ -9,7 +9,7 @@ import type { SupabaseConfig } from "./supabaseAuth.ts";
 export interface Config {
   production: boolean;
   databaseUrl: string;
-  /** Sample data, demo sign-in and the prototype controls. Never on for real families. */
+  /** Sample data, demo sign-in and the demo controls. Never on for real families. */
   demo: boolean;
   /** Where people open the site, such as https://app.example.com. Only pages from here may use the API. */
   publicUrl: string | null;

@@ -13,12 +13,12 @@ above, then set a new one. | ব্যবহার করুন, তারপর
 We email you a link that signs you in once. There is no password to type. | আমরা ইমেইলে একটি লিংক পাঠাই, যা দিয়ে একবার সাইন ইন করা যায়। পাসওয়ার্ড লিখতে হয় না।
 Email me a sign-in link | সাইন-ইন লিংক ইমেইল করুন
 Your password is right. To keep your family's information safe, we also sent a code to your email. | পাসওয়ার্ড ঠিক আছে। আপনার পরিবারের তথ্য নিরাপদ রাখতে আপনার ইমেইলে একটি কোডও পাঠিয়েছি।
-Prototype: no email is sent. Your code is | প্রোটোটাইপ: কোনো ইমেইল পাঠানো হয় না। আপনার কোড
+Demo account: no email is sent. Your code is | নমুনা অ্যাকাউন্ট: কোনো ইমেইল পাঠানো হয় না। আপনার কোড
 It lasts 10 minutes. | মেয়াদ ১০ মিনিট।
 Start again | আবার শুরু করুন
 Check your email | ইমেইল দেখুন
 If there is an account for what you typed, we sent it a sign-in link. It works once, for 15 minutes. | যা লিখেছেন তার অ্যাকাউন্ট থাকলে আমরা সেখানে একটি সাইন-ইন লিংক পাঠিয়েছি। এটি একবার, ১৫ মিনিটের জন্য কাজ করে।
-Prototype: no email is sent. | প্রোটোটাইপ: কোনো ইমেইল পাঠানো হয় না।
+Demo account: no email is sent. | নমুনা অ্যাকাউন্ট: কোনো ইমেইল পাঠানো হয় না।
 Open the sign-in link | সাইন-ইন লিংক খুলুন
 Use a different email | অন্য ইমেইল ব্যবহার করুন
 Test accounts: | পরীক্ষার অ্যাকাউন্ট:
@@ -162,7 +162,7 @@ Choose a time for your interview. | সাক্ষাৎকারের এক�
 Tick the box to agree to the checks. We can't take an application without them. | যাচাইয়ে সম্মতি দিতে বাক্সে টিক দিন। এগুলো ছাড়া আবেদন নেওয়া যায় না।
 Thank you, {a} | ধন্যবাদ, {a}
 Your reference is {a}. Your interview is on {b} at {c}, Dhaka time, at our Dhanmondi office. | আপনার রেফারেন্স {a}। আপনার সাক্ষাৎকার {b}, {c}-এ, ঢাকা সময়, আমাদের ধানমন্ডি অফিসে।
-We emailed this to you. This is a prototype: nobody will call, but the office can see your application. | এটি আপনাকে ইমেইল করেছি। এটি প্রোটোটাইপ: কেউ ফোন করবে না, তবে অফিস আপনার আবেদন দেখতে পায়।
+We emailed this to you. The office will call you if anything changes. | এটি আপনাকে ইমেইল করেছি। কিছু বদলালে অফিস আপনাকে ফোন করবে।
 Interview | সাক্ষাৎকার
 Bring your national ID card and any certificates. We talk about your work and how you would handle a few situations. | জাতীয় পরিচয়পত্র ও সনদপত্রগুলো সাথে আনুন। আমরা আপনার কাজ নিয়ে এবং কয়েকটি পরিস্থিতি কীভাবে সামলাবেন তা নিয়ে কথা বলি।
 Checks | যাচাই

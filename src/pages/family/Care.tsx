@@ -2,11 +2,12 @@ import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { History, ItemRow, ItemStatus, Quote, ReceiptSlip, StateTrack } from "../../components/care";
-import { Button, ButtonLink, cx, Dialog, Empty, Field, inputClass, Note, PageHeader, Panel, PanelHeader, Segmented } from "../../components/ui";
+import { Button, ButtonLink, buttonClass, cx, Dialog, Empty, Field, inputClass, Note, PageHeader, Panel, PanelHeader, Segmented } from "../../components/ui";
 import { ELDERS, PEOPLE, TODAY } from "../../data/seed";
 import type { CareItem, ElderId, ItemKind } from "../../data/types";
 import { dayLong, taka } from "../../lib/format";
 import { useStore } from "../../state/store";
+import { whatsAppHref } from "../../components/Tel";
 
 type Filter = "you" | "moving" | "finished";
 
@@ -91,7 +92,15 @@ function AskForHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="By when?">
           {(id) => (
             <>
-              <input id={id} type="date" className={inputClass} min={TODAY} aria-invalid={dueError ? true : undefined} value={due} onChange={(e) => setDue(e.target.value)} />
+              <input
+                id={id}
+                type="date"
+                className={inputClass}
+                min={TODAY}
+                aria-invalid={dueError ? true : undefined}
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
               {dueError && (
                 <p role="alert" className="mt-1 text-sm font-semibold text-rose">
                   {dueError}
@@ -193,8 +202,7 @@ export function CareDetail() {
   return (
     <>
       <PageHeader title={item.title} back={{ to: "/family/care", label: "All care items" }}>
-        For {elder}. {owner} has it. Due {dayLong(item.due)}.
-        {item.repeats && ` Repeats ${item.repeats.toLowerCase()}.`}
+        For {elder}. {owner} has it. Due {dayLong(item.due)}.{item.repeats && ` Repeats ${item.repeats.toLowerCase()}.`}
       </PageHeader>
 
       {/* Phones read in decision order: what it is, the price, then progress and history. */}
@@ -270,7 +278,9 @@ export function CareDetail() {
               {approval && (
                 <Note className="mt-3">
                   {approval.who === user?.name
-                    ? approval.what.startsWith("Approved") ? "You approved this" : "You declined this"
+                    ? approval.what.startsWith("Approved")
+                      ? "You approved this"
+                      : "You declined this"
                     : `${approval.who} ${approval.what.startsWith("Approved") ? "approved this" : "declined this"}`}
                   . Recorded with name and time, and it can't be edited.
                 </Note>
@@ -280,12 +290,10 @@ export function CareDetail() {
 
           {item.state === "overdue" && (
             <Panel className="order-2 p-4 sm:p-5">
-              <p className="text-sm">
-                {owner} owns this. The latest note is in the history below.
-              </p>
-              <Button variant="secondary" className="mt-3 w-full" onClick={() => toast(`In the live service this opens WhatsApp to ${PEOPLE.manager.name}.`)}>
-                Ask {owner} about it
-              </Button>
+              <p className="text-sm">{owner} owns this. The latest note is in the history below.</p>
+              <a href={whatsAppHref(PEOPLE.manager.phone)} target="_blank" rel="noreferrer" className={buttonClass("secondary", "md", "mt-3 w-full")}>
+                Ask {owner} about it on WhatsApp
+              </a>
             </Panel>
           )}
 
@@ -302,7 +310,9 @@ export function CareDetail() {
       </div>
 
       <Dialog open={confirm === "approve"} onClose={() => setConfirm(null)} title={`Approve ${taka(total)}?`}>
-        <p className="text-sm">{item.title}. {owner} goes ahead once you approve.</p>
+        <p className="text-sm">
+          {item.title}. {owner} goes ahead once you approve.
+        </p>
         <div className="mt-3">
           <Quote item={item} />
         </div>

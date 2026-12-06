@@ -260,7 +260,7 @@ export function Office() {
           ))}
         {tab === "plans" && (
           <>
-            <PanelHeader title="Plan configuration" aside={<span className="text-xs text-mauve">Read only in this prototype</span>} />
+            <PanelHeader title="Plans and prices" />
             <Rows
               head={["Plan", "Monthly", "Visits", "Flexible hours", "Calls"]}
               rows={PLANS.map((p) => [p.name, `US$${p.price}`, String(p.visits), String(p.hours), p.calls])}

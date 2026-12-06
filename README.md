@@ -27,7 +27,7 @@ npm start
 
 Open http://localhost:4173. For development, use `npm run dev` (http://localhost:5173). Run the tests with `npm test`: they use an in-memory Postgres (PGlite) and never touch your database.
 
-The server creates its tables on start (`npm run migrate` does only that). Locally, demo mode is on, and the sample family and accounts are added to an empty database. To test it, see [Testing the prototype](#testing-the-prototype).
+The server creates its tables on start (`npm run migrate` does only that). Locally, demo mode is on, and the sample family and accounts are added to an empty database. To test it, see [Testing](#testing).
 
 ## Deploy it
 
@@ -83,7 +83,7 @@ Use the two documents in `samples/` only. On the free tier Google may keep and r
 
 Demo mode is **on by default locally** and **off in production**: anyone who can open the page can sign in as any sample person, and sign-in links and codes appear on screen. Set `DEMO_MODE=0` to turn it off. Locally the server listens on your own computer only.
 
-## Testing the prototype
+## Testing
 
 ### Quick start
 
@@ -128,7 +128,9 @@ Everyone can change their own name, username and password: *More* → *Your acco
 
 **Parents' screen.** Parents don't use an email or password. On their phone they open `/#/parents` and type their family's 6-digit code once; the phone then stays open on big buttons that call 999, the ambulance, the Shongeachi helpline, their care manager, family and the neighbour. Sample codes: **482 913** (Rahman family) and **715 264** (Chowdhury family). The family sees its code on *More* → *Family profile*, where the owner can make a new one; that signs out every phone using the old code. 999 and the helpline can be called without the code.
 
-On a phone or tablet every phone number in the app is a link that starts the call; on a computer it stays plain text. The sample numbers are made up.
+On a phone or tablet every phone number in the app is a link that starts the call; on a computer it stays plain text. The sample numbers are made up. **Ask … on WhatsApp** on a visit report or an overdue care item opens a WhatsApp chat with the care manager.
+
+**Trying it on a phone.** Run `npm run dev:phone` and open the address it prints under *Network* (for example `http://192.168.0.12:5173`) on a phone on the same Wi-Fi. The server accepts requests from private network addresses (10.x, 172.16–31.x, 192.168.x) as well as localhost and `PUBLIC_URL`; any other address gets "Not allowed."
 
 There are two sample families. The **Rahman family** (Nadia, Tanvir, Shirin and `user@test.com`) and the **Chowdhury family** (Farhan). Rumana is the main care manager of both, Shahana and `companion@test.com` are backups for both. Each family sees only its own records; a care manager switches between their families on the Today screen.
 
@@ -148,7 +150,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 **As the companion (`companion@test.com`)**
 
 - *Today*: the day's visits and how each parent likes to be treated.
-- **Start visit**: answer the checklist, enter the minutes and **Save visit**. It appears under *Sync* as sent. (Tap **Online** at the top to go offline and see it queue.)
+- **Start visit**: answer the checklist, enter the minutes and **Save visit**. It appears under *Sync* as sent. (The badge at the top follows the phone's connection. In demo mode, tap **Online** to go offline by hand and see it queue.)
 - *Care items*: every family you serve, each under its own heading; mark items booked or done. *Expense*: choose the family, then the item, and record a cost.
 - Tap your name at the top for your profile: what the office keeps about you. Change your name or username yourself; for a new phone number, **Ask the office to change it**.
 - The companion cannot see family-only things: for example, http://localhost:4173/api/export answers "not allowed".
@@ -180,7 +182,7 @@ To put the sample data back after trying things, use **Demo** → **Reset demo**
 
 ### Known limitations
 
-- It is a prototype. All people and records are invented, and no calls, messages or payments are made.
+- In demo mode all people and records are invented. The app takes no payments.
 - "User" and "companion" are names used for testing. In the app they are the *owner* (family) and *carer* (care manager) roles. There are seven roles in all.
 - In demo mode the date is fixed at 4 December 2026, so the sample data always looks the same. Otherwise the app uses the real Dhaka date and time.
 - The care manager app is built around one sample care manager. Any carer account, including the test companion, sees Rumana's visits, and some history still names her.

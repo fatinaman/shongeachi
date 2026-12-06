@@ -88,14 +88,15 @@ const empty: ServerState = {
 function loadLocal(): Local {
   try {
     const raw = localStorage.getItem(LOCAL_KEY);
-    if (raw) return { ...freshLocal, ...(JSON.parse(raw) as Partial<Local>) };
+    // Whether the device is online is never remembered: it is read from the browser.
+    if (raw) return { ...freshLocal, ...(JSON.parse(raw) as Partial<Local>), online: navigator.onLine };
   } catch {
     /* Blocked storage: the app works, it just forgets these on refresh. */
   }
-  return freshLocal;
+  return { ...freshLocal, online: navigator.onLine };
 }
 
-const NO_SERVER = "Can't reach the server. Start it with npm start, then reload.";
+const NO_SERVER = "Can't reach Shongeachi. Check your connection and try again.";
 
 /** One call to the API. Throws an Error with a message fit to show. */
 export async function api<T>(path: string, body?: object): Promise<T> {
@@ -175,6 +176,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* see loadLocal() */
     }
   }, [local]);
+
+  // Follows the phone's connection, so records are kept on the phone while there is none.
+  useEffect(() => {
+    const changed = () => setLocal((l) => ({ ...l, online: navigator.onLine }));
+    window.addEventListener("online", changed);
+    window.addEventListener("offline", changed);
+    return () => {
+      window.removeEventListener("online", changed);
+      window.removeEventListener("offline", changed);
+    };
+  }, []);
 
   useEffect(() => {
     if (!message) return;

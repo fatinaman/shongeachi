@@ -120,7 +120,7 @@ export function Apply() {
         <p className="mt-2">
           {`Your reference is ${done.ref}. Your interview is on ${dayLong(done.interview)} at ${time(dhakaStamp(done.interview))}, Dhaka time, at our Dhanmondi office.`}
         </p>
-        <p className="mt-1 text-sm text-mauve">We emailed this to you. This is a prototype: nobody will call, but the office can see your application.</p>
+        <p className="mt-1 text-sm text-mauve">We emailed this to you. The office will call you if anything changes.</p>
         <ol className="mt-6 space-y-4">
           {[
             ["Interview", "Bring your national ID card and any certificates. We talk about your work and how you would handle a few situations."],

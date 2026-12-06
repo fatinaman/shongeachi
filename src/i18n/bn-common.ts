@@ -51,7 +51,7 @@ Accounts and audit log | অ্যাকাউন্ট ও অডিট লগ
 Emergency page | জরুরি পাতা
 A neighbour who scanned the card | কার্ড স্ক্যান করা কোনো প্রতিবেশী
 Demo | ডেমো
-Prototype controls | প্রোটোটাইপ নিয়ন্ত্রণ
+Demo controls | ডেমো নিয়ন্ত্রণ
 For reviewing the design. These are not part of the product. | নকশা পর্যালোচনার জন্য। এগুলো পণ্যের অংশ নয়।
 See it as | যার চোখে দেখবেন
 Amma's morning call today | আম্মার আজকের সকালের কল
@@ -90,7 +90,7 @@ Nothing could be read. Take a closer, brighter photo with the whole page in view
 Sent to {a} to check. Nothing is active yet. | যাচাইয়ের জন্য {a}-এর কাছে পাঠানো হয়েছে। এখনও কিছু চালু হয়নি।
 Prescription photo or PDF | প্রেসক্রিপশনের ছবি বা পিডিএফ
 Take or choose a clear photo of the whole page. Software lists the medicines and instructions for you to look over, then our nurse checks them against the paper. | পুরো পাতার পরিষ্কার ছবি তুলুন বা বেছে নিন। সফটওয়্যার ওষুধ ও নির্দেশনার তালিকা করবে, আপনি দেখে নেবেন, তারপর আমাদের নার্স কাগজের সাথে মিলিয়ে দেখবেন।
-Prototype: use sample documents only. | প্রোটোটাইপ: শুধু নমুনা কাগজ ব্যবহার করুন।
+Before you send it. | পাঠানোর আগে জেনে নিন।
 The file is sent to Google's free Gemini service, which may keep it, use it to improve their products and have people review it. | ফাইলটি গুগলের বিনামূল্যের Gemini সেবায় যায়; তারা এটি রেখে দিতে, পণ্য উন্নয়নে ব্যবহার করতে এবং মানুষ দিয়ে পর্যালোচনা করাতে পারে।
 Choose a photo or PDF | ছবি বা পিডিএফ বেছে নিন
 Reading the prescription | প্রেসক্রিপশন পড়া হচ্ছে
@@ -136,7 +136,7 @@ Please sign in | অনুগ্রহ করে সাইন ইন করু�
 Try again | আবার চেষ্টা করুন
 This screen is for a different account. | এই পর্দা অন্য অ্যাকাউন্টের জন্য।
 This screen holds private information. | এই পর্দায় ব্যক্তিগত তথ্য আছে।
-Prototype shortcut, sample accounts: | প্রোটোটাইপ শর্টকাট, নমুনা অ্যাকাউন্ট:
+Demo mode, sample accounts: | ডেমো মোড, নমুনা অ্যাকাউন্ট:
 Continue as {a}, {b} | {a} হিসেবে ঢুকুন, {b}
 Sign in with a one-time code | এককালীন কোড দিয়ে সাইন ইন
 Waiting for our price | আমাদের দামের অপেক্ষায়
@@ -170,7 +170,7 @@ Paid to vendor | বিক্রেতাকে দেওয়া
 {a}, {b} Dhaka time | {a}, {b} ঢাকা সময়
 Pause voice note | ভয়েস নোট থামান
 Play voice note | ভয়েস নোট শুনুন
-{a}. This prototype has no sound. | {a}। এই প্রোটোটাইপে কোনো শব্দ নেই।
+{a}. A sample note, without sound. | {a}। নমুনা নোট, শব্দ ছাড়া।
 What she says | তিনি যা বলছেন
 Sat | শনি
 Sun | রবি
@@ -219,5 +219,5 @@ Talk to us | আমাদের সাথে কথা বলুন
 Desk: {a} (sample number) | ডেস্ক: {a} (নমুনা নম্বর)
 Replies within 2 hours, 8 am to 10 pm Dhaka time | ঢাকা সময় সকাল ৮টা থেকে রাত ১০টা, ২ ঘণ্টার মধ্যে উত্তর
 Staff | কর্মী
-Design prototype. All people, numbers and records shown are invented. What you type is saved only on this prototype's own server, except prescription and receipt photos, which go to Google to be read. | নকশা প্রোটোটাইপ। দেখানো সব মানুষ, নম্বর ও রেকর্ড কাল্পনিক। আপনার লেখা শুধু এই প্রোটোটাইপের নিজস্ব সার্ভারে থাকে; শুধু প্রেসক্রিপশন ও রসিদের ছবি পড়ার জন্য গুগলে যায়।
+Demo mode. The sample people, numbers and records are invented. Prescription and receipt photos go to Google to be read. | ডেমো মোড। নমুনা মানুষ, নম্বর ও রেকর্ড বানানো। প্রেসক্রিপশন ও রসিদের ছবি পড়ার জন্য Google-এ যায়।
 `;

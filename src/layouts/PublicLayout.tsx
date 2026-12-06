@@ -7,6 +7,7 @@ import { Logo } from "../components/Logo";
 import { ButtonLink } from "../components/ui";
 import { PEOPLE } from "../data/seed";
 import { Tel } from "../components/Tel";
+import { useStore } from "../state/store";
 
 // The router uses the URL hash, so in-page sections are passed as navigation state instead of #anchors.
 const SECTIONS = [
@@ -28,6 +29,7 @@ function SectionLink({ id, label, className, onClick }: { id: string; label: str
 export function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const { demo } = useStore();
 
   return (
     <div className="min-h-dvh">
@@ -111,10 +113,11 @@ export function PublicLayout() {
             </Link>
           </div>
         </div>
-        <p className="border-t border-white/15 px-4 py-3 text-center text-xs text-white/70">
-          Design prototype. All people, numbers and records shown are invented. What you type is saved only on this prototype's own server, except prescription
-          and receipt photos, which go to Google to be read.
-        </p>
+        {demo && (
+          <p className="border-t border-white/15 px-4 py-3 text-center text-xs text-white/70">
+            Demo mode. The sample people, numbers and records are invented. Prescription and receipt photos go to Google to be read.
+          </p>
+        )}
       </footer>
 
       <DemoPanel className="max-sm:hidden" />

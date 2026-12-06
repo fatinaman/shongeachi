@@ -238,7 +238,7 @@ export function VoiceNote({ from, seconds, text, bangla }: { from: string; secon
         </div>
         <span className="tnum text-sm text-mauve">{clock(playing || at ? at : seconds)}</span>
       </div>
-      <p className="mt-2 text-xs text-mauve">{from}. This prototype has no sound.</p>
+      <p className="mt-2 text-xs text-mauve">{from}. A sample note, without sound.</p>
       <details className="mt-2">
         <summary className="min-h-9 text-sm font-semibold text-plum">What she says</summary>
         <p lang="bn" className="mt-1 font-voice text-base leading-relaxed">

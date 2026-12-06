@@ -52,7 +52,7 @@ export function BookingStatus() {
             <p className="mt-2">
               {`Thank you. Your reference is ${booking.ref}. The office is choosing a care manager for ${booking.data.amma.name} and ${booking.data.abba.name}, and will confirm the first visit within a working day.`}
             </p>
-            {demo && <p className="mt-1 text-sm text-mauve">Prototype: sign in as the administrator and open Office, Bookings, to confirm it.</p>}
+            {demo && <p className="mt-1 text-sm text-mauve">Demo mode: sign in as the administrator and open Office, Bookings, to confirm it.</p>}
             <ol className="mt-5 space-y-3">
               {[
                 ["Booking received", "Your details and your parents' needs are with the office."],

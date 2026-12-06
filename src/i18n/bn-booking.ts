@@ -148,7 +148,7 @@ Welcome, {a} | স্বাগতম, {a}
 We can't take your booking | আমরা আপনার বুকিং নিতে পারছি না
 Your account is not part of a family yet. Ask the family's owner to invite you, or book care for your parents. | আপনার অ্যাকাউন্ট এখনো কোনো পরিবারের সাথে যুক্ত নয়। পরিবারের মালিককে আমন্ত্রণ জানাতে বলুন, অথবা বাবা-মায়ের জন্য সেবা বুক করুন।
 Thank you. Your reference is {a}. The office is choosing a care manager for {b} and {c}, and will confirm the first visit within a working day. | ধন্যবাদ। আপনার রেফারেন্স {a}। অফিস {b} আর {c}-এর জন্য একজন কেয়ার ম্যানেজার বেছে নিচ্ছে, আর এক কর্মদিবসের মধ্যে প্রথম ভিজিট নিশ্চিত করবে।
-Prototype: sign in as the administrator and open Office, Bookings, to confirm it. | প্রোটোটাইপ: নিশ্চিত করতে অ্যাডমিনিস্ট্রেটর হিসেবে সাইন ইন করে অফিস, বুকিং খুলুন।
+Demo mode: sign in as the administrator and open Office, Bookings, to confirm it. | ডেমো মোড: নিশ্চিত করতে অ্যাডমিনিস্ট্রেটর হিসেবে সাইন ইন করে অফিস, বুকিং খুলুন।
 Booking received | বুকিং পেয়েছি
 Your details and your parents' needs are with the office. | আপনার তথ্য আর বাবা-মায়ের প্রয়োজন অফিসে পৌঁছেছে।
 We choose your care manager | আমরা আপনার কেয়ার ম্যানেজার বেছে নিই

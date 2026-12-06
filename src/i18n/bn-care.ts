@@ -93,8 +93,7 @@ You declined this | আপনি বাতিল করেছেন
 {a} declined this | {a} বাতিল করেছেন
 Recorded with name and time, and it can't be edited. | নাম ও সময়সহ রেকর্ড হয়েছে, বদলানো যায় না।
 {a} owns this. The latest note is in the history below. | দায়িত্বে {a}। সর্বশেষ নোট নিচের ইতিহাসে।
-Ask {a} about it | এ নিয়ে {a}-কে জিজ্ঞেস করুন
-In the live service this opens WhatsApp to {a}. | আসল সেবায় এটি হোয়াটসঅ্যাপে {a}-কে খুলবে।
+Ask {a} about it on WhatsApp | এ নিয়ে হোয়াটসঅ্যাপে {a}-কে জিজ্ঞেস করুন
 History | ইতিহাস
 See all spending | সব খরচ দেখুন
 {a} goes ahead once you approve. | আপনি অনুমোদন দিলেই {a} এগোবেন।
@@ -186,7 +185,7 @@ dose not read | ডোজ পড়া যায়নি
 To do: {a} | করণীয়: {a}
 Read by software from the prescription{a}. It is not on the medicine list or the emergency card until {b}, our nurse, checks it against the paper. | প্রেসক্রিপশন{a} থেকে সফটওয়্যারে পড়া। আমাদের নার্স {b} কাগজের সাথে না মেলানো পর্যন্ত এটি ওষুধের তালিকা বা জরুরি কার্ডে উঠবে না।
 Read by software from the prescription of {a}. It is not on the medicine list or the emergency card until {b}, our nurse, checks it against the paper. | {a}-এর প্রেসক্রিপশন থেকে সফটওয়্যারে পড়া। আমাদের নার্স {b} কাগজের সাথে না মেলানো পর্যন্ত এটি ওষুধের তালিকা বা জরুরি কার্ডে উঠবে না।
-Prototype: open the nurse's check | প্রোটোটাইপ: নার্সের যাচাই খুলুন
+Demo mode: open the nurse's check | ডেমো মোড: নার্সের যাচাই খুলুন
 {a} confirmed | {a}টি নিশ্চিত
 {a}. Confirmed by {b}. | {a}। নিশ্চিত করেছেন {b}।
 Confirmed by {a} | নিশ্চিত করেছেন {a}

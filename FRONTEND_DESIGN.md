@@ -1,6 +1,6 @@
-# Shongeachi prototype: how the frontend is made
+# Shongeachi: how the frontend is made
 
-This describes the code in [``](). It is a prototype with a working backend, in English and Bangla, and every person, number and record in it is invented. What you do is saved in a database on your own computer. The one thing sent elsewhere is a photo you give to the prescription or receipt reader, which goes to Google's Gemini service (section 10).
+This describes the code in this repository: the web app and its backend, in English and Bangla. In demo mode every person, number and record is invented. What you do is saved in a database on your own computer. The one thing sent elsewhere is a photo you give to the prescription or receipt reader, which goes to Google's Gemini service (section 10).
 
 ## 1. Open it
 
@@ -212,7 +212,7 @@ ShongeAchi/
       MarbleBackground.tsx  moving cream marble
       PrescriptionReader.tsx  upload and review
       DraftCheck.tsx    the nurse's check
-      DemoPanel.tsx     prototype controls only
+      DemoPanel.tsx     demo-mode controls only
     layouts/            FamilyLayout, PublicLayout, StaffShell
     pages/
       public/           Landing, Join, SignIn, EmergencyPage
@@ -223,7 +223,7 @@ ShongeAchi/
     data/               types, shared rules, sample data (seed), plans and prices
     i18n/               Bangla: the JSX runtime, the translator and the dictionaries
     lib/                format (times, dates, money), readDocument
-  dist/index.html       the built prototype
+  dist/index.html       the built app
 ```
 
 ## 6. How Tailwind is used
@@ -306,7 +306,7 @@ ShongeAchi/
 | [`server/index.ts`](server/index.ts) | `npm start`. [`plugin.ts`](server/plugin.ts) mounts the same API inside Vite |
 | [`state/store.tsx`](src/state/store.tsx) | Asks the server for every change, and looks again every 15 seconds |
 
-The browser keeps only your city, your language, and the care manager's offline switch and queue.
+The browser keeps only your city, your language and the care manager's offline queue. Whether the phone is online is read from the browser (`navigator.onLine` and its `online`/`offline` events); in demo mode the care manager can also switch it by hand.
 
 **Roles:** owner, member, viewer, care manager, desk, care lead, administrator. The server checks the role on every request.
 
@@ -521,7 +521,7 @@ IDs are from `shongeachi-srs.md`. "Shown" means you can see and click it with sa
 
 **Now built:** FR-03 elder registration and the owner's account (office, Add a family, or booking), FR-08 access limited to assigned families.
 
-**Not in the prototype:** inviting members by email (FR-02 records the invitation only), FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-36 drills, FR-43 split invoices, a second channel for failed notifications (FR-64), and a scheduling screen for visits after the first (FR-50: the office sets the first visit when it confirms a booking).
+**Not built yet:** inviting members by email (FR-02 records the invitation only), FR-17 generating recurring items, FR-20 and FR-21 real call handling, FR-27 keypad check-in, FR-36 drills, FR-43 split invoices, a second channel for failed notifications (FR-64), and a scheduling screen for visits after the first (FR-50: the office sets the first visit when it confirms a booking).
 
 ### How the parts connect (Fixes.md, section 10)
 
