@@ -270,8 +270,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const account = useCallback<Store["account"]>((path, body) => attempt(path, body), [attempt]);
 
   const signOut = useCallback(async () => {
-    await attempt("/auth/logout", {});
-  }, [attempt]);
+    // A sign-out link also changes the page, which asks for /state at the same moment. If that answer
+    // comes back after the sign-out it still says "signed in". So once signed out, every answer to a
+    // request sent before is ignored, and the signed-out answer is the one kept.
+    try {
+      const answer = await api<Answer>("/auth/logout", {});
+      asked.current += 1;
+      take(answer);
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  }, [take]);
 
   const setCheck = useCallback<Store["setCheck"]>(
     async (check) => {
