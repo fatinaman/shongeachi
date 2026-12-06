@@ -199,4 +199,7 @@ export const MIGRATIONS: string[][] = [
     )`,
     `CREATE INDEX parent_sessions_family ON parent_sessions (family_id)`,
   ],
+
+  // 11: sign-in through Supabase Auth. Each account is linked to its Supabase user when first needed.
+  [`ALTER TABLE users ADD COLUMN auth_id TEXT UNIQUE`],
 ];

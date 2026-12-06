@@ -1,6 +1,6 @@
 /*
   Sign in: a password, or a one-time link sent by email (no password needed).
-  Owners and staff confirm a password sign-in with a 6-digit code sent to their email (FR-09).
+  Owners and staff confirm a password sign-in with a code sent to their email (FR-09).
   The server decides what the account may see.
 */
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -64,7 +64,7 @@ export function SignIn() {
 
   const withCode = (e: FormEvent) => {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) return setError("The code has 6 digits.");
+    if (!/^\d{6,10}$/.test(code)) return setError("Type the code from the email: only its numbers.");
     void run(async () => {
       const answer = await signInWith("/auth/verify", { contact: contact.trim(), code });
       if (answer.user) navigate(homeFor(answer.user.role));
@@ -171,7 +171,7 @@ export function SignIn() {
                 </strong>
               </p>
             )}
-            <Field label="6-digit code" hint="It lasts 10 minutes.">
+            <Field label="Code from the email" hint="Use it within 10 minutes.">
               {(id, hint) => (
                 <input
                   id={id}
@@ -179,7 +179,7 @@ export function SignIn() {
                   autoFocus
                   inputMode="numeric"
                   autoComplete="one-time-code"
-                  maxLength={6}
+                  maxLength={10}
                   className={`${inputClass} tnum tracking-[0.35em]`}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -234,6 +234,23 @@ export function SignIn() {
 }
 
 /** The page a sign-in link opens. The code after /link/ is sent once, then the person is signed in. */
+/** Where an access token from Supabase waits, between arriving in the address and being sent. */
+export const SUPABASE_TOKEN = "shongeachi-supabase-token";
+
+/**
+ * A sign-in link that went through Supabase's own page comes back as "#access_token=…&type=magiclink",
+ * which is not a page. The token is put aside and the address becomes the sign-in link page, so the
+ * token never stays in the address bar or the history. Called once, before the router starts.
+ */
+export function takeSupabaseRedirect() {
+  const hash = window.location.hash;
+  if (!/^#(access_token|error)=/.test(hash)) return;
+  const params = new URLSearchParams(hash.slice(1));
+  const token = params.get("access_token");
+  if (token) sessionStorage.setItem(SUPABASE_TOKEN, token);
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#/signin/link/${token ? "supabase" : "expired"}`);
+}
+
 export function SignInLink() {
   const { token = "" } = useParams();
   const { signInWith, user, state } = useStore();
@@ -244,7 +261,10 @@ export function SignInLink() {
   useEffect(() => {
     if (sent.current) return;
     sent.current = true;
-    signInWith("/auth/link/verify", { token })
+    // A link that came back through Supabase's own page: its access token was put aside on arrival (main.tsx).
+    const fromSupabase = token === "supabase" ? sessionStorage.getItem(SUPABASE_TOKEN) : null;
+    sessionStorage.removeItem(SUPABASE_TOKEN);
+    (fromSupabase ? signInWith("/auth/supabase", { accessToken: fromSupabase }) : signInWith("/auth/link/verify", { token }))
       .then(() => setDone(true))
       .catch((failure: Error) => setError(failure.message));
   }, [signInWith, token]);

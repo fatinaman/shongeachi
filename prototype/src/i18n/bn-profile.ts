@@ -160,4 +160,8 @@ Partner ambulance service (sample) | সহযোগী অ্যাম্বু
 Message {a} on WhatsApp | হোয়াটসঅ্যাপে {a}-কে লিখুন
 Desk: | ডেস্ক:
 (sample number) | (নমুনা নম্বর)
+Code from the email | ইমেইলে আসা কোড
+Use it within 10 minutes. | ১০ মিনিটের মধ্যে ব্যবহার করুন।
+Type the code from the email: only its numbers. | ইমেইলে আসা কোডটি লিখুন: শুধু সংখ্যাগুলো।
+We couldn't send the email just now. Wait a few minutes and try again. | এখন ইমেইল পাঠানো গেল না। কয়েক মিনিট পরে আবার চেষ্টা করুন।
 `;

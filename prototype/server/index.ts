@@ -29,7 +29,15 @@ if (!existsSync(page)) {
 }
 
 const store = await Store.open(postgres(config.databaseUrl), { secret: config.secret, sample: config.demo });
-const api = createApi({ store, reader: config.reader, demo: config.demo, publicUrl: config.publicUrl, trustProxy: config.trustProxy, mail: config.mail });
+const api = createApi({
+  store,
+  reader: config.reader,
+  demo: config.demo,
+  publicUrl: config.publicUrl,
+  trustProxy: config.trustProxy,
+  mail: config.mail,
+  supabase: config.supabase,
+});
 
 const headers: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",

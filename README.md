@@ -107,7 +107,14 @@ There are two ways to sign in, both on http://localhost:4173/#/signin:
 - **Password.** Type the email (or username) and password. Family owners and staff then type a 6-digit code that is emailed to them (the second step the SRS asks for, FR-09). Family members and viewers go straight in.
 - **Email me a link.** Type the email (or username) and a one-time sign-in link is emailed. It works once, for 15 minutes. Use it also when you forget your password: once in, choose a new one under *Your account*.
 
-Until `BREVO_API_KEY` and `MAIL_FROM` are set in `prototype/.env.local`, no email is sent: in demo mode the code and the link appear on the sign-in screen, and they are also printed in the terminal running the server.
+**Supabase Auth.** With `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` set in `prototype/.env.local`, Supabase checks the passwords and makes and emails the codes and links (its code may be 6 to 10 digits; this project sends 8). Roles and families stay in the app's own tables. For the sample and test accounts, in demo mode, the code and link are shown on the sign-in screen instead of emailed; any other account gets a real email from Supabase. Existing passwords move to Supabase the first time each person signs in. In the Supabase dashboard:
+
+- *Authentication → Emails → SMTP Settings*: set your own sender (Brevo works). Supabase's built-in sender only sends a few emails an hour and only to your team's addresses.
+- *Authentication → Emails → Templates → Magic Link*: include the code and our link, for example `Your Shongeachi code: {{ .Token }}` and `{{ .SiteURL }}/#/signin/link/{{ .TokenHash }}`.
+- *Authentication → URL Configuration*: set *Site URL* to where the app runs (http://localhost:5173 locally), and add it under *Redirect URLs*.
+- *Authentication → Sign In / Providers*: turn off *Allow new users to sign up*. Accounts are made by the app, never by visitors.
+
+Without the Supabase settings the app keeps its own passwords, codes and links. Then, until `BREVO_API_KEY` and `MAIL_FROM` are set, no email is sent: in demo mode the code and the link appear on the sign-in screen, and they are also printed in the terminal running the server.
 
 Every sample and test account has the password **`Shongeachi@2026`**.
 

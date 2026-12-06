@@ -6,7 +6,8 @@
   POST /api/actions/<name>            make a change (see actions.ts); ?family=<id> for another of your families
   POST /api/auth/password            sign in with email or username and password; owners and
                                       staff then get a 6-digit code by email (FR-09)
-  POST /api/auth/verify               the 6-digit code
+  POST /api/auth/verify               the code from the email (6 digits; with Supabase Auth, as many as it sends)
+  POST /api/auth/supabase             a link that came back through Supabase's own page, with its access token
   POST /api/auth/link, link/verify    passwordless: a one-time sign-in link by email
   POST /api/account/password, update  your own password, name and username
   POST /api/location, location/stop   a companion on duty shares where they are, or stops
@@ -44,6 +45,7 @@ import { markOverdue } from "./overdue.ts";
 import { addBooking, BOOKING_ACTIONS, readBooking } from "./booking.ts";
 import { checkPassword, hashPassword, weakPassword } from "./passwords.ts";
 import { medicinesFor, stateFor } from "./state.ts";
+import { supabaseAuth, type AuthService, type SupabaseConfig } from "./supabaseAuth.ts";
 import { checkWrongCodes, noteWrongCode, PARENT_COOKIE, PARENT_IDLE, parentFamily, parentScreen, parentSignIn, parentSignOut, readCode } from "./parents.ts";
 
 export interface ApiOptions {
@@ -55,7 +57,14 @@ export interface ApiOptions {
   publicUrl?: string | null;
   trustProxy?: boolean;
   mail?: MailConfig;
+  /** Sign-in through Supabase Auth. Without it, passwords, codes and links are kept here. */
+  supabase?: SupabaseConfig | null;
+  /** Instead of `supabase`: a stand-in, for the tests. */
+  auth?: AuthService | null;
 }
+
+/** In users.password_hash: the password is kept by Supabase Auth. */
+const IN_SUPABASE = "supabase";
 
 const COOKIE = "sh_session";
 /** Changes to the service as a whole, made from the office. */
@@ -72,7 +81,8 @@ const CLOCK: Record<CheckState, string> = { received: "09:14", waiting: "08:20",
 /** Dhaka time, "2026-12-04T09:14". Bangladesh is UTC+6 all year. */
 export const dhakaNow = () => new Date(Date.now() + 6 * 60 * MINUTE).toISOString().slice(0, 16);
 
-export function createApi({ store, reader, demo, publicUrl = null, trustProxy = false, mail = { brevoKey: "", from: "" } }: ApiOptions) {
+export function createApi({ store, reader, demo, publicUrl = null, trustProxy = false, mail = { brevoKey: "", from: "" }, supabase, auth: given }: ApiOptions) {
+  const auth = given ?? (supabase?.url && supabase.anonKey && supabase.serviceKey ? supabaseAuth(supabase) : null);
   const secure = publicUrl?.startsWith("https://") ? "; Secure" : "";
   const parentCookie = (token: string, maxAge: number) => `${PARENT_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/${secure}; Max-Age=${maxAge}`;
   /** The parents' screen for this phone, or signedIn: false. */
@@ -109,6 +119,39 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       Date.now() + 10 * MINUTE,
     );
     return code;
+  }
+
+  /** The account's Supabase user, linked the first time it is needed. */
+  async function authIdOf(account: { id: string; contact: string }) {
+    const row = await store.one<{ auth_id: string | null }>("SELECT auth_id FROM users WHERE id = ?", account.id);
+    if (row?.auth_id) return row.auth_id;
+    const id = await auth!.userFor(account.contact);
+    await store.run("UPDATE users SET auth_id = ? WHERE id = ?", id, account.id);
+    return id;
+  }
+
+  /** Sample and test accounts in demo mode: their codes and links are shown on screen, never emailed. */
+  const sampleAccount = (id: string) => demo && USERS.some((u) => u.id === id);
+
+  /** Whether the password is right. With Supabase, a password set before the move is checked here once, then kept there. */
+  async function passwordRight(account: { id: string; contact: string; password_hash: string | null } | null | undefined, password: string) {
+    if (!auth || !account) return checkPassword(password, account?.password_hash);
+    await authIdOf(account);
+    if (await auth.passwordOk(account.contact, password)) return true;
+    if (!(await checkPassword(password, account.password_hash))) return false;
+    await auth.setPassword(await authIdOf(account), password);
+    await store.run("UPDATE users SET password_hash = ? WHERE id = ?", IN_SUPABASE, account.id);
+    return true;
+  }
+
+  /** Supabase emails the code and link. Its own email service sends only a few an hour, so a refusal is said plainly. */
+  async function emailSignIn(contact: string) {
+    try {
+      await auth!.send(contact);
+    } catch (error) {
+      console.error("[sign-in]", (error as Error).message);
+      throw new Failure(503, "We couldn't send the email just now. Wait a few minutes and try again.");
+    }
   }
 
   /** The address the person is using, for links in emails. checkSource has already checked the host. */
@@ -287,10 +330,22 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       limit(`password:${contact}`, 5);
       const account = await accountOf(contact);
       // Checked even when there is no account, so the answer takes as long either way.
-      const right = await checkPassword(password, account?.password_hash);
+      const right = await passwordRight(account, password);
       if (!account || !right) throw new Failure(401, "That email, username or password is not right.");
       if (!SECOND_STEP.includes(account.role)) return signIn(req, res, account.id);
       // FR-09: owners and staff also type a code sent to their email.
+      if (auth) {
+        // Supabase makes and checks the code; this row only says the password step was passed, for 10 minutes.
+        await store.run(
+          "INSERT INTO login_codes (user_id, code_hash, expires_at, attempts) VALUES (?,?,?,0) ON CONFLICT (user_id) DO UPDATE SET code_hash = excluded.code_hash, expires_at = excluded.expires_at, attempts = 0",
+          account.id,
+          IN_SUPABASE,
+          Date.now() + 10 * MINUTE,
+        );
+        if (sampleAccount(account.id)) return send(res, 200, { second: true, demoCode: (await auth.make(account.contact)).code });
+        await emailSignIn(account.contact);
+        return send(res, 200, { second: true });
+      }
       const code = await makeCode(account.id);
       if (canMail(mail)) void sendSignInCode(mail, account.contact, code);
       else console.log(`[sign-in] code for ${account.contact}: ${code}`);
@@ -300,8 +355,22 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     if (path === "/auth/verify") {
       limit(`verify:${from}`, 20);
       const contact = text(input.contact, 120).toLowerCase();
-      const code = text(input.code, 6);
+      const code = text(input.code, 10);
       const wrong = new Failure(401, "That code is not right, or it has expired.");
+      if (auth) {
+        const row = await store.one<{ user_id: string; contact: string; code_hash: string; expires_at: number; attempts: number }>(
+          "SELECT c.user_id, u.contact, c.code_hash, c.expires_at, c.attempts FROM login_codes c JOIN users u ON u.id = c.user_id WHERE (u.contact = ? OR lower(u.username) = ?) AND NOT u.disabled",
+          contact,
+          contact,
+        );
+        if (!row || row.code_hash !== IN_SUPABASE || row.expires_at < Date.now() || row.attempts >= 5) throw wrong;
+        if ((await auth.checkCode(row.contact, code)) !== row.contact.toLowerCase()) {
+          await store.run("UPDATE login_codes SET attempts = attempts + 1 WHERE user_id = ?", row.user_id);
+          throw wrong;
+        }
+        await store.run("DELETE FROM login_codes WHERE user_id = ?", row.user_id);
+        return signIn(req, res, row.user_id);
+      }
       const userId = await store.transaction(async () => {
         const row = await store.one<{ user_id: string; code_hash: string; expires_at: number; attempts: number }>(
           "SELECT c.* FROM login_codes c JOIN users u ON u.id = c.user_id WHERE (u.contact = ? OR lower(u.username) = ?) AND NOT u.disabled FOR UPDATE OF c",
@@ -327,7 +396,11 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       limit(`link:${contact}`, 3);
       const account = await accountOf(contact);
       let demoLink: string | undefined;
-      if (account) {
+      if (account && auth) {
+        await authIdOf(account);
+        if (sampleAccount(account.id)) demoLink = `${siteOf(req)}/#/signin/link/${(await auth.make(account.contact)).tokenHash}`;
+        else await emailSignIn(account.contact);
+      } else if (account) {
         const token = randomBytes(32).toString("base64url");
         await store.run("INSERT INTO login_links (token_hash, user_id, expires_at) VALUES (?,?,?)", sha(token), account.id, Date.now() + 15 * MINUTE);
         const link = `${siteOf(req)}/#/signin/link/${token}`;
@@ -342,6 +415,12 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     if (path === "/auth/link/verify") {
       limit(`link-verify:${from}`, 20);
       const token = text(input.token, 64);
+      if (auth) {
+        const email = await auth.checkLink(token);
+        const account = email ? await accountOf(email) : null;
+        if (!account) throw new Failure(401, "That sign-in link has been used or has expired. Ask for a new one.");
+        return signIn(req, res, account.id, true);
+      }
       const userId = await store.transaction(async () => {
         const row = await store.one<{ user_id: string; expires_at: number }>(
           "SELECT l.user_id, l.expires_at FROM login_links l JOIN users u ON u.id = l.user_id WHERE l.token_hash = ? AND NOT u.disabled FOR UPDATE OF l",
@@ -355,6 +434,16 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       return signIn(req, res, userId, true);
     }
 
+    // A link that went through Supabase's own page comes back with an access token.
+    if (path === "/auth/supabase") {
+      limit(`link-verify:${from}`, 20);
+      if (!auth) throw new Failure(404, "Not found.");
+      const email = await auth.checkAccessToken(text(input.accessToken, 4000, "No sign-in token."));
+      const account = email ? await accountOf(email) : null;
+      if (!account) throw new Failure(401, "That sign-in link has been used or has expired. Ask for a new one.");
+      return signIn(req, res, account.id, true);
+    }
+
     if (path === "/account/password") {
       const who = need();
       limit(`account:${who.id}`, 10);
@@ -364,10 +453,12 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
       if (weak) throw new Failure(400, weak);
       // Signed in by a link in the last 15 minutes ("forgot my password"), or no password yet: the old one is not asked for.
       const resetting = (session?.resetUntil ?? 0) > Date.now() || !account.password_hash;
-      if (!resetting && !(await checkPassword(typeof input.current === "string" ? input.current : "", account.password_hash)))
+      if (!resetting && !(await passwordRight({ id: who.id, ...account }, typeof input.current === "string" ? input.current : "")))
         throw new Failure(401, "Your current password is not right.");
+      if (auth) await auth.setPassword(await authIdOf({ id: who.id, contact: account.contact }), next);
+      const hash = auth ? IN_SUPABASE : await hashPassword(next);
       await store.transaction(async () => {
-        await store.run("UPDATE users SET password_hash = ? WHERE id = ?", await hashPassword(next), who.id);
+        await store.run("UPDATE users SET password_hash = ? WHERE id = ?", hash, who.id);
         // Every other session of this account is signed out.
         await store.run("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", who.id, sha(cookie(req, COOKIE)!));
         await store.run("UPDATE sessions SET reset_until = NULL WHERE token_hash = ?", sha(cookie(req, COOKIE)!));
@@ -468,7 +559,7 @@ Your reference: ${ref}. To change the time, reply to this email or call the desk
       const password = typeof input.password === "string" ? input.password : "";
       const weak = weakPassword(password, data.owner.email);
       if (weak) throw new Failure(400, weak);
-      const hash = await hashPassword(password);
+      const hash = auth ? IN_SUPABASE : await hashPassword(password);
       const { userId, ref } = await store.transaction(async () => {
         if (await store.one("SELECT 1 FROM users WHERE contact = ?", data.owner.email))
           throw new Failure(409, "This email already has an account. Sign in first, or use another email.");
@@ -484,6 +575,14 @@ Your reference: ${ref}. To change the time, reply to this email or call the desk
         );
         return { userId: id, ref: await addBooking(store, now, id, data) };
       });
+      if (auth)
+        try {
+          await auth.setPassword(await authIdOf({ id: userId, contact: data.owner.email }), password);
+        } catch (error) {
+          // The booking stands. Without a password they sign in with "Email me a link" and choose one.
+          console.error("[book]", (error as Error).message);
+          await store.run("UPDATE users SET password_hash = NULL WHERE id = ?", userId);
+        }
       void sendMail(
         mail,
         data.owner.email,

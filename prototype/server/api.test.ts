@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import type { ParentScreen, ServerState } from "../src/data/types.ts";
 import { createApi } from "./api.ts";
+import type { AuthService } from "./supabaseAuth.ts";
 import { postgres, SAMPLE_PASSWORD, Store, type Driver } from "./db.ts";
 import { MIGRATIONS } from "./migrations.ts";
 import { markOverdue } from "./overdue.ts";
@@ -871,4 +872,114 @@ test("a neighbour is in the morning-call plan only once they agreed, and a new n
   assert.equal((await neighbour()).agreed, "");
   await act("nadia", "profile.update", { neighbour: { name: "Rafiq Ahmed", phone: "01711-000111", where: "Flat 2A", agreed: true } });
   assert.equal((await neighbour()).agreed, "2026-12-04");
+});
+
+/* ---------- Sign-in through Supabase Auth (a stand-in for Supabase) ---------- */
+
+function standInSupabase() {
+  const users = new Map<string, { id: string; password?: string }>();
+  const codes = new Map<string, string>();
+  const links = new Map<string, string>();
+  const sent: string[] = [];
+  const service: AuthService = {
+    async userFor(email) {
+      if (!users.has(email)) users.set(email, { id: `auth-${users.size + 1}` });
+      return users.get(email)!.id;
+    },
+    async passwordOk(email, password) {
+      return users.get(email)?.password === password;
+    },
+    async setPassword(id, password) {
+      for (const u of users.values()) if (u.id === id) u.password = password;
+    },
+    async send(email) {
+      sent.push(email);
+    },
+    async make(email) {
+      const code = String(10_000_000 + codes.size + links.size);
+      codes.set(email, code);
+      links.set(`hash-${code}`, email);
+      return { code, tokenHash: `hash-${code}` };
+    },
+    async checkCode(email, code) {
+      if (codes.get(email) !== code) return null;
+      codes.delete(email);
+      return email;
+    },
+    async checkLink(tokenHash) {
+      const email = links.get(tokenHash) ?? null;
+      links.delete(tokenHash);
+      return email;
+    },
+    async checkAccessToken(token) {
+      return token === "token-from-supabase" ? "tanvir@example.com" : null;
+    },
+  };
+  return { service, users, sent };
+}
+
+test("with Supabase Auth: passwords move over on first use, and codes and links come from Supabase", async () => {
+  const supa = standInSupabase();
+  const api = createApi({ store, reader: { key: "", model: "" }, demo: true, auth: supa.service });
+  const server2 = createServer((req, res) => api(req, res, () => res.writeHead(404).end()));
+  await new Promise<void>((done) => server2.listen(0, "127.0.0.1", done));
+  const url = `http://127.0.0.1:${(server2.address() as AddressInfo).port}/api`;
+  const post = async (path: string, body: object, jar = "") => {
+    const res = await fetch(`${url}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(jar ? { Cookie: jar } : {}) },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json()) as { user?: { name: string }; second?: boolean; demoCode?: string; demoLink?: string; error?: string };
+    return { status: res.status, data, jar: res.headers.get("set-cookie")?.split(";")[0] ?? jar };
+  };
+  const before = await store.all<{ id: string; password_hash: string | null }>(`SELECT id, password_hash FROM users WHERE id IN ('nadia', 'tanvir')`);
+  try {
+    // The first sign-in checks the old password here and gives it to Supabase.
+    assert.equal((await post("/auth/password", { contact: "nadia@example.com", password: "wrong-password" })).status, 401);
+    const first = await post("/auth/password", { contact: "nadia@example.com", password: SAMPLE_PASSWORD });
+    assert.equal(first.data.second, true);
+    assert.equal(supa.users.get("nadia@example.com")?.password, SAMPLE_PASSWORD);
+    assert.equal((await store.one<{ password_hash: string }>("SELECT password_hash FROM users WHERE id = 'nadia'"))!.password_hash, "supabase");
+    // A sample account's code is shown, not emailed. The code comes from Supabase and works once.
+    assert.match(first.data.demoCode ?? "", /^\d{8}$/);
+    assert.equal(supa.sent.length, 0);
+    assert.equal((await post("/auth/verify", { contact: "nadia@example.com", code: "99999999" })).status, 401);
+    const ok = await post("/auth/verify", { contact: "nadia@example.com", code: first.data.demoCode! });
+    assert.equal(ok.data.user?.name, "Nadia Rahman");
+    assert.equal((await post("/auth/verify", { contact: "nadia@example.com", code: first.data.demoCode! })).status, 401);
+    // Without the password step there is nothing to verify, even with a code Supabase made.
+    const stray = await supa.service.make("nadia@example.com");
+    assert.equal((await post("/auth/verify", { contact: "nadia@example.com", code: stray.code })).status, 401);
+
+    // Now Supabase alone knows the password; changing it changes it there.
+    const again = await post("/auth/password", { contact: "nadia", password: SAMPLE_PASSWORD });
+    const signed = await post("/auth/verify", { contact: "nadia", code: again.data.demoCode! });
+    assert.equal((await post("/account/password", { current: SAMPLE_PASSWORD, next: "A-new-password-2026" }, signed.jar)).status, 200);
+    assert.equal(supa.users.get("nadia@example.com")?.password, "A-new-password-2026");
+    assert.equal((await post("/auth/password", { contact: "nadia", password: SAMPLE_PASSWORD })).status, 401);
+
+    // A link: a sample account's is shown, and it works once.
+    const asked = await post("/auth/link", { contact: "tanvir" });
+    const token = asked.data.demoLink!.split("/").at(-1)!;
+    assert.equal((await post("/auth/link/verify", { token })).data.user?.name, "Tanvir Rahman");
+    assert.equal((await post("/auth/link/verify", { token })).status, 401);
+    // A link that came back through Supabase's own page.
+    assert.equal((await post("/auth/supabase", { accessToken: "token-from-supabase" })).data.user?.name, "Tanvir Rahman");
+    assert.equal((await post("/auth/supabase", { accessToken: "made-up" })).status, 401);
+
+    // A real account (not a sample one) is emailed by Supabase, and nothing is shown on screen.
+    await store.run("INSERT INTO users (id, name, contact, role, title) VALUES ('u-real', 'Real Person', 'real@family.test', 'member', 'Son')");
+    const real = await post("/auth/link", { contact: "real@family.test" });
+    assert.equal(real.data.demoLink, undefined);
+    assert.deepEqual(supa.sent, ["real@family.test"]);
+    // Nobody: the same answer, and nothing sent.
+    assert.equal((await post("/auth/link", { contact: "nobody-here@example.com" })).status, 200);
+    assert.deepEqual(supa.sent, ["real@family.test"]);
+  } finally {
+    await store.run("DELETE FROM users WHERE id = 'u-real'");
+    for (const b of before) await store.run("UPDATE users SET password_hash = ?, auth_id = NULL WHERE id = ?", b.password_hash, b.id);
+    await store.run("DELETE FROM login_codes");
+    server2.close();
+  }
 });

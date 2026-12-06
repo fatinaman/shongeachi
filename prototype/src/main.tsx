@@ -7,6 +7,10 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { takeSupabaseRedirect } from "./pages/public/SignIn";
+
+// Before the router reads the address: a Supabase sign-in link may have come back with a token in it.
+takeSupabaseRedirect();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
