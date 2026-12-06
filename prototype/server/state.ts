@@ -3,7 +3,7 @@
   may not see (SRS appendix A). Withheld sections are sent empty, never sent and hidden.
 */
 import type { Role } from "../src/data/rules.ts";
-import type { CareItem, Draft, ElderId, LedgerLine, Medicine, ServerState } from "../src/data/types.ts";
+import type { CareItem, Draft, ElderId, FamilyWork, LedgerLine, Medicine, ServerState } from "../src/data/types.ts";
 import { DEFAULT_SETTINGS, type Store } from "./db.ts";
 import { listBookings } from "./booking.ts";
 import { allMedia, familyMedia } from "./media.ts";
@@ -111,6 +111,24 @@ const perElder = async <T>(make: (elder: ElderId) => Promise<T>) => {
   return { amma, abba };
 };
 
+/** A companion: the open care items of every family they serve, with each family's limits, so they can work them all from one list. */
+export async function companionWork(store: Store, user: { id: string; role: Role }): Promise<FamilyWork[]> {
+  const families = await store.familiesFor(user);
+  return Promise.all(
+    families.map(async (f) => {
+      const [profile, settings, items] = await Promise.all([store.profile(f.id), store.settings(f.id), listItems(store, f.id)]);
+      return {
+        familyId: f.id,
+        family: f.name,
+        area: f.area,
+        elders: { amma: profile.elders.amma.name, abba: profile.elders.abba.name },
+        limits: settings.limits,
+        items: items.filter((i) => !["verified", "refused", "cancelled"].includes(i.state)),
+      };
+    }),
+  );
+}
+
 const SEES = {
   items: ["owner", "member", "viewer", "carer", "desk", "lead"],
   money: ["owner", "member", "carer", "desk", "admin"],
@@ -169,6 +187,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     requests,
     reports,
     toCheck,
+    work,
   ] = await Promise.all([
     can("items") ? listItems(store, f) : none([]),
     can("money") ? listLedger(store, f) : none([]),
@@ -249,6 +268,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     office ? listRequests(store) : user && role === "carer" ? listRequests(store, user.id) : none([]),
     can("family") ? visitReports(store, f) : none([]),
     role === "lead" ? reportsToCheck(store) : none([]),
+    user && role === "carer" ? companionWork(store, user) : none([]),
   ]);
 
   return {
@@ -262,6 +282,7 @@ export async function stateFor(store: Store, user: { id: string; role: Role } | 
     requests,
     reports,
     reportsToCheck: toCheck,
+    work,
     applications,
     bookings,
     media,

@@ -13,7 +13,7 @@ import { URGENT_ADVANCE_LIMIT } from "../../data/plans";
 import { ELDERS, FAMILY, PEOPLE, TODAY } from "../../data/seed";
 import { prepareFile, readReceipt, type ScannedReceipt } from "../../lib/readDocument";
 import { asUpload, clock, MAX_SECONDS, useRecorder } from "../../lib/recorder";
-import type { CareItem } from "../../data/types";
+import type { CareItem, FamilyWork } from "../../data/types";
 import { atDhaka, dayLong, dayMonth, taka, time } from "../../lib/format";
 import { useStore } from "../../state/store";
 import { LangToggle, useLang } from "../../i18n/LangToggle";
@@ -461,9 +461,11 @@ export function CareVisit() {
   );
 }
 
-function ItemWork({ item }: { item: CareItem }) {
+/** What the companion does next with one item. `family` is the item's family, which need not be the one open. */
+function ItemWork({ item, family }: { item: CareItem; family: string }) {
   const { t } = useCare();
-  const { act, toast } = useStore();
+  const { act: actOpen, toast } = useStore();
+  const act = (name: string, input: object) => actOpen(name, input, family);
   const [vendor, setVendor] = useState("");
   const [fee, setFee] = useState("0");
   const [proof, setProof] = useState("");
@@ -549,31 +551,88 @@ function ItemWork({ item }: { item: CareItem }) {
   return null;
 }
 
-export function CareItems() {
+const OPEN = (i: CareItem) => !["verified", "refused", "cancelled"].includes(i.state);
+
+/**
+ * Every family the companion serves, with its open care items: the server sends them for a
+ * companion. Anyone else sees the open family alone.
+ */
+function useWork(): FamilyWork[] {
+  const { state } = useStore();
+  if (state.work.length) return state.work;
+  const open = state.families.find((f) => f.id === state.familyId);
+  if (!open) return [];
+  return [
+    {
+      familyId: open.id,
+      family: open.name,
+      area: open.area,
+      elders: { amma: ELDERS.amma.name, abba: ELDERS.abba.name },
+      limits: state.limits,
+      items: state.items.filter(OPEN),
+    },
+  ];
+}
+
+/** Which family: its name, where, and the parents, so nothing below it is mistaken for another family's. */
+function FamilyTitle({ w }: { w: FamilyWork }) {
   const { t } = useCare();
   const { state } = useStore();
-  const open = state.items.filter((i) => !["verified", "refused", "cancelled"].includes(i.state)).sort((a, b) => a.due.localeCompare(b.due));
+  return (
+    <div className="mb-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-b-2 border-plum/25 pb-2">
+      <div className="min-w-0">
+        <h2 className="display text-xl">{w.family}</h2>
+        <p className="text-sm text-mauve">
+          <span>{`${w.elders.amma}, ${w.elders.abba}`}</span>
+          {w.area && (
+            <>
+              . <span>{w.area}</span>
+            </>
+          )}
+        </p>
+      </div>
+      {w.familyId === state.familyId && state.work.length > 1 && (
+        <span className="rounded-full bg-plum-tint px-2.5 py-0.5 text-xs font-semibold text-plum">{t.openNow}</span>
+      )}
+    </div>
+  );
+}
+
+export function CareItems() {
+  const { t } = useCare();
+  const work = useWork();
   return (
     <>
       <Heading>{t.items}</Heading>
-      <ul className="space-y-3">
-        {open.map((item) => (
-          <li key={item.id}>
-            <Panel as="div" className="p-4">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                <ItemStatus item={item} />
-                <span className="text-xs text-mauve">{dayLong(item.due)}</span>
-              </div>
-              <p className="font-bold">{item.title}</p>
-              <p className="text-sm text-mauve">
-                {ELDERS[item.elder].name}
-                {item.vendorCost + item.fee > 0 && `, ${taka(item.vendorCost + item.fee)}`}
-              </p>
-              <ItemWork item={item} />
-            </Panel>
-          </li>
+      {!work.length && <Note>{t.noFamilies}</Note>}
+      <div className="space-y-6">
+        {work.map((w) => (
+          <section key={w.familyId} aria-label={w.family}>
+            <FamilyTitle w={w} />
+            {!w.items.length && <p className="text-sm text-mauve">{t.nothingOpen}</p>}
+            <ul className="space-y-3">
+              {[...w.items]
+                .sort((a, b) => a.due.localeCompare(b.due))
+                .map((item) => (
+                  <li key={item.id}>
+                    <Panel as="div" className="p-4">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                        <ItemStatus item={item} />
+                        <span className="text-xs text-mauve">{dayLong(item.due)}</span>
+                      </div>
+                      <p className="font-bold">{item.title}</p>
+                      <p className="text-sm text-mauve">
+                        {w.elders[item.elder]}
+                        {item.vendorCost + item.fee > 0 && `, ${taka(item.vendorCost + item.fee)}`}
+                      </p>
+                      <ItemWork item={item} family={w.familyId} />
+                    </Panel>
+                  </li>
+                ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </>
   );
 }
@@ -581,8 +640,12 @@ export function CareItems() {
 export function CareExpense() {
   const { t } = useCare();
   const { state, set, act, toast, nowStamp } = useStore();
-  const open = state.items.filter((i) => !i.awaitingQuote && !["refused", "cancelled", "verified"].includes(i.state));
-  const [itemId, setItemId] = useState(open[0]?.id ?? "");
+  // Spending is for an item the family has agreed a price for. Choose the family first, then its item.
+  const work = useWork().map((w) => ({ ...w, items: w.items.filter((i) => !i.awaitingQuote) }));
+  const [familyId, setFamilyId] = useState(state.familyId ?? "");
+  const [itemId, setItemId] = useState("");
+  const chosen = work.find((w) => w.familyId === familyId) ?? work.find((w) => w.items.length) ?? work[0];
+  const item = chosen?.items.find((i) => i.id === itemId) ?? chosen?.items[0];
   const [amount, setAmount] = useState("");
   const [receipt, setReceipt] = useState("");
   // The photo itself, kept with the expense.
@@ -645,14 +708,13 @@ export function CareExpense() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const item = state.items.find((i) => i.id === itemId);
     const n = Number(amount);
-    if (!item || !(n > 0)) return setError(t.errItemAmount);
+    if (!chosen || !item || !(n > 0)) return setError(t.errItemAmount);
     if (!receipt && !why.trim()) return setError(t.errReceipt);
     if (reading) return setError(t.stillReading);
     // TC-10: above the limit, only the approved amount or a permitted urgent advance gets through.
     const approved = item.state === "proposed" ? 0 : item.vendorCost + item.fee;
-    const limit = state.limits[item.elder];
+    const limit = chosen.limits[item.elder];
     if (!advance && n > limit && n > approved) return setError(t.errLimit.replace("{amount}", taka(limit)));
     if (advance && n > URGENT_ADVANCE_LIMIT) return setError(t.errAdvance.replace("{amount}", taka(URGENT_ADVANCE_LIMIT)));
 
@@ -670,7 +732,7 @@ export function CareExpense() {
     const online = state.online;
     if (online) {
       setBusy(true);
-      const sent = await act("expense.add", input);
+      const sent = await act("expense.add", input, chosen.familyId);
       setBusy(false);
       if (!sent) return;
     } else {
@@ -678,11 +740,11 @@ export function CareExpense() {
         queue: [
           {
             id,
-            label: `${t.expense}: ${item.title}, ${taka(n)}`,
+            label: `${t.expense}: ${chosen.family}, ${item.title}, ${taka(n)}`,
             savedAt: nowStamp,
             sent: false,
             expense: true,
-            send: { action: "expense.add", input, family: state.familyId ?? undefined },
+            send: { action: "expense.add", input, family: chosen.familyId },
           },
           ...s.queue,
         ],
@@ -703,17 +765,43 @@ export function CareExpense() {
       <Heading>{t.expense}</Heading>
       <Panel as="div" className="p-4">
         <form onSubmit={submit} noValidate className="space-y-4">
-          <Field label={t.forWhich}>
-            {(id) => (
-              <select id={id} className={inputClass} value={itemId} onChange={(e) => setItemId(e.target.value)}>
-                {open.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.title}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          {work.length > 1 && (
+            <Field label={t.forFamily}>
+              {(id) => (
+                <select
+                  id={id}
+                  className={inputClass}
+                  value={chosen?.familyId ?? ""}
+                  onChange={(e) => {
+                    setFamilyId(e.target.value);
+                    setItemId("");
+                  }}
+                >
+                  {work.map((w) => (
+                    <option key={w.familyId} value={w.familyId}>
+                      {w.family}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
+          {chosen && <FamilyTitle w={chosen} />}
+          {chosen && !chosen.items.length ? (
+            <p className="text-sm text-mauve">{t.nothingToPay}</p>
+          ) : (
+            <Field label={t.forWhich}>
+              {(id) => (
+                <select id={id} className={inputClass} value={item?.id ?? ""} onChange={(e) => setItemId(e.target.value)}>
+                  {chosen?.items.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {`${i.title}, ${chosen.elders[i.elder]}`}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+          )}
           <Field label={t.amount}>
             {(id) => (
               <input id={id} type="number" min="0" inputMode="numeric" className={inputClass} value={amount} onChange={(e) => setAmount(e.target.value)} />

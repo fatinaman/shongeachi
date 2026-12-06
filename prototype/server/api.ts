@@ -3,7 +3,7 @@
 
   GET  /api/state                     what this person may see of the family they have open
   POST /api/family/select             open another family this person may open
-  POST /api/actions/<name>            make a change (see actions.ts)
+  POST /api/actions/<name>            make a change (see actions.ts); ?family=<id> for another of your families
   POST /api/auth/password            sign in with email or username and password; owners and
                                       staff then get a 6-digit code by email (FR-09)
   POST /api/auth/verify               the 6-digit code
@@ -190,7 +190,7 @@ export function createApi({ store, reader, demo, publicUrl = null, trustProxy = 
     );
   }
 
-  async function route(req: IncomingMessage, res: ServerResponse, path: string) {
+  async function route(req: IncomingMessage, res: ServerResponse, path: string, query = new URLSearchParams()) {
     checkSource(req, publicUrl);
     await checkOverdue();
     const from = clientIp(req, trustProxy);
@@ -528,7 +528,11 @@ The office will choose a care manager and confirm the first visit within a worki
     if (!Object.hasOwn(ACTIONS, name)) throw new Failure(404, "Not found.");
     const action = ACTIONS[name];
     const who = need(...action.roles);
-    const open = needFamily();
+    // ?family= acts for another family this person may open (a companion's other families),
+    // without changing the one open on screen.
+    const other = query.get("family");
+    if (other && !(await store.canOpen(who, other))) throw new Failure(403, "Your account can't open that family.");
+    const open = other || needFamily();
     const now = await nowOf(open);
     const profile = await store.profile(open);
     await store.transaction(() => action.run({ store, family: open, profile, user: who, now }, input));
@@ -539,7 +543,7 @@ The office will choose a care manager and confirm the first visit within a worki
   return function api(req: IncomingMessage, res: ServerResponse, next: () => void) {
     const url = new URL(req.url ?? "/", "http://localhost");
     if (!url.pathname.startsWith("/api/")) return next();
-    route(req, res, url.pathname.slice(4)).catch((error: unknown) => {
+    route(req, res, url.pathname.slice(4), url.searchParams).catch((error: unknown) => {
       if (res.headersSent) return res.end();
       if (error instanceof Failure) return send(res, error.status, { error: error.message });
       // Never log request bodies: they can hold health details (NFR-16).

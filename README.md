@@ -140,7 +140,7 @@ The accounts are added by `npm run seed`, and every time the server starts in de
 
 - *Today*: the day's visits and how each parent likes to be treated.
 - **Start visit**: answer the checklist, enter the minutes and **Save visit**. It appears under *Sync* as sent. (Tap **Online** at the top to go offline and see it queue.)
-- *Care items*: mark items booked or done. *Expense*: record a cost.
+- *Care items*: every family you serve, each under its own heading; mark items booked or done. *Expense*: choose the family, then the item, and record a cost.
 - Tap your name at the top for your profile: what the office keeps about you. Change your name or username yourself; for a new phone number, **Ask the office to change it**.
 - The companion cannot see family-only things: for example, http://localhost:4173/api/export answers "not allowed".
 

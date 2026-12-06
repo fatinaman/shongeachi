@@ -333,6 +333,29 @@ test("one care manager serves several families, and each family has one main car
   assert.equal((await act("rumana", "carer.assign", { family: "chowdhury", user: "rumana", main: true })).status, 403);
 });
 
+test("a companion sees every family's open items, grouped, and works one without opening it", async () => {
+  const mine = await state("rumana");
+  assert.equal(mine.familyId, "rahman");
+  assert.deepEqual(
+    mine.work.map((w) => w.familyId),
+    ["rahman", "chowdhury"],
+  );
+  const chowdhury = mine.work.find((w) => w.familyId === "chowdhury")!;
+  assert.ok(chowdhury.items.some((i) => i.id === "c-eye") && !chowdhury.items.some((i) => i.id === "meds-dec"));
+  assert.ok(chowdhury.elders.amma && chowdhury.limits.amma > 0);
+  // Families and the office don't get it.
+  assert.deepEqual((await state("nadia")).work, []);
+  assert.deepEqual((await state("admin")).work, []);
+  // ?family= changes the Chowdhury item while the Rahman family stays open.
+  await act("farhan", "item.approve", { id: "c-eye" });
+  const paid = await call("/actions/item.pay?family=chowdhury", "rumana", { id: "c-eye" });
+  assert.equal(paid.status, 200);
+  assert.equal(paid.body.state.familyId, "rahman");
+  assert.ok((await state("farhan")).ledger.some((l) => l.id === "l-c-eye"));
+  // Only for a family this person may open.
+  assert.equal((await call("/actions/item.approve?family=chowdhury", "nadia", { id: "c-eye" })).status, 403);
+});
+
 test("the office adds a family with its owner, who then sees only that family", async () => {
   const input = {
     name: "Hossain family",

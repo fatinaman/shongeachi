@@ -287,7 +287,7 @@ prototype/
 |---|---|
 | `#/care` | On duty: share my location with the office. Today's visits and how each family likes things done |
 | `#/care/visit` | Seven-area checklist, private flag, serious concern, photo consent, a voice note of up to 2 minutes after consent |
-| `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue |
+| `#/care/items`, `#/care/expense`, `#/care/sync` | Send a price, move items on with proof, record spending, offline queue. Items and spending are grouped by family: each family's name, parents and area head its items, and Expense asks for the family first |
 | `#/care/profile` | Their tags and load, their families, everything the office keeps about them (personal and work), a request to change their phone number, and their name, username and password |
 | `#/desk` | Alert queue, follow-up record, close with an outcome, call log |
 | `#/office` | Overview (what is waiting, companions' load, this month's voice notes and spending), accounts (each family's parents, contacts, emergency plan, plan and fee, care managers), bookings (confirm with a care manager and first visit, or decline), voice notes and receipts for every family, companions (a map of those on duty, phone numbers they asked to change, applications, checks, approval, tags, load, and each one's record to edit), plans, medicine drafts to confirm, visit reports to approve (care lead), invoices, audit log. The overview also flags emergency facts to re-check |
@@ -353,9 +353,9 @@ Every record belongs to one family (`family_id` on each table, migration 2). Who
 | Care manager | The families they are linked to (`carer_assignments`), as main or backup; at most one main per family |
 | Desk, care lead, administrator | Every family |
 
-The session remembers the open family (`sessions.family_id`); `POST /api/family/select` opens another, if the person may. Every action works on the open family only, so an id from another family is simply not found. The family's names, parents, contacts and emergency plan come from `families.profile`; its main and backup care managers come from the links, so changing them in the office changes what the family sees. Emergency card codes include the family and are looked up by their hash in `cards`.
+The session remembers the open family (`sessions.family_id`); `POST /api/family/select` opens another, if the person may. Every action works on the open family only, so an id from another family is simply not found; `POST /api/actions/<name>?family=<id>` works on another family the person may open, without changing the open one. The family's names, parents, contacts and emergency plan come from `families.profile`; its main and backup care managers come from the links, so changing them in the office changes what the family sees. Emergency card codes include the family and are looked up by their hash in `cards`.
 
-The care manager's Today lists their families; the others open one with **Open this family**. Desk, office and a family member of several families get a **Family** picker in the header (`FamilySwitcher`). Records saved offline remember their family and are sent to it, whichever family is open when the phone is back online.
+The care manager's Today lists their families; the others open one with **Open this family**. Desk, office and a family member of several families get a **Family** picker in the header (`FamilySwitcher`). A companion's state carries `work`: every family they serve, with its parents, limits and open care items, so **Care items** shows them all, one section per family, and **Expense** picks the family before the item. Changes to an item of a family that is not open go with `?family=`, so the open family stays open. Records saved offline remember their family and are sent to it the same way, whichever family is open when the phone is back online.
 
 ### Companions: applying, checks and tags
 

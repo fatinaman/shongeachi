@@ -81,6 +81,7 @@ const empty: ServerState = {
   requests: [],
   reports: [],
   reportsToCheck: [],
+  work: [],
 };
 
 function loadLocal(): Local {
@@ -127,8 +128,11 @@ interface Store {
   nowStamp: string;
   /** Changes the things kept in this browser. */
   set: (change: Partial<Local> | ((s: State) => Partial<Local>)) => void;
-  /** Asks the server to make a change. False (with the reason shown) if it refuses. */
-  act: (name: string, input?: object) => Promise<boolean>;
+  /**
+   * Asks the server to make a change, to the open family or to `family` (another family this
+   * person may open, which stays closed). False (with the reason shown) if it refuses.
+   */
+  act: (name: string, input?: object, family?: string) => Promise<boolean>;
   refresh: () => Promise<void>;
   signInDemo: (userId: string) => Promise<boolean>;
   /**
@@ -240,7 +244,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [request, refresh],
   );
 
-  const act = useCallback<Store["act"]>((name, input = {}) => attempt(`/actions/${name}`, input), [attempt]);
+  const act = useCallback<Store["act"]>(
+    (name, input = {}, family) => attempt(`/actions/${name}${family ? `?family=${encodeURIComponent(family)}` : ""}`, input),
+    [attempt],
+  );
 
   const set = useCallback<Store["set"]>(
     (change) => {
@@ -283,29 +290,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const sendQueue = useCallback(async () => {
     // One at a time and in order. A record already received is ignored by the server, so retrying is safe.
-    // Each record goes to the family it was saved for, then the family that was open is opened again.
-    const open = server.familyId;
-    let current = open;
-    let ok = true;
+    // Each record goes to the family it was saved for; the family open on screen stays open.
     for (const record of [...local.queue].reverse()) {
       if (record.sent || !record.send) continue;
-      const family = record.send.family ?? open;
-      if (family && family !== current) {
-        if (!(await attempt("/family/select", { id: family }))) {
-          ok = false;
-          break;
-        }
-        current = family;
-      }
-      if (!(await attempt(`/actions/${record.send.action}`, record.send.input))) {
-        ok = false;
-        break;
-      }
+      if (!(await act(record.send.action, record.send.input, record.send.family))) return false;
       setLocal((l) => ({ ...l, queue: l.queue.map((q) => (q.id === record.id ? { ...q, sent: true, send: undefined } : q)) }));
     }
-    if (open && current !== open) await attempt("/family/select", { id: open });
-    return ok;
-  }, [local.queue, server.familyId, attempt]);
+    return true;
+  }, [local.queue, act]);
 
   const state = useMemo<State>(() => {
     const home = CITIES.find((c) => c.label === server.profile?.family.city)?.id ?? "toronto";

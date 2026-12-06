@@ -370,6 +370,17 @@ export interface CarerAdmin {
   elders: number;
 }
 
+/** A companion: one family they serve, with its open care items and spending limits. */
+export interface FamilyWork {
+  familyId: string;
+  family: string;
+  area: string;
+  /** The parents' names. */
+  elders: Record<ElderId, string>;
+  limits: Record<ElderId, number>;
+  items: CareItem[];
+}
+
 /** What the server sends. Sections a role may not see arrive empty (SRS appendix A). */
 export interface ServerState {
   /** The signed-in person's own account, or null when signed out. */
@@ -399,6 +410,8 @@ export interface ServerState {
   reports: Visit[];
   /** Care lead: visit records waiting to be approved for the family. */
   reportsToCheck: ReportToCheck[];
+  /** A companion: every family they serve, with its open care items. */
+  work: FamilyWork[];
   /** Phone number requests: the office sees all, a companion their own. */
   requests: StaffRequest[];
   /** Office only: people applying to be companions. */
